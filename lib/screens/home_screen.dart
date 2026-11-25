@@ -93,7 +93,7 @@ class HomeScreen extends StatelessWidget {
                     const SizedBox(height: 4),
                     const Text('RM 500.00', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: AppColors.white, letterSpacing: -0.4)),
                     const SizedBox(height: 18),
-                    Row(
+                    const Row(
                       children: [
                         Expanded(
                           child: _BalanceChip(
@@ -102,7 +102,7 @@ class HomeScreen extends StatelessWidget {
                             value: 'RM 1,500',
                           ),
                         ),
-                        const SizedBox(width: 10),
+                        SizedBox(width: 10),
                         Expanded(
                           child: _BalanceChip(
                             icon: Icons.arrow_upward,
@@ -113,9 +113,9 @@ class HomeScreen extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 16),
-                    Row(
+                    const Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: const [
+                      children: [
                         Text('Monthly budget used', style: TextStyle(fontSize: 10.5, color: AppColors.green100, fontWeight: FontWeight.w600)),
                         Text('67%', style: TextStyle(fontSize: 10.5, color: AppColors.green100, fontWeight: FontWeight.w600)),
                       ],

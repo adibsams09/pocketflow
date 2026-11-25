@@ -31,11 +31,11 @@ class BudgetScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 6),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(20, 8, 20, 6),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: const [
+                children: [
                   Text('Budget', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.ink)),
                   MonthPill(label: 'Jul 2026'),
                 ],
@@ -54,14 +54,14 @@ class BudgetScreen extends StatelessWidget {
                         border: Border.all(color: AppColors.green100),
                         borderRadius: BorderRadius.circular(20),
                       ),
-                      child: Row(
+                      child: const Row(
                         children: [
-                          const ProgressRing(pct: 80, color: AppColors.green600, label: '80%', sublabel: 'USED'),
-                          const SizedBox(width: 16),
+                          ProgressRing(pct: 80, color: AppColors.green600, label: '80%', sublabel: 'USED'),
+                          SizedBox(width: 16),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: const [
+                              children: [
                                 _OverviewLine(k: 'Total budget', v: 'RM 1,200'),
                                 SizedBox(height: 6),
                                 _OverviewLine(k: 'Spent', v: 'RM 960'),
@@ -81,9 +81,9 @@ class BudgetScreen extends StatelessWidget {
                         border: Border.all(color: const Color(0xFFF0DBAE)),
                         borderRadius: BorderRadius.circular(14),
                       ),
-                      child: Row(
+                      child: const Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
-                        children: const [
+                        children: [
                           Icon(Icons.warning_amber_outlined, size: 16, color: AppColors.amber),
                           SizedBox(width: 10),
                           Expanded(

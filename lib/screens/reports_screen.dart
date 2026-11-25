@@ -46,11 +46,11 @@ class ReportsScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 6),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(20, 8, 20, 6),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: const [
+                children: [
                   Text('Reports', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.ink)),
                   MonthPill(label: 'Jul 2026'),
                 ],
@@ -81,9 +81,9 @@ class ReportsScreen extends StatelessWidget {
                                           mainAxisAlignment: MainAxisAlignment.center,
                                           crossAxisAlignment: CrossAxisAlignment.end,
                                           children: [
-                                            Container(width: 9, height: m.income, decoration: BoxDecoration(color: AppColors.green600, borderRadius: const BorderRadius.vertical(top: Radius.circular(4)))),
+                                            Container(width: 9, height: m.income, decoration: const BoxDecoration(color: AppColors.green600, borderRadius: BorderRadius.vertical(top: Radius.circular(4)))),
                                             const SizedBox(width: 3),
-                                            Container(width: 9, height: m.expense, decoration: BoxDecoration(color: AppColors.gray300, borderRadius: const BorderRadius.vertical(top: Radius.circular(4)))),
+                                            Container(width: 9, height: m.expense, decoration: const BoxDecoration(color: AppColors.gray300, borderRadius: BorderRadius.vertical(top: Radius.circular(4)))),
                                           ],
                                         ),
                                       ),
@@ -96,9 +96,9 @@ class ReportsScreen extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(height: 10),
-                          Row(
+                          const Row(
                             mainAxisAlignment: MainAxisAlignment.center,
-                            children: const [
+                            children: [
                               _LegendDot(color: AppColors.green600, label: 'Income'),
                               SizedBox(width: 16),
                               _LegendDot(color: AppColors.gray300, label: 'Expense'),
@@ -137,8 +137,8 @@ class ReportsScreen extends StatelessWidget {
                         ],
                       ),
                     ),
-                    Row(
-                      children: const [
+                    const Row(
+                      children: [
                         Expanded(child: _SummaryCard(k: 'Total spending', v: 'RM 1,000')),
                         SizedBox(width: 10),
                         Expanded(child: _SummaryCard(k: 'Top category', v: 'Food')),

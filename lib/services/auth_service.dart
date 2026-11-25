@@ -55,7 +55,7 @@ class AuthService {
     // identities instead.
     final identities = response.user?.identities;
     if (response.session == null && identities != null && identities.isEmpty) {
-      throw AuthException('User already registered');
+      throw const AuthException('User already registered');
     }
 
     return response.session != null;

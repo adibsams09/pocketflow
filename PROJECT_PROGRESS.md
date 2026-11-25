@@ -36,7 +36,9 @@ Kemas kini terakhir: 25 November 2026 (selepas Fasa 1)
 - [x] Skrin Profile guna data sebenar + Edit Profile
 - [x] Home menunjukkan nama pelajar sebenar
 - [x] Ujian unit (validators, model profil) dan ujian widget
-- [ ] **Belum disahkan:** `flutter analyze`, `flutter test`, larian pada Android (perlu dijalankan oleh pembangun)
+- [x] `flutter test`: 13/13 lulus (dijalankan oleh pembangun, 25/11/2026)
+- [x] `flutter analyze`: 24 isu jenis *info* (tiada error/warning) — semua dibetulkan; perlu dijalankan semula untuk sahkan 0 isu
+- [ ] **Belum disahkan:** larian pada Android dengan Supabase sebenar
 
 ## Masih data palsu (akan diganti)
 - Home: baki, pendapatan, perbelanjaan, % bajet, transaksi terkini → Fasa 2/3
@@ -68,5 +70,4 @@ Kemas kini terakhir: 25 November 2026 (selepas Fasa 1)
 ## Isu diketahui
 - Perkhidmatan email lalai Supabase hanya menghantar kepada ahli pasukan projek. Untuk UAT: matikan
   "Confirm email" atau sediakan Custom SMTP. Lihat `docs/SUPABASE_SETUP.md`.
-- `DropdownButtonFormField.value` mungkin memberi amaran "deprecated" pada Flutter terbaru (masih berfungsi).
 - `flutter_lints` masih ^3.0.0 (tidak dinaik taraf untuk elak perubahan tidak perlu).

@@ -184,7 +184,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                       }).toList(),
                     ),
                     const SizedBox(height: 14),
-                    _RowField(icon: Icons.calendar_today_outlined, child: const Text('27 Jul 2026', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: AppColors.ink))),
+                    const _RowField(icon: Icons.calendar_today_outlined, child: Text('27 Jul 2026', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: AppColors.ink))),
                     const SizedBox(height: 12),
                     _RowField(
                       icon: Icons.edit_note_outlined,

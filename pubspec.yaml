@@ -11,7 +11,7 @@ dependencies:
     sdk: flutter
   cupertino_icons: ^1.0.6
   # Supabase: authentication + PostgreSQL database
-  supabase_flutter: ^2.8.0
+  supabase_flutter: ^2.15.0
   # Simple state management (shares the student profile between screens)
   provider: ^6.1.2
 

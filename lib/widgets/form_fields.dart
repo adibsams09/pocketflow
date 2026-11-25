@@ -184,7 +184,7 @@ class AppDropdownField<T> extends StatelessWidget {
       children: [
         FieldLabel(label),
         DropdownButtonFormField<T>(
-          value: value,
+          initialValue: value,
           items: items,
           onChanged: onChanged,
           validator: validator,
