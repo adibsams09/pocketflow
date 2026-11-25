@@ -1,0 +1,81 @@
+INSERT 0 2
+                  id                  | full_name |                university                 | year_of_study | main_financial_source 
+--------------------------------------+-----------+-------------------------------------------+---------------+-----------------------
+ 11111111-1111-1111-1111-111111111111 | Ali Ahmad | Universiti Pendidikan Sultan Idris (UPSI) |             3 | ptptn
+ 22222222-2222-2222-2222-222222222222 | siti      | Not set                                   |             1 | other
+(2 rows)
+
+SET
+SET
+--- Ali sees profiles (expect 1):
+ count 
+-------
+     1
+(1 row)
+
+--- Ali sees categories (expect 24):
+ count 
+-------
+    24
+(1 row)
+
+--- Ali adds expense (expect OK):
+INSERT 0 1
+--- Ali expense with income category (expect ERROR type mismatch):
+psql:rls_test.sql:17: ERROR:  Category type (income) does not match transaction type (expense)
+CONTEXT:  PL/pgSQL function public.validate_transaction_category() line 10 at RAISE
+--- Ali negative amount (expect ERROR check):
+psql:rls_test.sql:19: ERROR:  new row for relation "transactions" violates check constraint "transactions_amount_check"
+--- Ali updates own profile (expect UPDATE 1):
+UPDATE 1
+--- Ali tries to change email (expect ERROR permission):
+psql:rls_test.sql:23: ERROR:  permission denied for table profiles
+--- Ali tries to modify system category (expect UPDATE 0):
+UPDATE 0
+--- Ali inserts a row claiming Siti owns it (expect ERROR RLS):
+psql:rls_test.sql:27: ERROR:  new row violates row-level security policy for table "transactions"
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+--- duplicate notification (expect ERROR unique):
+psql:rls_test.sql:32: ERROR:  duplicate key value violates unique constraint "notifications_user_id_dedupe_key_key"
+SET
+--- Siti sees profiles (expect 1, her own):
+ full_name 
+-----------
+ siti
+(1 row)
+
+--- Siti sees transactions (expect 0):
+ count 
+-------
+     0
+(1 row)
+
+--- Siti sees categories (expect 24, not Ali Gym):
+ count 
+-------
+    24
+(1 row)
+
+--- Siti uses Ali custom category (expect ERROR not belong):
+psql:rls_test.sql:42: ERROR:  Category not found
+CONTEXT:  PL/pgSQL function public.validate_transaction_category() line 7 at RAISE
+--- Siti contributes to Ali goal (expect ERROR RLS):
+RESET
+SET
+SET
+psql:rls_test.sql:46: ERROR:  new row violates row-level security policy for table "savings_contributions"
+--- Siti deletes Ali data (expect DELETE 0):
+DELETE 0
+DELETE 0
+--- Two active semesters (expect second ERROR):
+INSERT 0 1
+psql:rls_test.sql:51: ERROR:  duplicate key value violates unique constraint "semester_plans_one_active_uq"
+--- end before start (expect ERROR):
+psql:rls_test.sql:53: ERROR:  new row for relation "semester_plans" violates check constraint "semester_plans_check"
+SET
+RESET
+--- anon reads (expect ERROR permission):
+psql:rls_test.sql:57: ERROR:  permission denied for table categories
+psql:rls_test.sql:58: ERROR:  permission denied for table profiles

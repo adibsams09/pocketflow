@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../providers/profile_provider.dart';
 import '../theme/app_colors.dart';
 import '../widgets/common.dart';
 import 'add_transaction_screen.dart';
@@ -7,10 +9,21 @@ class HomeScreen extends StatelessWidget {
   final void Function(int) onGoToTab;
   const HomeScreen({super.key, required this.onGoToTab});
 
+  static String _greeting() {
+    final hour = DateTime.now().hour;
+    if (hour < 12) return 'Good morning';
+    if (hour < 18) return 'Good afternoon';
+    return 'Good evening';
+  }
+
   @override
   Widget build(BuildContext context) {
+    // Phase 1: only the student's name is real. The financial figures
+    // below are still sample data until Phase 2/3.
+    final profile = context.watch<ProfileProvider>().profile;
+
     return Scaffold(
-      backgroundColor: AppColors.white,
+      backgroundColor: AppColors.background,
       body: SafeArea(
         bottom: false,
         child: SingleChildScrollView(
@@ -21,13 +34,20 @@ class HomeScreen extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Good morning', style: TextStyle(fontSize: 12, color: AppColors.gray500, fontWeight: FontWeight.w600)),
-                      SizedBox(height: 2),
-                      Text('Adib \ud83d\udc4b', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.ink)),
-                    ],
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(_greeting(), style: const TextStyle(fontSize: 12, color: AppColors.gray500, fontWeight: FontWeight.w600)),
+                        const SizedBox(height: 2),
+                        Text(
+                          '${profile?.firstName ?? 'Student'} \ud83d\udc4b',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.ink),
+                        ),
+                      ],
+                    ),
                   ),
                   Container(
                     width: 38,
@@ -105,11 +125,11 @@ class HomeScreen extends StatelessWidget {
                       borderRadius: BorderRadius.circular(8),
                       child: Container(
                         height: 7,
-                        color: Colors.white.withOpacity(0.2),
+                        color: AppColors.white20,
                         child: FractionallySizedBox(
                           widthFactor: 0.67,
                           alignment: Alignment.centerLeft,
-                          child: Container(color: AppColors.green400),
+                          child: Container(color: AppColors.lime),
                         ),
                       ),
                     ),
@@ -170,7 +190,7 @@ class _BalanceChip extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(11),
-      decoration: BoxDecoration(color: Colors.white.withOpacity(0.14), borderRadius: BorderRadius.circular(13)),
+      decoration: BoxDecoration(color: AppColors.white14, borderRadius: BorderRadius.circular(13)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

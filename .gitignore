@@ -1,0 +1,31 @@
+# Supabase keys (never commit)
+env.json
+
+# Flutter / Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+build/
+coverage/
+
+# Android
+/android/app/debug
+/android/app/profile
+/android/app/release
+*.jks
+*.keystore
+key.properties
+local.properties
+
+# iOS / macOS
+**/Pods/
+**/.symlinks/
+**/xcuserdata/
+
+# IDE
+.idea/
+*.iml
+.DS_Store

@@ -1,9 +1,32 @@
 import 'package:flutter/material.dart';
-import 'theme/app_colors.dart';
-import 'screens/login_screen.dart';
+import 'package:provider/provider.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
-void main() {
-  runApp(const MyBudgetApp());
+import 'config/env.dart';
+import 'providers/profile_provider.dart';
+import 'screens/auth_gate.dart';
+import 'theme/app_colors.dart';
+import 'theme/app_theme.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  if (!Env.isConfigured) {
+    runApp(const _ConfigMissingApp());
+    return;
+  }
+
+  await Supabase.initialize(
+    url: Env.supabaseUrl,
+    anonKey: Env.supabaseAnonKey,
+  );
+
+  runApp(
+    ChangeNotifierProvider(
+      create: (_) => ProfileProvider(),
+      child: const MyBudgetApp(),
+    ),
+  );
 }
 
 class MyBudgetApp extends StatelessWidget {
@@ -14,17 +37,48 @@ class MyBudgetApp extends StatelessWidget {
     return MaterialApp(
       title: 'MyBudget',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        scaffoldBackgroundColor: AppColors.white,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: AppColors.green700,
-          primary: AppColors.green700,
-          background: AppColors.white,
+      theme: buildAppTheme(),
+      home: const AuthGate(),
+    );
+  }
+}
+
+/// Shown instead of crashing when the app was started without the
+/// Supabase settings (see docs/SUPABASE_SETUP.md).
+class _ConfigMissingApp extends StatelessWidget {
+  const _ConfigMissingApp();
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: buildAppTheme(),
+      home: const Scaffold(
+        body: SafeArea(
+          child: Padding(
+            padding: EdgeInsets.all(24),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.settings_outlined, size: 40, color: AppColors.green700),
+                SizedBox(height: 16),
+                Text(
+                  'Supabase is not configured',
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.ink),
+                ),
+                SizedBox(height: 10),
+                Text(
+                  'Create env.json from env.example.json, then run the app with:\n\n'
+                  'flutter run --dart-define-from-file=env.json\n\n'
+                  'In VS Code, use the "MyBudget" launch configuration.',
+                  style: TextStyle(fontSize: 14, color: AppColors.gray700, height: 1.5),
+                ),
+              ],
+            ),
+          ),
         ),
-        fontFamily: 'Roboto',
       ),
-      home: const LoginScreen(),
     );
   }
 }
