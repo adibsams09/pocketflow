@@ -1,6 +1,6 @@
 # PROJECT_PROGRESS.md — MyBudget
 
-Kemas kini terakhir: 25 November 2026 (selepas Fasa 1)
+Kemas kini terakhir: 26 November 2026 (Fasa 2 — kod siap, menunggu ujian)
 
 ## Ringkasan status
 
@@ -8,10 +8,10 @@ Kemas kini terakhir: 25 November 2026 (selepas Fasa 1)
 |---|---|---|
 | 0 | Audit projek sedia ada | ✅ Selesai (25/11/2026) |
 | 0.5 | Persediaan: Git, warna, struktur folder, dokumen | ✅ Selesai |
-| 1 | Skema DB + RLS, Supabase Auth, pendaftaran pelajar, profil | ✅ Kod siap — **menunggu ujian pada peranti** |
-| 2 | Dashboard pelajar (data sebenar) | ⏳ Belum mula |
+| 1 | Skema DB + RLS, Supabase Auth, pendaftaran pelajar, profil | ✅ Aplikasi berjalan pada emulator & bersambung ke Supabase (26/11/2026); keputusan 5 ujian manual belum direkod |
+| 2 | Dashboard pelajar + Allowance Tracker, Semester Overview, Insights, Savings, Survival Mode + borang input minimum | 🟡 Kod siap — **menunggu `flutter analyze/test` & ujian emulator** |
 | 3 | Transaksi CRUD, kategori pelajar, bajet bulanan, perancang semester, amaran | ⏳ |
-| 4 | Allowance Tracker, Survival Mode, Insights, Shared Expense | ⏳ |
+| 4 | Shared Expense Calculator; penambahbaikan Allowance/Survival/Insights (versi asas siap dalam Fasa 2) | ⏳ |
 | 5 | Simpanan, laporan & carta, literasi kewangan, kuiz | ⏳ |
 | 6 | Integrasi penuh, buang data palsu, ujian pengasingan data | ⏳ |
 | 7 | Ujian, UAT, SUS, dokumentasi | ⏳ |
@@ -40,10 +40,24 @@ Kemas kini terakhir: 25 November 2026 (selepas Fasa 1)
 - [x] `flutter analyze`: 24 isu jenis *info* (tiada error/warning) — semua dibetulkan; perlu dijalankan semula untuk sahkan 0 isu
 - [ ] **Belum disahkan:** larian pada Android dengan Supabase sebenar
 
+## Fasa 2 — kod siap (26/11/2026)
+Skop diluluskan: Pilihan A (dashboard + borang input minimum), tempoh elaun = tarikh terima → tarikh elaun seterusnya, ambang Survival Mode 85% / 50%.
+- [x] Dashboard Home guna data Supabase sebenar (tiada data palsu)
+- [x] Student Allowance Tracker (baki, belanja, % guna, had harian, elaun lewat)
+- [x] Semester Financial Overview (hari berbaki, % berlalu, had harian/mingguan)
+- [x] Student Spending Insights (6 kumpulan kategori pelajar, donut, insight ≥3 transaksi, banding bulan lepas)
+- [x] Student Savings Goals (3 sasaran aktif, progress, tambah simpanan, templat pelajar)
+- [x] Student Survival Mode (Healthy/Caution/Survival/Critical, cadangan kurangkan kategori bukan keperluan)
+- [x] Ringkasan bulan ini (pendapatan, perbelanjaan, beza) + 5 transaksi terkini
+- [x] Borang: Tambah transaksi (simpan ke DB), Tetapan elaun (+ rekod sebagai pendapatan), Pelan semester (pratonton langsung), Sasaran simpanan, Tambah simpanan
+- [x] Empty state, loading, ralat + Try again, tarik-untuk-refresh
+- [x] Ujian unit formula (`test/finance_calculator_test.dart`, `test/money_test.dart`)
+- [ ] Belum disahkan: `flutter analyze`, `flutter test`, ujian pada emulator
+
 ## Masih data palsu (akan diganti)
-- Home: baki, pendapatan, perbelanjaan, % bajet, transaksi terkini → Fasa 2/3
 - Transactions, Budget, Reports: semua data → Fasa 3/5
-- Add transaction: tidak menyimpan → Fasa 3
+- Edit/padam transaksi, sejarah penuh, penapis → Fasa 3
+- Edit/padam sasaran simpanan, senarai penuh → Fasa 5
 
 ## Keputusan teknikal penting
 | Keputusan | Sebab |
@@ -61,13 +75,24 @@ Kemas kini terakhir: 25 November 2026 (selepas Fasa 1)
 | Satu semester aktif sahaja bagi setiap pelajar (indeks unik separa) | Pengiraan semester yang jelas |
 | Hanya lajur akademik boleh dikemas kini dalam `profiles` (column grant) | Email/id tidak boleh diubah dari aplikasi |
 
-## Peraturan perniagaan (dirancang, untuk Fasa 3–4)
+## Peraturan perniagaan (dilaksanakan dalam `lib/utils/finance_calculator.dart`)
+- Wang dikira dalam **sen (int)**; pembahagian dibundarkan ke bawah (tidak pernah terlebih cadang).
+- **Elaun:** boleh belanja = elaun − komitmen − simpanan dirizab; belanja = expense dari tarikh terima hingga hari ini;
+  baki = boleh belanja − belanja; had harian = baki ÷ hari ke elaun seterusnya; jika tarikh elaun seterusnya sudah lepas → 0 hari, minta rekod elaun baharu.
+- **Elaun vs pendapatan:** rekod elaun boleh dipautkan ke satu transaksi pendapatan (`income_transaction_id`) — tracker guna rekod elaun, laporan guna transaksi; tiada kiraan berganda.
+- **Survival Mode:** guna elaun aktif jika ada, jika tidak guna pelan semester yang sedang berjalan.
+  Nisbah = had harian semasa ÷ had harian dirancang. Critical: baki ≤ 0; Survival: < 50%; Caution: < 85%; Healthy: selainnya.
+- **Insights:** hanya jika ≥ 3 expense bulan ini; perbandingan bulan lepas hanya jika bulan lepas juga ≥ 3 expense.
+- **Kumpulan kategori:** Food, Transport, Academic, College & Living, Entertainment, Others (`lib/constants/spending_groups.dart`).
+
+## Peraturan perniagaan semester
 - Dana semester = elaun semester + PTPTN/biasiswa.
 - Dana boleh belanja = dana semester − yuran pengajian − yuran penginapan − komitmen lain − simpanan kecemasan.
 - Bajet harian disyorkan = baki boleh belanja ÷ hari berbaki (minimum 1 hari; jika baki ≤ 0 → amaran Survival Mode).
 - Perbelanjaan kategori Tuition Fees / Hostel Fees yang sudah dikira sebagai komitmen tidak ditolak dua kali.
 
 ## Isu diketahui
+- **Forgot password:** templat email Supabase dikunci pada pelan percuma (sejak Jun 2026), jadi kod 6 digit tidak dihantar. Perlu pilih sebelum UAT: (A) Custom SMTP, atau (B) tukar kepada reset melalui pautan + deep link.
 - Perkhidmatan email lalai Supabase hanya menghantar kepada ahli pasukan projek. Untuk UAT: matikan
   "Confirm email" atau sediakan Custom SMTP. Lihat `docs/SUPABASE_SETUP.md`.
 - `flutter_lints` masih ^3.0.0 (tidak dinaik taraf untuk elak perubahan tidak perlu).

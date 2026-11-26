@@ -43,20 +43,16 @@ Pilihan:
 
 Aplikasi menyokong kedua-dua cara secara automatik.
 
-### 3b. Templat email Reset Password (wajib untuk "Forgot password")
+### 3b. Templat email Reset Password (dikunci pada pelan percuma)
 
-Aplikasi menggunakan **kod 6 digit** (bukan pautan), supaya tidak perlu tetapan deep link Android.
+**Dikemas kini 26/11/2026:** Sejak Jun 2026, projek Supabase **percuma** yang baru dicipta dan
+menggunakan email lalai Supabase **tidak boleh mengedit templat email**. Templat Reset Password
+dikunci kepada pautan (`{{ .ConfirmationURL }}`), jadi kod 6 digit (`{{ .Token }}`) yang digunakan
+oleh skrin *Forgot password* dalam aplikasi tidak dihantar.
 
-1. Buka **Authentication → Emails → Templates → Reset Password**.
-2. Tambah baris ini dalam badan email (boleh kekalkan yang lain):
-
-   ```html
-   <p>Your MyBudget password reset code is: <strong>{{ .Token }}</strong></p>
-   ```
-3. Simpan.
-
-> Reset kata laluan juga memerlukan email. Tanpa Custom SMTP, ia hanya berfungsi untuk email ahli
-> pasukan projek Supabase anda (cukup untuk anda menguji sendiri).
+- **Langkau langkah ini.** Ia tidak menjejaskan pendaftaran, log masuk dan ciri lain.
+- Keputusan untuk *Forgot password* (Custom SMTP atau tukar kepada pautan) akan dibuat sebelum UAT —
+  lihat `PROJECT_PROGRESS.md`.
 
 ## 4. Sambungkan aplikasi Flutter
 
@@ -69,9 +65,14 @@ Aplikasi menggunakan **kod 6 digit** (bukan pautan), supaya tidak perlu tetapan 
    ```json
    {
      "SUPABASE_URL": "https://abcdxyz.supabase.co",
-     "SUPABASE_ANON_KEY": "kunci-anon-atau-publishable-anda"
+     "SUPABASE_ANON_KEY": "sb_publishable_..."
    }
    ```
+
+   **Kesilapan biasa:** URL mesti berakhir dengan `.supabase.co` sahaja — **jangan** tambah `/` atau
+   `/rest/v1/` di hujung (ralat: *Invalid path specified in request URL*). Project URL boleh didapati
+   melalui butang **Connect** di dashboard, atau bina daripada ID projek dalam alamat pelayar:
+   `supabase.com/dashboard/project/<ID>` → `https://<ID>.supabase.co`.
 
 > ⚠️ **JANGAN** sekali-kali letak kunci **service_role / secret** dalam aplikasi.
 > `env.json` sudah ada dalam `.gitignore` supaya tidak dimuat naik ke GitHub.
@@ -88,7 +89,20 @@ Aplikasi menggunakan **kod 6 digit** (bukan pautan), supaya tidak perlu tetapan 
 Jika anda nampak skrin "Supabase is not configured", bermakna `env.json` tidak dibaca —
 pastikan anda menjalankan dengan konfigurasi di atas.
 
-## 6. Kebenaran Internet untuk APK release (untuk UAT)
+## 6. Jika build Android gagal (Gradle crash / kehabisan memori)
+
+Jika keluar *"Gradle build daemon disappeared unexpectedly"*, tetapkan `android/gradle.properties` kepada:
+
+```
+org.gradle.jvmargs=-Xmx2G -XX:MaxMetaspaceSize=1G -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8
+android.useAndroidX=true
+android.enableJetifier=true
+```
+
+Tutup Android Studio dan aplikasi berat lain semasa build. Elakkan meletakkan projek dalam folder
+OneDrive jika berlaku ralat fail dikunci.
+
+## 7. Kebenaran Internet untuk APK release (untuk UAT)
 
 Mod debug sudah ada kebenaran internet, tetapi **APK release tidak**. Sebelum membina APK untuk UAT,
 buka `android/app/src/main/AndroidManifest.xml` dan tambah baris ini di atas tag `<application`:

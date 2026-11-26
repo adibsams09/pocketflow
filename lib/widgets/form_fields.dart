@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../constants/student_options.dart';
 import '../theme/app_colors.dart';
+import '../utils/date_utils.dart';
+import '../utils/validators.dart';
 
 /// Shared input styling so every form in the app looks the same.
 InputDecoration appInputDecoration({String? hint, IconData? icon, Widget? suffix}) {
@@ -466,4 +468,160 @@ Future<bool> showConfirmDialog(
     ),
   );
   return result ?? false;
+}
+
+/// Amount field in RM. Set [required] to false for optional amounts.
+class MoneyField extends StatelessWidget {
+  final String label;
+  final TextEditingController controller;
+  final bool required;
+  final bool enabled;
+  final String? hint;
+  final ValueChanged<String>? onChanged;
+
+  const MoneyField({
+    super.key,
+    required this.label,
+    required this.controller,
+    this.required = true,
+    this.enabled = true,
+    this.hint,
+    this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        FieldLabel(label),
+        TextFormField(
+          controller: controller,
+          enabled: enabled,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          textInputAction: TextInputAction.next,
+          maxLength: 13,
+          onChanged: onChanged,
+          validator: (v) => Validators.amount(v, required: required),
+          style: const TextStyle(fontSize: 14.5, color: AppColors.ink, fontWeight: FontWeight.w600),
+          decoration: appInputDecoration(
+            hint: hint ?? (required ? '0.00' : '0.00 (optional)'),
+            icon: Icons.payments_outlined,
+          ).copyWith(
+            prefixText: 'RM ',
+            prefixStyle: const TextStyle(fontSize: 14.5, color: AppColors.gray600, fontWeight: FontWeight.w600),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Tappable date field that opens the date picker.
+class AppDateField extends StatelessWidget {
+  final String label;
+  final DateTime? value;
+  final ValueChanged<DateTime> onChanged;
+  final DateTime firstDate;
+  final DateTime lastDate;
+  final bool enabled;
+  final String placeholder;
+  final String? errorText;
+
+  const AppDateField({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.onChanged,
+    required this.firstDate,
+    required this.lastDate,
+    this.enabled = true,
+    this.placeholder = 'Select date',
+    this.errorText,
+  });
+
+  Future<void> _pick(BuildContext context) async {
+    var initial = value ?? DateTime.now();
+    if (initial.isBefore(firstDate)) initial = firstDate;
+    if (initial.isAfter(lastDate)) initial = lastDate;
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: firstDate,
+      lastDate: lastDate,
+    );
+    if (picked != null) onChanged(AppDates.dateOnly(picked));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final hasError = errorText != null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        FieldLabel(label),
+        Material(
+          color: AppColors.white,
+          borderRadius: BorderRadius.circular(14),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(14),
+            onTap: enabled ? () => _pick(context) : null,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: hasError ? AppColors.red : AppColors.gray300, width: 1.4),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.calendar_today_outlined, size: 17, color: AppColors.gray500),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      value == null ? placeholder : AppDates.format(value!),
+                      style: TextStyle(
+                        fontSize: 14.5,
+                        fontWeight: value == null ? FontWeight.w400 : FontWeight.w600,
+                        color: value == null ? AppColors.gray500 : AppColors.ink,
+                      ),
+                    ),
+                  ),
+                  const Icon(Icons.keyboard_arrow_down, color: AppColors.gray500),
+                ],
+              ),
+            ),
+          ),
+        ),
+        if (hasError)
+          Padding(
+            padding: const EdgeInsets.only(top: 6, left: 12),
+            child: Text(errorText!, style: const TextStyle(fontSize: 11.5, color: AppColors.red)),
+          ),
+      ],
+    );
+  }
+}
+
+/// Light lime box with a tip or explanation.
+class InfoBox extends StatelessWidget {
+  final String text;
+  const InfoBox(this.text, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: AppColors.limeBg, borderRadius: BorderRadius.circular(12)),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.lightbulb_outline, size: 18, color: AppColors.green800),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(text, style: const TextStyle(fontSize: 12, color: AppColors.green900, height: 1.4)),
+          ),
+        ],
+      ),
+    );
+  }
 }

@@ -1,23 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../constants/category_icons.dart';
+import '../models/transaction_category.dart';
+import '../providers/dashboard_provider.dart';
 import '../theme/app_colors.dart';
+import '../utils/date_utils.dart';
+import '../utils/error_messages.dart';
+import '../utils/money.dart';
+import '../utils/validators.dart';
+import '../widgets/form_fields.dart';
 
-class _Category {
-  final String key;
-  final String label;
-  final IconData icon;
-  const _Category(this.key, this.label, this.icon);
-}
-
-const _categories = [
-  _Category('food', 'Food', Icons.coffee_outlined),
-  _Category('transport', 'Transport', Icons.directions_car_outlined),
-  _Category('education', 'Education', Icons.menu_book_outlined),
-  _Category('shopping', 'Shopping', Icons.shopping_bag_outlined),
-  _Category('bills', 'Bills', Icons.description_outlined),
-  _Category('entertainment', 'Fun', Icons.movie_outlined),
-  _Category('other', 'Other', Icons.more_horiz),
-];
-
+/// Records a new income or expense and saves it to Supabase.
+/// (Editing, deleting and the full history come in Phase 3.)
 class AddTransactionScreen extends StatefulWidget {
   final bool initialIsExpense;
   const AddTransactionScreen({super.key, this.initialIsExpense = true});
@@ -27,194 +22,188 @@ class AddTransactionScreen extends StatefulWidget {
 }
 
 class _AddTransactionScreenState extends State<AddTransactionScreen> {
+  final _formKey = GlobalKey<FormState>();
   late bool _isExpense = widget.initialIsExpense;
-  String _category = 'food';
-  final _amountController = TextEditingController(text: '45.00');
-  final _noteController = TextEditingController(text: 'Lunch with course mates');
+  String? _categoryId;
+  DateTime _date = AppDates.today();
+  final _amountController = TextEditingController();
+  final _titleController = TextEditingController();
+  final _noteController = TextEditingController();
+
+  bool _loadingCategories = true;
+  bool _isSaving = false;
+  String? _errorMessage;
+  String? _categoryError;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadCategories();
+  }
+
+  Future<void> _loadCategories() async {
+    try {
+      await context.read<DashboardProvider>().ensureCategories();
+    } catch (e) {
+      if (mounted) setState(() => _errorMessage = friendlyErrorMessage(e));
+    } finally {
+      if (mounted) setState(() => _loadingCategories = false);
+    }
+  }
 
   @override
   void dispose() {
     _amountController.dispose();
+    _titleController.dispose();
     _noteController.dispose();
     super.dispose();
   }
 
+  void _setType(bool isExpense) {
+    if (_isExpense == isExpense) return;
+    setState(() {
+      _isExpense = isExpense;
+      _categoryId = null; // categories differ for income and expense
+      _categoryError = null;
+    });
+  }
+
+  Future<void> _save(List<TransactionCategory> categories) async {
+    FocusScope.of(context).unfocus();
+    final formOk = _formKey.currentState?.validate() ?? false;
+    setState(() => _categoryError = _categoryId == null ? 'Please choose a category.' : null);
+    if (!formOk || _categoryId == null) return;
+
+    final amount = Money.parseInput(_amountController.text)!;
+    final category = categories.firstWhere((c) => c.id == _categoryId);
+    final title = _titleController.text.trim().isEmpty ? category.name : _titleController.text.trim();
+
+    setState(() {
+      _isSaving = true;
+      _errorMessage = null;
+    });
+
+    try {
+      await context.read<DashboardProvider>().addTransaction(
+            type: _isExpense ? 'expense' : 'income',
+            categoryId: category.id,
+            amountCents: amount,
+            title: title,
+            note: _noteController.text,
+            date: _date,
+          );
+      if (!mounted) return;
+      showAppSnackBar(context, '${_isExpense ? 'Expense' : 'Income'} of ${Money.format(amount)} saved.');
+      Navigator.of(context).pop();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _errorMessage = friendlyErrorMessage(e));
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final provider = context.watch<DashboardProvider>();
+    final categories = provider.categoriesOfType(_isExpense ? 'expense' : 'income');
+
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 6),
-              child: Row(
-                children: [
-                  GestureDetector(
-                    onTap: () => Navigator.of(context).pop(),
-                    child: Container(
-                      width: 34,
-                      height: 34,
-                      decoration: BoxDecoration(color: AppColors.gray100, borderRadius: BorderRadius.circular(11)),
-                      child: const Icon(Icons.arrow_back, size: 16, color: AppColors.ink),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  const Text('Add transaction', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.ink)),
-                ],
-              ),
-            ),
+            const ScreenHeader('Add transaction'),
             Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(4),
-                      decoration: BoxDecoration(color: AppColors.gray100, borderRadius: BorderRadius.circular(14)),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: GestureDetector(
-                              onTap: () => setState(() => _isExpense = false),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(vertical: 10),
-                                decoration: BoxDecoration(
-                                  color: !_isExpense ? AppColors.green700 : Colors.transparent,
-                                  borderRadius: BorderRadius.circular(11),
-                                ),
-                                alignment: Alignment.center,
-                                child: Text(
-                                  'Income',
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w700,
-                                    color: !_isExpense ? AppColors.white : AppColors.gray500,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                          Expanded(
-                            child: GestureDetector(
-                              onTap: () => setState(() => _isExpense = true),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(vertical: 10),
-                                decoration: BoxDecoration(
-                                  color: _isExpense ? AppColors.red : Colors.transparent,
-                                  borderRadius: BorderRadius.circular(11),
-                                ),
-                                alignment: Alignment.center,
-                                child: Text(
-                                  'Expense',
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w700,
-                                    color: _isExpense ? AppColors.white : AppColors.gray500,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 26),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        const Padding(
-                          padding: EdgeInsets.only(bottom: 8),
-                          child: Text('RM', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.gray500)),
-                        ),
-                        const SizedBox(width: 6),
-                        SizedBox(
-                          width: 150,
-                          child: TextField(
-                            controller: _amountController,
-                            textAlign: TextAlign.center,
-                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                            style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w800, color: AppColors.ink),
-                            decoration: const InputDecoration(border: InputBorder.none, isDense: true),
-                          ),
-                        ),
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (_errorMessage != null) ...[
+                        ErrorBanner(_errorMessage!),
+                        const SizedBox(height: 14),
                       ],
-                    ),
-                    const SizedBox(height: 18),
-                    const Text('Category', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.gray700)),
-                    const SizedBox(height: 12),
-                    Wrap(
-                      spacing: 12,
-                      runSpacing: 14,
-                      children: _categories.map((c) {
-                        final selected = _category == c.key;
-                        return SizedBox(
-                          width: 62,
-                          child: GestureDetector(
-                            onTap: () => setState(() => _category = c.key),
-                            child: Column(
-                              children: [
-                                Container(
-                                  width: 48,
-                                  height: 48,
-                                  decoration: BoxDecoration(
-                                    color: selected ? AppColors.green100 : AppColors.gray100,
-                                    borderRadius: BorderRadius.circular(14),
-                                    border: Border.all(color: selected ? AppColors.green600 : Colors.transparent, width: 1.6),
-                                  ),
-                                  child: Icon(c.icon, size: 18, color: selected ? AppColors.green700 : AppColors.gray600),
-                                ),
-                                const SizedBox(height: 6),
-                                Text(
-                                  c.label,
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    fontSize: 10,
-                                    fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-                                    color: selected ? AppColors.green800 : AppColors.gray600,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        );
-                      }).toList(),
-                    ),
-                    const SizedBox(height: 14),
-                    const _RowField(icon: Icons.calendar_today_outlined, child: Text('27 Jul 2026', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: AppColors.ink))),
-                    const SizedBox(height: 12),
-                    _RowField(
-                      icon: Icons.edit_note_outlined,
-                      child: TextField(
+                      _TypeToggle(isExpense: _isExpense, onChanged: _isSaving ? null : _setType),
+                      const SizedBox(height: 22),
+                      _AmountInput(controller: _amountController, enabled: !_isSaving, isExpense: _isExpense),
+                      const SizedBox(height: 18),
+                      const Text('Category',
+                          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.gray700)),
+                      const SizedBox(height: 12),
+                      if (_loadingCategories && categories.isEmpty)
+                        const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 20),
+                          child: Center(child: CircularProgressIndicator(color: AppColors.green700)),
+                        )
+                      else if (categories.isEmpty)
+                        const Text(
+                          'No categories found. Make sure the database migration has been run.',
+                          style: TextStyle(fontSize: 12.5, color: AppColors.red),
+                        )
+                      else
+                        Wrap(
+                          spacing: 10,
+                          runSpacing: 14,
+                          children: [
+                            for (final c in categories)
+                              _CategoryChip(
+                                category: c,
+                                selected: _categoryId == c.id,
+                                onTap: _isSaving
+                                    ? null
+                                    : () => setState(() {
+                                          _categoryId = c.id;
+                                          _categoryError = null;
+                                        }),
+                              ),
+                          ],
+                        ),
+                      if (_categoryError != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8),
+                          child: Text(_categoryError!, style: const TextStyle(fontSize: 11.5, color: AppColors.red)),
+                        ),
+                      const SizedBox(height: 20),
+                      AppTextField(
+                        label: 'Description',
+                        controller: _titleController,
+                        hint: 'e.g. Lunch at cafeteria (optional)',
+                        icon: Icons.short_text,
+                        maxLength: 100,
+                        textCapitalization: TextCapitalization.sentences,
+                        enabled: !_isSaving,
+                      ),
+                      const SizedBox(height: 14),
+                      AppDateField(
+                        label: 'Date',
+                        value: _date,
+                        firstDate: DateTime(2020),
+                        lastDate: AppDates.today(),
+                        enabled: !_isSaving,
+                        onChanged: (d) => setState(() => _date = d),
+                      ),
+                      const SizedBox(height: 14),
+                      AppTextField(
+                        label: 'Note',
                         controller: _noteController,
-                        style: const TextStyle(fontSize: 13.5, color: AppColors.ink),
-                        decoration: const InputDecoration(
-                          hintText: 'Add a note (optional)',
-                          hintStyle: TextStyle(color: AppColors.gray500),
-                          border: InputBorder.none,
-                          isDense: true,
-                        ),
+                        hint: 'Add a note (optional)',
+                        icon: Icons.edit_note_outlined,
+                        maxLength: 500,
+                        textCapitalization: TextCapitalization.sentences,
+                        enabled: !_isSaving,
                       ),
-                    ),
-                    const SizedBox(height: 26),
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton(
-                        onPressed: () => Navigator.of(context).pop(),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.green700,
-                          foregroundColor: AppColors.white,
-                          padding: const EdgeInsets.symmetric(vertical: 15),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
-                          elevation: 0,
-                        ),
-                        child: const Text('Save transaction', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                      const SizedBox(height: 26),
+                      PrimaryButton(
+                        label: 'Save transaction',
+                        isLoading: _isSaving,
+                        onPressed: categories.isEmpty ? null : () => _save(categories),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -225,26 +214,139 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
   }
 }
 
-class _RowField extends StatelessWidget {
-  final IconData icon;
-  final Widget child;
-  const _RowField({required this.icon, required this.child});
+class _TypeToggle extends StatelessWidget {
+  final bool isExpense;
+  final ValueChanged<bool>? onChanged;
+  const _TypeToggle({required this.isExpense, required this.onChanged});
 
   @override
   Widget build(BuildContext context) {
+    Widget option(String label, bool expense, Color activeColor) {
+      final selected = isExpense == expense;
+      return Expanded(
+        child: GestureDetector(
+          onTap: onChanged == null ? null : () => onChanged!(expense),
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            decoration: BoxDecoration(
+              color: selected ? activeColor : Colors.transparent,
+              borderRadius: BorderRadius.circular(11),
+            ),
+            alignment: Alignment.center,
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: selected ? AppColors.white : AppColors.gray600,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-      decoration: BoxDecoration(
-        color: AppColors.gray100,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.gray300, width: 1.4),
-      ),
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(color: AppColors.gray200, borderRadius: BorderRadius.circular(14)),
       child: Row(
         children: [
-          Icon(icon, size: 16, color: AppColors.gray500),
-          const SizedBox(width: 10),
-          Expanded(child: child),
+          option('Income', false, AppColors.green700),
+          option('Expense', true, AppColors.red),
         ],
+      ),
+    );
+  }
+}
+
+class _AmountInput extends StatelessWidget {
+  final TextEditingController controller;
+  final bool enabled;
+  final bool isExpense;
+  const _AmountInput({required this.controller, required this.enabled, required this.isExpense});
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Column(
+        children: [
+          Text(
+            isExpense ? 'How much did you spend?' : 'How much did you receive?',
+            style: const TextStyle(fontSize: 12, color: AppColors.gray600, fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 4),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              const Text('RM', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.gray500)),
+              const SizedBox(width: 6),
+              SizedBox(
+                width: 190,
+                child: TextFormField(
+                  controller: controller,
+                  enabled: enabled,
+                  autofocus: true,
+                  textAlign: TextAlign.center,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  validator: (v) => Validators.amount(v),
+                  style: const TextStyle(fontSize: 38, fontWeight: FontWeight.w800, color: AppColors.ink),
+                  decoration: const InputDecoration(
+                    hintText: '0.00',
+                    hintStyle: TextStyle(color: AppColors.gray300),
+                    border: InputBorder.none,
+                    isDense: true,
+                    errorMaxLines: 2,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CategoryChip extends StatelessWidget {
+  final TransactionCategory category;
+  final bool selected;
+  final VoidCallback? onTap;
+  const _CategoryChip({required this.category, required this.selected, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 72,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Column(
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: selected ? AppColors.green100 : AppColors.white,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: selected ? AppColors.green600 : AppColors.gray200, width: 1.6),
+              ),
+              child: Icon(categoryIcon(category.icon), size: 19, color: selected ? AppColors.green700 : AppColors.gray600),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              category.name,
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 10,
+                height: 1.2,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                color: selected ? AppColors.green800 : AppColors.gray600,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

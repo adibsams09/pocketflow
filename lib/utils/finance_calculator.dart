@@ -1,0 +1,432 @@
+import '../constants/spending_groups.dart';
+import '../models/allowance_period.dart';
+import '../models/semester_plan.dart';
+import '../models/transaction_record.dart';
+import 'date_utils.dart';
+import 'money.dart';
+
+// =====================================================================
+// All dashboard formulas live here as plain functions with no Flutter or
+// Supabase code, so they can be unit-tested (test/finance_calculator_test).
+// All money values are in sen (int).
+// =====================================================================
+
+/// Result of the Student Allowance Tracker calculation.
+class AllowanceSummary {
+  final int allowanceCents;
+  final int commitmentsCents;
+  final int reservedSavingsCents;
+
+  /// allowance − commitments − reserved savings
+  final int spendableCents;
+
+  /// Expenses from the received date up to today.
+  final int spentCents;
+
+  /// spendable − spent (negative when overspent)
+  final int remainingCents;
+
+  /// spent ÷ spendable × 100 (can be above 100 when overspent)
+  final double usagePercent;
+
+  /// Days in the whole period (received date -> next allowance date).
+  final int totalDays;
+
+  /// Days left until the next allowance (0 when the date has passed).
+  final int daysRemaining;
+
+  /// True when today is on or after the next allowance date.
+  final bool isOverdue;
+
+  /// Recommended daily spending now: remaining ÷ days remaining.
+  final int dailyLimitCents;
+
+  /// Daily spending planned at the start: spendable ÷ total days.
+  final int plannedDailyCents;
+
+  const AllowanceSummary({
+    required this.allowanceCents,
+    required this.commitmentsCents,
+    required this.reservedSavingsCents,
+    required this.spendableCents,
+    required this.spentCents,
+    required this.remainingCents,
+    required this.usagePercent,
+    required this.totalDays,
+    required this.daysRemaining,
+    required this.isOverdue,
+    required this.dailyLimitCents,
+    required this.plannedDailyCents,
+  });
+}
+
+AllowanceSummary calculateAllowance({
+  required AllowancePeriod period,
+  required List<TransactionRecord> transactions,
+  required DateTime today,
+}) {
+  final day = AppDates.dateOnly(today);
+  final spendable =
+      period.amountCents - period.commitmentsCents - period.reservedSavingsCents;
+
+  var spent = 0;
+  for (final t in transactions) {
+    if (t.isExpense && AppDates.isWithin(t.date, period.receivedDate, day)) {
+      spent += t.amountCents;
+    }
+  }
+
+  final remaining = spendable - spent;
+
+  var totalDays = AppDates.daysBetween(period.receivedDate, period.nextAllowanceDate);
+  if (totalDays < 1) totalDays = 1;
+
+  final untilNext = AppDates.daysBetween(day, period.nextAllowanceDate);
+  final isOverdue = untilNext <= 0;
+  final daysRemaining = isOverdue ? 0 : untilNext;
+
+  // When the next allowance date has passed, whatever is left is treated
+  // as money for one day (the student should record the new allowance).
+  final divisor = daysRemaining > 0 ? daysRemaining : 1;
+  final dailyLimit = remaining > 0 ? Money.divide(remaining, divisor) : 0;
+  final plannedDaily = spendable > 0 ? Money.divide(spendable, totalDays) : 0;
+
+  return AllowanceSummary(
+    allowanceCents: period.amountCents,
+    commitmentsCents: period.commitmentsCents,
+    reservedSavingsCents: period.reservedSavingsCents,
+    spendableCents: spendable,
+    spentCents: spent,
+    remainingCents: remaining,
+    usagePercent: _percent(spent, spendable),
+    totalDays: totalDays,
+    daysRemaining: daysRemaining,
+    isOverdue: isOverdue,
+    dailyLimitCents: dailyLimit,
+    plannedDailyCents: plannedDaily,
+  );
+}
+
+enum SemesterStatus { notStarted, ongoing, ended }
+
+/// Result of the Semester Financial Overview calculation.
+class SemesterSummary {
+  /// semester allowance + PTPTN / scholarship
+  final int totalFundsCents;
+
+  /// tuition + accommodation + other commitments
+  final int commitmentsCents;
+  final int emergencySavingsCents;
+
+  /// total funds − commitments − emergency savings
+  final int spendableCents;
+
+  /// Expenses in the semester so far, excluding tuition and hostel fees
+  /// (already counted as commitments).
+  final int spentCents;
+
+  /// spendable − spent
+  final int remainingCents;
+
+  /// Days from start date to end date, both included.
+  final int totalDays;
+
+  /// Days left including today (0 after the semester ends).
+  final int daysRemaining;
+
+  /// Share of the semester that has passed, 0.0 – 1.0.
+  final double elapsedFraction;
+
+  final SemesterStatus status;
+
+  /// remaining ÷ days remaining
+  final int dailyLimitCents;
+
+  /// spendable ÷ total days
+  final int plannedDailyCents;
+
+  const SemesterSummary({
+    required this.totalFundsCents,
+    required this.commitmentsCents,
+    required this.emergencySavingsCents,
+    required this.spendableCents,
+    required this.spentCents,
+    required this.remainingCents,
+    required this.totalDays,
+    required this.daysRemaining,
+    required this.elapsedFraction,
+    required this.status,
+    required this.dailyLimitCents,
+    required this.plannedDailyCents,
+  });
+
+  int get weeklyLimitCents => dailyLimitCents * 7;
+}
+
+/// Spendable funds for a plan (also used for the live preview in the form).
+int semesterSpendableCents(SemesterPlan plan) {
+  return plan.allowanceCents +
+      plan.ptptnScholarshipCents -
+      plan.tuitionCents -
+      plan.accommodationCents -
+      plan.otherCommitmentsCents -
+      plan.emergencySavingsCents;
+}
+
+SemesterSummary calculateSemester({
+  required SemesterPlan plan,
+  required List<TransactionRecord> transactions,
+  required DateTime today,
+}) {
+  final day = AppDates.dateOnly(today);
+  final funds = plan.allowanceCents + plan.ptptnScholarshipCents;
+  final commitments =
+      plan.tuitionCents + plan.accommodationCents + plan.otherCommitmentsCents;
+  final spendable = semesterSpendableCents(plan);
+
+  var totalDays = AppDates.daysBetween(plan.startDate, plan.endDate) + 1;
+  if (totalDays < 1) totalDays = 1;
+
+  SemesterStatus status;
+  int daysRemaining;
+  if (day.isBefore(plan.startDate)) {
+    status = SemesterStatus.notStarted;
+    daysRemaining = totalDays;
+  } else if (day.isAfter(plan.endDate)) {
+    status = SemesterStatus.ended;
+    daysRemaining = 0;
+  } else {
+    status = SemesterStatus.ongoing;
+    daysRemaining = AppDates.daysBetween(day, plan.endDate) + 1;
+  }
+
+  final countUntil = day.isAfter(plan.endDate) ? plan.endDate : day;
+  var spent = 0;
+  for (final t in transactions) {
+    if (!t.isExpense) continue;
+    if (semesterCommitmentCategoryKeys.contains(t.categoryKey)) continue;
+    if (AppDates.isWithin(t.date, plan.startDate, countUntil)) {
+      spent += t.amountCents;
+    }
+  }
+
+  final remaining = spendable - spent;
+  final dailyLimit =
+      (remaining > 0 && daysRemaining > 0) ? Money.divide(remaining, daysRemaining) : 0;
+  final plannedDaily = spendable > 0 ? Money.divide(spendable, totalDays) : 0;
+  final elapsed = (totalDays - daysRemaining) / totalDays;
+
+  return SemesterSummary(
+    totalFundsCents: funds,
+    commitmentsCents: commitments,
+    emergencySavingsCents: plan.emergencySavingsCents,
+    spendableCents: spendable,
+    spentCents: spent,
+    remainingCents: remaining,
+    totalDays: totalDays,
+    daysRemaining: daysRemaining,
+    elapsedFraction: elapsed.clamp(0.0, 1.0).toDouble(),
+    status: status,
+    dailyLimitCents: dailyLimit,
+    plannedDailyCents: plannedDaily,
+  );
+}
+
+// ---------------------------------------------------------------------
+// Student Survival Mode
+// ---------------------------------------------------------------------
+
+enum SurvivalLevel { healthy, caution, survival, critical }
+
+class SurvivalAssessment {
+  final SurvivalLevel level;
+  final int remainingCents;
+  final int dailyLimitCents;
+  final int plannedDailyCents;
+  final int daysRemaining;
+
+  /// current daily limit ÷ planned daily limit (1.0 = on track)
+  final double ratio;
+
+  const SurvivalAssessment({
+    required this.level,
+    required this.remainingCents,
+    required this.dailyLimitCents,
+    required this.plannedDailyCents,
+    required this.daysRemaining,
+    required this.ratio,
+  });
+
+  bool get showBanner => level != SurvivalLevel.healthy;
+}
+
+/// Thresholds approved for the FYP.
+const double cautionRatio = 0.85;
+const double survivalRatio = 0.50;
+
+/// Rule-based assessment:
+/// - critical: no money left (remaining ≤ 0)
+/// - survival: current daily limit < 50% of the planned daily limit
+/// - caution:  current daily limit < 85% of the planned daily limit
+/// - healthy:  otherwise (or when the period has no days left)
+SurvivalAssessment assessSurvival({
+  required int remainingCents,
+  required int dailyLimitCents,
+  required int plannedDailyCents,
+  required int daysRemaining,
+}) {
+  double ratio;
+  SurvivalLevel level;
+
+  if (remainingCents <= 0) {
+    level = SurvivalLevel.critical;
+    ratio = 0;
+  } else if (plannedDailyCents <= 0 || daysRemaining <= 0) {
+    level = SurvivalLevel.healthy;
+    ratio = 1;
+  } else {
+    ratio = dailyLimitCents / plannedDailyCents;
+    if (ratio < survivalRatio) {
+      level = SurvivalLevel.survival;
+    } else if (ratio < cautionRatio) {
+      level = SurvivalLevel.caution;
+    } else {
+      level = SurvivalLevel.healthy;
+    }
+  }
+
+  return SurvivalAssessment(
+    level: level,
+    remainingCents: remainingCents,
+    dailyLimitCents: dailyLimitCents,
+    plannedDailyCents: plannedDailyCents,
+    daysRemaining: daysRemaining,
+    ratio: ratio,
+  );
+}
+
+/// The non-essential category with the most spending in [from]..[to],
+/// used to suggest where to cut back. Null if there is none.
+CategoryTotal? topNonEssentialCategory({
+  required List<TransactionRecord> transactions,
+  required DateTime from,
+  required DateTime to,
+}) {
+  final totals = <String, int>{};
+  for (final t in transactions) {
+    if (!t.isExpense || t.isEssential) continue;
+    if (!AppDates.isWithin(t.date, from, to)) continue;
+    totals[t.categoryName] = (totals[t.categoryName] ?? 0) + t.amountCents;
+  }
+  if (totals.isEmpty) return null;
+  final top = totals.entries.reduce((a, b) => a.value >= b.value ? a : b);
+  return CategoryTotal(top.key, top.value);
+}
+
+class CategoryTotal {
+  final String name;
+  final int cents;
+  const CategoryTotal(this.name, this.cents);
+}
+
+// ---------------------------------------------------------------------
+// Student Spending Insights
+// ---------------------------------------------------------------------
+
+/// Minimum number of expenses before an insight sentence is shown.
+const int minExpensesForInsight = 3;
+
+class GroupTotal {
+  final SpendingGroup group;
+  final int cents;
+
+  /// Share of total spending, 0 – 100.
+  final double percent;
+  const GroupTotal(this.group, this.cents, this.percent);
+}
+
+/// Expense totals per student spending group, largest first.
+List<GroupTotal> groupSpending(Iterable<TransactionRecord> expenses) {
+  final totals = <String, int>{};
+  var total = 0;
+  for (final t in expenses) {
+    if (!t.isExpense) continue;
+    final g = spendingGroupFor(t.categoryKey);
+    totals[g.key] = (totals[g.key] ?? 0) + t.amountCents;
+    total += t.amountCents;
+  }
+  if (total == 0) return const [];
+
+  final result = <GroupTotal>[];
+  for (final g in spendingGroups) {
+    final cents = totals[g.key] ?? 0;
+    if (cents > 0) result.add(GroupTotal(g, cents, cents / total * 100));
+  }
+  result.sort((a, b) => b.cents.compareTo(a.cents));
+  return result;
+}
+
+/// One-sentence insight about this month's spending, or null when there
+/// is not enough data. Compares the top group with last month only when
+/// last month also has enough data (avoids misleading comparisons).
+String? buildSpendingInsight({
+  required List<TransactionRecord> thisMonth,
+  required List<TransactionRecord> lastMonth,
+}) {
+  final expenses = thisMonth.where((t) => t.isExpense).toList();
+  if (expenses.length < minExpensesForInsight) return null;
+
+  final groups = groupSpending(expenses);
+  if (groups.isEmpty) return null;
+  final top = groups.first;
+
+  var sentence =
+      '${top.group.label} is your biggest spending this month (${top.percent.round()}%).';
+
+  final lastExpenses = lastMonth.where((t) => t.isExpense).toList();
+  if (lastExpenses.length >= minExpensesForInsight) {
+    var lastCents = 0;
+    for (final t in lastExpenses) {
+      if (spendingGroupFor(t.categoryKey).key == top.group.key) lastCents += t.amountCents;
+    }
+    if (lastCents > 0) {
+      final change = ((top.cents - lastCents) / lastCents * 100).round();
+      if (change > 0) {
+        sentence += ' That is $change% more than last month.';
+      } else if (change < 0) {
+        sentence += ' That is ${change.abs()}% less than last month.';
+      }
+    }
+  }
+  return sentence;
+}
+
+/// Totals of income and expenses within a date range.
+class PeriodTotals {
+  final int incomeCents;
+  final int expenseCents;
+  final int expenseCount;
+  const PeriodTotals(this.incomeCents, this.expenseCents, this.expenseCount);
+  int get netCents => incomeCents - expenseCents;
+}
+
+PeriodTotals totalsBetween(List<TransactionRecord> transactions, DateTime from, DateTime to) {
+  var income = 0;
+  var expense = 0;
+  var count = 0;
+  for (final t in transactions) {
+    if (!AppDates.isWithin(t.date, from, to)) continue;
+    if (t.isIncome) {
+      income += t.amountCents;
+    } else {
+      expense += t.amountCents;
+      count++;
+    }
+  }
+  return PeriodTotals(income, expense, count);
+}
+
+double _percent(int part, int whole) {
+  if (whole <= 0) return part > 0 ? 100.0 : 0.0;
+  return part / whole * 100;
+}

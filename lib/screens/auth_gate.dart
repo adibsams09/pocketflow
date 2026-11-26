@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../providers/dashboard_provider.dart';
 import '../providers/profile_provider.dart';
 import '../services/auth_service.dart';
 import 'main_tabs.dart';
@@ -33,7 +34,9 @@ class _AuthGateState extends State<AuthGate> {
     final existing = _session;
     if (existing != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) context.read<ProfileProvider>().loadFor(existing.user.id);
+        if (!mounted) return;
+        context.read<ProfileProvider>().loadFor(existing.user.id);
+        context.read<DashboardProvider>().loadFor(existing.user.id);
       });
     }
 
@@ -47,11 +50,14 @@ class _AuthGateState extends State<AuthGate> {
     if (!mounted) return;
     final session = state.session;
     final profileProvider = context.read<ProfileProvider>();
+    final dashboardProvider = context.read<DashboardProvider>();
 
     if (session == null) {
       profileProvider.clear();
+      dashboardProvider.clear();
     } else {
       profileProvider.loadFor(session.user.id);
+      dashboardProvider.loadFor(session.user.id);
     }
 
     setState(() => _session = session);

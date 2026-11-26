@@ -1,3 +1,5 @@
+import 'money.dart';
+
 /// Form validation rules shared by the auth and profile screens.
 ///
 /// Each method returns an error message (shown under the field) or
@@ -64,6 +66,25 @@ class Validators {
 
   static String? programme(String? value) =>
       _requiredText(value, 'your programme of study', max: 150);
+
+  /// Money amount typed in a form. Use [required] = false for optional
+  /// fields (empty means RM 0). Zero is only accepted when optional.
+  static String? amount(String? value, {bool required = true}) {
+    final v = value?.trim() ?? '';
+    if (v.isEmpty) return required ? 'Please enter an amount.' : null;
+    final cents = Money.parseInput(v);
+    if (cents == null) return 'Enter a valid amount, e.g. 12.50';
+    if (required && cents == 0) return 'Amount must be more than RM 0.';
+    if (cents > Money.maxInputCents) return 'Amount is too large.';
+    return null;
+  }
+
+  static String? requiredField(String? value, String what, {int max = 100}) {
+    final v = value?.trim() ?? '';
+    if (v.isEmpty) return 'Please enter $what.';
+    if (v.length > max) return 'Must be $max characters or fewer.';
+    return null;
+  }
 
   static String? resetCode(String? value) {
     final v = value?.trim() ?? '';

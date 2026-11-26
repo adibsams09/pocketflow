@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'config/env.dart';
+import 'providers/dashboard_provider.dart';
 import 'providers/profile_provider.dart';
 import 'screens/auth_gate.dart';
 import 'theme/app_colors.dart';
@@ -22,8 +23,11 @@ Future<void> main() async {
   );
 
   runApp(
-    ChangeNotifierProvider(
-      create: (_) => ProfileProvider(),
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => ProfileProvider()),
+        ChangeNotifierProvider(create: (_) => DashboardProvider()),
+      ],
       child: const MyBudgetApp(),
     ),
   );
