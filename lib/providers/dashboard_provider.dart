@@ -2,24 +2,34 @@ import 'package:flutter/foundation.dart';
 
 import '../constants/spending_groups.dart';
 import '../models/allowance_period.dart';
-import '../models/transaction_category.dart';
+import '../models/app_notification.dart';
+import '../models/monthly_budget.dart';
+import '../models/recurring_transaction.dart';
 import '../models/savings_goal.dart';
 import '../models/semester_plan.dart';
+import '../models/transaction_category.dart';
 import '../models/transaction_record.dart';
 import '../repositories/allowance_repository.dart';
+import '../repositories/budget_repository.dart';
 import '../repositories/category_repository.dart';
+import '../repositories/notification_repository.dart';
+import '../repositories/recurring_repository.dart';
 import '../repositories/savings_repository.dart';
 import '../repositories/semester_plan_repository.dart';
 import '../repositories/transaction_repository.dart';
+import '../utils/alert_rules.dart';
+import '../utils/budget_calculator.dart';
 import '../utils/date_utils.dart';
 import '../utils/error_messages.dart';
 import '../utils/finance_calculator.dart';
 import '../utils/money.dart';
+import '../utils/pattern_detector.dart';
+import '../utils/recurring_scheduler.dart';
 
 /// Where the Survival Mode numbers come from.
 enum SurvivalSource { allowance, semester }
 
-/// Everything the Home dashboard shows, calculated from real data.
+/// Everything the Home dashboard (and the bell) shows, from real data.
 class DashboardData {
   final AllowancePeriod? allowance;
   final AllowanceSummary? allowanceSummary;
@@ -34,6 +44,12 @@ class DashboardData {
   final List<SavingsGoal> goals;
   final List<TransactionRecord> recent;
 
+  // Phase 3
+  final List<BudgetStatus> budgetStatuses; // this month
+  final List<AppNotification> notifications;
+  final List<RecurringTransaction> recurring;
+  final List<RecurringSuggestion> recurringSuggestions;
+
   const DashboardData({
     required this.allowance,
     required this.allowanceSummary,
@@ -47,15 +63,22 @@ class DashboardData {
     required this.insight,
     required this.goals,
     required this.recent,
+    required this.budgetStatuses,
+    required this.notifications,
+    required this.recurring,
+    required this.recurringSuggestions,
   });
 
   List<SavingsGoal> get activeGoals => goals.where((g) => !g.isCompleted).toList();
   int get totalSavedCents => goals.fold(0, (sum, g) => sum + g.savedCents);
+  int get unreadCount => notifications.where((n) => !n.isRead).length;
 }
 
 /// Loads dashboard data from Supabase and runs the calculations.
-/// Every form calls one of the save methods below, which reloads the
-/// dashboard so all cards update immediately.
+///
+/// Every change made by a form goes through one of the methods below,
+/// which then reloads everything. [dataVersion] increases after each
+/// successful load so other tabs (Transactions, Budget) know to reload.
 class DashboardProvider extends ChangeNotifier {
   DashboardProvider({
     TransactionRepository? transactions,
@@ -63,31 +86,50 @@ class DashboardProvider extends ChangeNotifier {
     AllowanceRepository? allowances,
     SemesterPlanRepository? semesters,
     SavingsRepository? savings,
+    BudgetRepository? budgets,
+    NotificationRepository? notifications,
+    RecurringRepository? recurring,
   })  : _transactions = transactions ?? TransactionRepository(),
         _categories = categories ?? CategoryRepository(),
         _allowances = allowances ?? AllowanceRepository(),
         _semesters = semesters ?? SemesterPlanRepository(),
-        _savings = savings ?? SavingsRepository();
+        _savings = savings ?? SavingsRepository(),
+        _budgets = budgets ?? BudgetRepository(),
+        _notifications = notifications ?? NotificationRepository(),
+        _recurring = recurring ?? RecurringRepository();
 
   final TransactionRepository _transactions;
   final CategoryRepository _categories;
   final AllowanceRepository _allowances;
   final SemesterPlanRepository _semesters;
   final SavingsRepository _savings;
+  final BudgetRepository _budgets;
+  final NotificationRepository _notifications;
+  final RecurringRepository _recurring;
 
   DashboardData? _data;
   List<TransactionCategory> _categoryList = const [];
+  final Set<String> _dismissedSuggestions = {};
   bool _isLoading = false;
   String? _error;
   String? _loadedUserId;
   int _generation = 0;
+  int _dataVersion = 0;
 
   DashboardData? get data => _data;
   bool get isLoading => _isLoading;
   String? get error => _error;
+  int get dataVersion => _dataVersion;
+
+  List<TransactionCategory> get categories => _categoryList;
 
   List<TransactionCategory> categoriesOfType(String type) =>
       _categoryList.where((c) => c.type == type).toList();
+
+  /// Suggestions not dismissed during this session.
+  List<RecurringSuggestion> get visibleSuggestions => (_data?.recurringSuggestions ?? const [])
+      .where((s) => !_dismissedSuggestions.contains(s.key))
+      .toList();
 
   /// Loads once per signed-in user.
   Future<void> loadFor(String userId) async {
@@ -105,12 +147,18 @@ class DashboardProvider extends ChangeNotifier {
     try {
       final today = AppDates.today();
 
+      // 1. Record any recurring items that are due (safe to repeat).
+      await _recordDueRecurring(today);
+
+      // 2. Load everything in parallel.
       final results = await Future.wait<Object?>([
         _categoryList.isEmpty ? _categories.fetchAll() : Future.value(_categoryList),
         _allowances.fetchCurrent(),
         _semesters.fetchActive(),
         _savings.fetchGoals(),
         _transactions.fetchRecent(limit: 5),
+        _budgets.fetchForMonth(today),
+        _recurring.fetchAll(),
       ]);
 
       final categories = results[0] as List<TransactionCategory>;
@@ -118,22 +166,50 @@ class DashboardProvider extends ChangeNotifier {
       final plan = results[2] as SemesterPlan?;
       final goals = results[3] as List<SavingsGoal>;
       final recent = results[4] as List<TransactionRecord>;
+      final budgets = results[5] as List<MonthlyBudget>;
+      final recurring = results[6] as List<RecurringTransaction>;
 
-      // One query covers last month, the allowance period and the semester.
-      var from = AppDates.firstOfPreviousMonth(today);
-      if (allowance != null && allowance.receivedDate.isBefore(from)) {
-        from = allowance.receivedDate;
-      }
-      if (plan != null && plan.startDate.isBefore(from)) {
-        from = plan.startDate;
-      }
+      // One query covers the last two months (patterns), the allowance
+      // period and the semester.
+      var from = AppDates.firstOfPreviousMonth(AppDates.firstOfPreviousMonth(today));
+      if (allowance != null && allowance.receivedDate.isBefore(from)) from = allowance.receivedDate;
+      if (plan != null && plan.startDate.isBefore(from)) from = plan.startDate;
       final transactions = await _transactions.fetchBetween(from, today);
+
+      final calc = _calculate(today, allowance, plan, goals, transactions, budgets);
+
+      // 3. Create alerts (duplicates are ignored by the database), then
+      //    load the bell list.
+      await _notifications.insertDrafts(calc.alerts);
+      final notifications = await _notifications.fetchRecent();
 
       if (generation != _generation) return; // logged out or reloaded meanwhile
 
       _categoryList = categories;
-      _data = _calculate(today, allowance, plan, goals, recent, transactions);
+      _data = DashboardData(
+        allowance: allowance,
+        allowanceSummary: calc.allowanceSummary,
+        semesterPlan: plan,
+        semesterSummary: calc.semesterSummary,
+        survival: calc.survival,
+        survivalSource: calc.source,
+        cutBackSuggestion: calc.suggestion,
+        thisMonth: calc.thisMonth,
+        spendingGroups: calc.groups,
+        insight: calc.insight,
+        goals: goals,
+        recent: recent,
+        budgetStatuses: calc.budgetStatuses,
+        notifications: notifications,
+        recurring: recurring,
+        recurringSuggestions: detectMonthlyPatterns(
+          transactions: transactions,
+          recurring: recurring,
+          today: today,
+        ),
+      );
       _isLoading = false;
+      _dataVersion++;
       notifyListeners();
     } catch (e) {
       if (generation != _generation) return;
@@ -143,93 +219,119 @@ class DashboardProvider extends ChangeNotifier {
     }
   }
 
-  DashboardData _calculate(
+  /// Records occurrences of recurring items that are due today or earlier.
+  Future<void> _recordDueRecurring(DateTime today) async {
+    final due = await _recurring.fetchDue(today);
+    for (final item in due) {
+      final result = dueOccurrences(item, today);
+      if (result.dates.isEmpty) continue;
+      await _transactions.insertRecurringOccurrences([
+        for (final date in result.dates)
+          TransactionRecord.insertMap(
+            type: item.type,
+            categoryId: item.categoryId,
+            amountCents: item.amountCents,
+            title: item.title,
+            note: item.note,
+            date: date,
+            recurringId: item.id,
+          ),
+      ]);
+      await _recurring.setNextDueDate(item.id!, result.nextDueDate);
+    }
+  }
+
+  _Calculated _calculate(
     DateTime today,
     AllowancePeriod? allowance,
     SemesterPlan? plan,
     List<SavingsGoal> goals,
-    List<TransactionRecord> recent,
     List<TransactionRecord> transactions,
+    List<MonthlyBudget> budgets,
   ) {
     final allowanceSummary = allowance == null
         ? null
         : calculateAllowance(period: allowance, transactions: transactions, today: today);
-    final semesterSummary = plan == null
-        ? null
-        : calculateSemester(plan: plan, transactions: transactions, today: today);
+    final semesterSummary =
+        plan == null ? null : calculateSemester(plan: plan, transactions: transactions, today: today);
 
     // Survival Mode uses the current allowance when there is one, otherwise
     // the semester plan while the semester is running.
     SurvivalAssessment? survival;
     SurvivalSource? source;
     CategoryTotal? suggestion;
+    String? periodId;
     if (allowance != null && allowanceSummary != null && !allowanceSummary.isOverdue) {
       source = SurvivalSource.allowance;
+      periodId = 'allowance-${allowance.id}';
       survival = assessSurvival(
         remainingCents: allowanceSummary.remainingCents,
         dailyLimitCents: allowanceSummary.dailyLimitCents,
         plannedDailyCents: allowanceSummary.plannedDailyCents,
         daysRemaining: allowanceSummary.daysRemaining,
       );
-      suggestion = topNonEssentialCategory(
-        transactions: transactions,
-        from: allowance.receivedDate,
-        to: today,
-      );
-    } else if (plan != null &&
-        semesterSummary != null &&
-        semesterSummary.status == SemesterStatus.ongoing) {
+      suggestion = topNonEssentialCategory(transactions: transactions, from: allowance.receivedDate, to: today);
+    } else if (plan != null && semesterSummary != null && semesterSummary.status == SemesterStatus.ongoing) {
       source = SurvivalSource.semester;
+      periodId = 'semester-${plan.id}';
       survival = assessSurvival(
         remainingCents: semesterSummary.remainingCents,
         dailyLimitCents: semesterSummary.dailyLimitCents,
         plannedDailyCents: semesterSummary.plannedDailyCents,
         daysRemaining: semesterSummary.daysRemaining,
       );
-      suggestion = topNonEssentialCategory(
-        transactions: transactions,
-        from: plan.startDate,
-        to: today,
-      );
+      suggestion = topNonEssentialCategory(transactions: transactions, from: plan.startDate, to: today);
     }
 
     final monthStart = AppDates.firstOfMonth(today);
     final lastMonthStart = AppDates.firstOfPreviousMonth(today);
     final lastMonthEnd = AppDates.lastOfMonth(lastMonthStart);
-
-    final thisMonthTx =
-        transactions.where((t) => AppDates.isWithin(t.date, monthStart, today)).toList();
+    final thisMonthTx = transactions.where((t) => AppDates.isWithin(t.date, monthStart, today)).toList();
     final lastMonthTx =
         transactions.where((t) => AppDates.isWithin(t.date, lastMonthStart, lastMonthEnd)).toList();
 
-    return DashboardData(
-      allowance: allowance,
-      allowanceSummary: allowanceSummary,
+    final budgetStatuses = calculateBudgetStatuses(budgets: budgets, transactions: thisMonthTx, month: today);
+
+    final alerts = buildAlerts(
+      today: today,
+      budgets: budgetStatuses,
+      survival: survival,
+      survivalSourceLabel: source == SurvivalSource.allowance ? 'allowance' : 'semester budget',
+      survivalPeriodId: periodId,
+      goals: goals,
       semesterPlan: plan,
       semesterSummary: semesterSummary,
+    );
+
+    return _Calculated(
+      allowanceSummary: allowanceSummary,
+      semesterSummary: semesterSummary,
       survival: survival,
-      survivalSource: source,
-      cutBackSuggestion: suggestion,
+      source: source,
+      suggestion: suggestion,
       thisMonth: totalsBetween(transactions, monthStart, today),
-      spendingGroups: groupSpending(thisMonthTx),
+      groups: groupSpending(thisMonthTx),
       insight: buildSpendingInsight(thisMonth: thisMonthTx, lastMonth: lastMonthTx),
-      goals: goals,
-      recent: recent,
+      budgetStatuses: budgetStatuses,
+      alerts: alerts,
     );
   }
 
   // -------------------------------------------------------------------
-  // Actions used by the forms. Each throws on failure so the form can
+  // Actions used by the screens. Each throws on failure so the screen can
   // show the error, and reloads the dashboard on success.
   // -------------------------------------------------------------------
 
   /// Makes sure the category list is available for the forms.
-  Future<void> ensureCategories() async {
-    if (_categoryList.isNotEmpty) return;
+  Future<void> ensureCategories({bool force = false}) async {
+    if (_categoryList.isNotEmpty && !force) return;
     _categoryList = await _categories.fetchAll();
     notifyListeners();
   }
 
+  /// Adds a transaction. With [repeat], a recurring item starting on
+  /// [date] is created instead, and its first occurrence is recorded by
+  /// the scheduler (so it is never recorded twice).
   Future<void> addTransaction({
     required String type,
     required String categoryId,
@@ -237,16 +339,76 @@ class DashboardProvider extends ChangeNotifier {
     required String title,
     String? note,
     required DateTime date,
+    RecurringFrequency? repeat,
   }) async {
-    await _transactions.insert(TransactionRecord.insertMap(
-      type: type,
-      categoryId: categoryId,
-      amountCents: amountCents,
-      title: title,
-      note: note,
-      date: date,
-    ));
+    if (repeat != null) {
+      await _recurring.insert(RecurringTransaction(
+        type: type,
+        categoryId: categoryId,
+        amountCents: amountCents,
+        title: title,
+        note: note,
+        frequency: repeat,
+        startDate: date,
+        nextDueDate: date,
+      ));
+    } else {
+      await _transactions.insert(TransactionRecord.insertMap(
+        type: type,
+        categoryId: categoryId,
+        amountCents: amountCents,
+        title: title,
+        note: note,
+        date: date,
+      ));
+    }
     await refresh();
+  }
+
+  Future<void> updateTransaction({
+    required String id,
+    required String type,
+    required String categoryId,
+    required int amountCents,
+    required String title,
+    String? note,
+    required DateTime date,
+  }) async {
+    await _transactions.update(
+      id,
+      TransactionRecord.updateMap(
+        type: type,
+        categoryId: categoryId,
+        amountCents: amountCents,
+        title: title,
+        note: note,
+        date: date,
+      ),
+    );
+    await refresh();
+  }
+
+  Future<void> deleteTransaction(String id) async {
+    await _transactions.delete(id);
+    await refresh();
+  }
+
+  /// Creates a category owned by the student and returns it.
+  Future<TransactionCategory> createCustomCategory({
+    required String name,
+    required String type,
+    required String icon,
+    required bool isEssential,
+  }) async {
+    final category = await _categories.createCustom(
+      name: name,
+      type: type,
+      icon: icon,
+      isEssential: isEssential,
+    );
+    _categoryList = [..._categoryList, category];
+    notifyListeners();
+    return category;
   }
 
   /// Saves an allowance. For a new allowance, [recordAsIncome] also creates
@@ -337,16 +499,139 @@ class DashboardProvider extends ChangeNotifier {
     required DateTime date,
     String? note,
   }) async {
-    await _savings.addContribution(
-      goalId: goal.id,
-      amountCents: amountCents,
-      date: date,
-      note: note,
-    );
+    await _savings.addContribution(goalId: goal.id, amountCents: amountCents, date: date, note: note);
     if (goal.savedCents + amountCents >= goal.targetCents && !goal.isCompleted) {
       await _savings.setCompleted(goal.id, true);
     }
     await refresh();
+  }
+
+  // ---- Monthly budgets ----
+
+  Future<void> saveBudget({
+    String? id,
+    required DateTime month,
+    String? categoryId,
+    required int limitCents,
+  }) async {
+    if (id == null) {
+      await _budgets.insert(month: month, categoryId: categoryId, limitCents: limitCents);
+    } else {
+      await _budgets.updateLimit(id, limitCents);
+    }
+    await refresh();
+  }
+
+  Future<void> deleteBudget(String id) async {
+    await _budgets.delete(id);
+    await refresh();
+  }
+
+  /// Copies last month's budgets into [month], skipping budgets that
+  /// already exist. Returns how many were copied.
+  Future<int> copyBudgetsFromPreviousMonth(DateTime month) async {
+    final previous = await _budgets.fetchForMonth(AppDates.firstOfPreviousMonth(month));
+    final current = await _budgets.fetchForMonth(month);
+    final existing = current.map((b) => b.categoryId ?? 'overall').toSet();
+    var copied = 0;
+    for (final b in previous) {
+      if (existing.contains(b.categoryId ?? 'overall')) continue;
+      await _budgets.insert(month: month, categoryId: b.categoryId, limitCents: b.limitCents);
+      copied++;
+    }
+    await refresh();
+    return copied;
+  }
+
+  // ---- Recurring ----
+
+  Future<void> saveRecurring(RecurringTransaction item) async {
+    if (item.id == null) {
+      await _recurring.insert(item);
+    } else {
+      await _recurring.update(item);
+    }
+    await refresh();
+  }
+
+  Future<void> setRecurringActive(RecurringTransaction item, bool active) async {
+    await _recurring.setActive(item.id!, active);
+    // When resuming, skip dates that passed while paused.
+    if (active && item.nextDueDate.isBefore(AppDates.today())) {
+      var next = item.nextDueDate;
+      final today = AppDates.today();
+      while (next.isBefore(today)) {
+        next = nextOccurrence(current: next, start: item.startDate, frequency: item.frequency);
+      }
+      await _recurring.setNextDueDate(item.id!, next);
+    }
+    await refresh();
+  }
+
+  /// Deletes the recurring item. Records already created are kept.
+  Future<void> deleteRecurring(String id) async {
+    await _recurring.delete(id);
+    await refresh();
+  }
+
+  /// Turns a detected pattern into a monthly recurring expense starting
+  /// next month on the same day (this month may already be paid).
+  Future<void> acceptSuggestion(RecurringSuggestion s) async {
+    final today = AppDates.today();
+    final lastDay = DateTime(today.year, today.month + 2, 0).day;
+    final start = DateTime(today.year, today.month + 1, s.dayOfMonth > lastDay ? lastDay : s.dayOfMonth);
+    _dismissedSuggestions.add(s.key);
+    await saveRecurring(RecurringTransaction(
+      type: 'expense',
+      categoryId: s.categoryId,
+      amountCents: s.amountCents,
+      title: s.title,
+      frequency: RecurringFrequency.monthly,
+      startDate: start,
+      nextDueDate: start,
+    ));
+  }
+
+  void dismissSuggestion(RecurringSuggestion s) {
+    _dismissedSuggestions.add(s.key);
+    notifyListeners();
+  }
+
+  // ---- Notifications ----
+
+  Future<void> markNotificationRead(String id) async {
+    await _notifications.markRead(id);
+    await _reloadNotifications();
+  }
+
+  Future<void> markAllNotificationsRead() async {
+    await _notifications.markAllRead();
+    await _reloadNotifications();
+  }
+
+  Future<void> _reloadNotifications() async {
+    final current = _data;
+    if (current == null) return;
+    final list = await _notifications.fetchRecent();
+    _data = DashboardData(
+      allowance: current.allowance,
+      allowanceSummary: current.allowanceSummary,
+      semesterPlan: current.semesterPlan,
+      semesterSummary: current.semesterSummary,
+      survival: current.survival,
+      survivalSource: current.survivalSource,
+      cutBackSuggestion: current.cutBackSuggestion,
+      thisMonth: current.thisMonth,
+      spendingGroups: current.spendingGroups,
+      insight: current.insight,
+      goals: current.goals,
+      recent: current.recent,
+      budgetStatuses: current.budgetStatuses,
+      notifications: list,
+      recurring: current.recurring,
+      recurringSuggestions: current.recurringSuggestions,
+    );
+    notifyListeners();
   }
 
   /// Called on logout so the next user never sees old data.
@@ -354,9 +639,37 @@ class DashboardProvider extends ChangeNotifier {
     _generation++;
     _data = null;
     _categoryList = const [];
+    _dismissedSuggestions.clear();
     _error = null;
     _isLoading = false;
     _loadedUserId = null;
     notifyListeners();
   }
+}
+
+/// Internal bundle of calculated values.
+class _Calculated {
+  final AllowanceSummary? allowanceSummary;
+  final SemesterSummary? semesterSummary;
+  final SurvivalAssessment? survival;
+  final SurvivalSource? source;
+  final CategoryTotal? suggestion;
+  final PeriodTotals thisMonth;
+  final List<GroupTotal> groups;
+  final String? insight;
+  final List<BudgetStatus> budgetStatuses;
+  final List<NotificationDraft> alerts;
+
+  const _Calculated({
+    required this.allowanceSummary,
+    required this.semesterSummary,
+    required this.survival,
+    required this.source,
+    required this.suggestion,
+    required this.thisMonth,
+    required this.groups,
+    required this.insight,
+    required this.budgetStatuses,
+    required this.alerts,
+  });
 }

@@ -59,4 +59,16 @@ class AppDates {
 
   /// "Nov 2026"
   static String formatMonth(DateTime d) => '${_months[d.month - 1]} ${d.year}';
+
+  /// "Just now", "5 min ago", "3 h ago", "Yesterday", or a date.
+  static String formatRelative(DateTime time, {DateTime? now}) {
+    final current = now ?? DateTime.now();
+    final diff = current.difference(time);
+    if (diff.inMinutes < 1) return 'Just now';
+    if (diff.inMinutes < 60) return '${diff.inMinutes} min ago';
+    if (diff.inHours < 24 && current.day == time.day) return '${diff.inHours} h ago';
+    final days = daysBetween(time, current);
+    if (days == 1) return 'Yesterday';
+    return format(time);
+  }
 }

@@ -42,6 +42,20 @@ class TransactionRepository {
     return row['id'] as String;
   }
 
+  /// Records occurrences of recurring items. Dates already recorded for
+  /// the same item are skipped by the database (unique rule), so this is
+  /// safe to call again.
+  Future<void> insertRecurringOccurrences(List<Map<String, dynamic>> rows) async {
+    if (rows.isEmpty) return;
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) return;
+    await _client.from(_table).upsert(
+          [for (final r in rows) {...r, 'user_id': userId}],
+          onConflict: 'recurring_id,transaction_date',
+          ignoreDuplicates: true,
+        );
+  }
+
   Future<void> update(String id, Map<String, dynamic> data) async {
     await _client.from(_table).update(data).eq('id', id);
   }

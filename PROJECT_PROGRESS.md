@@ -1,6 +1,6 @@
 # PROJECT_PROGRESS.md — MyBudget
 
-Kemas kini terakhir: 27 November 2026 (Fasa 2 disahkan + pembetulan pendapatan tambahan)
+Kemas kini terakhir: 27 November 2026 (Fasa 3 — kod siap, menunggu ujian)
 
 ## Ringkasan status
 
@@ -10,7 +10,7 @@ Kemas kini terakhir: 27 November 2026 (Fasa 2 disahkan + pembetulan pendapatan t
 | 0.5 | Persediaan: Git, warna, struktur folder, dokumen | ✅ Selesai |
 | 1 | Skema DB + RLS, Supabase Auth, pendaftaran pelajar, profil | ✅ Aplikasi berjalan pada emulator & bersambung ke Supabase (26/11/2026); keputusan 5 ujian manual belum direkod |
 | 2 | Dashboard pelajar + Allowance Tracker, Semester Overview, Insights, Savings, Survival Mode + borang input minimum | ✅ Disahkan 27/11/2026: analyze bersih, 33 ujian lulus, 7 ujian manual lulus di telefon |
-| 3 | Transaksi CRUD, kategori pelajar, bajet bulanan, perancang semester, amaran | ⏳ |
+| 3 | Transaksi CRUD, bajet bulanan, amaran dalam aplikasi, rekod berulang + pengesanan corak, kategori sendiri | 🟡 Kod siap — menunggu migration 0002, `flutter analyze/test` & ujian telefon |
 | 4 | Shared Expense Calculator; penambahbaikan Allowance/Survival/Insights (versi asas siap dalam Fasa 2) | ⏳ |
 | 5 | Simpanan, laporan & carta, literasi kewangan, kuiz | ⏳ |
 | 6 | Integrasi penuh, buang data palsu, ujian pengasingan data | ⏳ |
@@ -55,9 +55,24 @@ Skop diluluskan: Pilihan A (dashboard + borang input minimum), tempoh elaun = ta
 - [x] Disahkan: `flutter analyze` bersih, `flutter test` 33/33, 7 ujian manual lulus pada telefon (27/11/2026)
 - [x] Pembetulan selepas ujian: pendapatan lain (part-time, keluarga) dalam tempoh elaun kini menambah baki elaun
 
+## Fasa 3 — kod siap (27/11/2026)
+Diluluskan: notifikasi dalam aplikasi sahaja (1A), berulang bulanan + mingguan, pengesanan corak, migration 0002.
+- [x] Migration `0002_recurring_transactions.sql` + ujian SQL tempatan (`supabase/tests/phase3_test.sql`, output disimpan)
+- [x] **Pembetulan keselamatan** ditemui semasa ujian: pautan `recurring_id`, `shared_expense_id`, `income_transaction_id`
+      kini disahkan milik pelajar yang sama (trigger), kerana foreign key tidak menyemak pemilikan
+- [x] Tab Transactions: data sebenar, pemilih bulan, jumlah bulan, penapis jenis/kategori, carian, dikumpul ikut tarikh, ketik untuk edit
+- [x] Edit & padam transaksi (dialog pengesahan); amaran jika dipautkan ke elaun atau dijana oleh rekod berulang
+- [x] Tab Budget: had bulanan keseluruhan + bajet kategori, bar kemajuan (hijau/kuning/merah), baki/terlebih, salin dari bulan lepas, perbelanjaan tanpa bajet
+- [x] Amaran dalam aplikasi (loceng + bilangan belum baca, skrin Notifications, tanda dibaca): bajet 80% / 100% / terlebih, elaun rendah (Survival/Critical), sasaran simpanan & semester tamat ≤ 7 hari; tiada pendua (`dedupe_key`)
+- [x] Rekod berulang (mingguan/bulanan): pilihan "Repeat" dalam borang transaksi, senarai, edit, jeda/sambung, padam; direkod automatik semasa aplikasi dibuka (maks 12 sekali gus, tiada pendua)
+- [x] Pengesanan corak berasaskan peraturan: kategori sama, jumlah ±10%, hari ±3 dalam 2 bulan lepas → cadangan
+- [x] Kategori sendiri dari borang transaksi
+- [x] Menu Profile: Monthly budget, Recurring transactions, Notifications kini berfungsi
+- [x] Ujian unit baharu: `test/phase3_logic_test.dart` (14 ujian)
+- [ ] Belum disahkan: migration 0002 pada Supabase sebenar, `flutter analyze`, `flutter test`, ujian telefon
+
 ## Masih data palsu (akan diganti)
-- Transactions, Budget, Reports: semua data → Fasa 3/5
-- Edit/padam transaksi, sejarah penuh, penapis → Fasa 3
+- Reports: semua data → Fasa 5
 - Edit/padam sasaran simpanan, senarai penuh → Fasa 5
 
 ## Keputusan teknikal penting
@@ -87,6 +102,13 @@ Skop diluluskan: Pilihan A (dashboard + borang input minimum), tempoh elaun = ta
   Nisbah = had harian semasa ÷ had harian dirancang. Critical: baki ≤ 0; Survival: < 50%; Caution: < 85%; Healthy: selainnya.
 - **Insights:** hanya jika ≥ 3 expense bulan ini; perbandingan bulan lepas hanya jika bulan lepas juga ≥ 3 expense.
 - **Kumpulan kategori:** Food, Transport, Academic, College & Living, Entertainment, Others (`lib/constants/spending_groups.dart`).
+
+## Peraturan perniagaan Fasa 3
+- **Tahap bajet:** ok < 80%; near 80–99%; reached = 100% tepat; exceeded > 100%. Bajet keseluruhan kira semua perbelanjaan bulan itu; bajet kategori kira kategori itu sahaja.
+- **Amaran:** satu kunci unik bagi setiap amaran (cth. `budget_80:2026-11:overall`); hanya tahap tertinggi bagi setiap bajet; DB abaikan kunci sedia ada.
+- **Berulang bulanan:** kekalkan hari bulan tarikh mula (31 → hari terakhir bulan pendek, kemudian kembali ke 31). Mingguan: +7 hari.
+- **Sambung semula selepas jeda:** tarikh yang terlepas semasa jeda dilangkau (tidak direkod).
+- **Corak:** hanya perbelanjaan manual (bukan dijana); diabaikan jika sudah ada rekod berulang aktif bagi kategori & jumlah serupa; cadangan bermula bulan depan pada hari yang sama.
 
 ## Peraturan perniagaan semester
 - Dana semester = elaun semester + PTPTN/biasiswa.

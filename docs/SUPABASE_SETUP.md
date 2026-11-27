@@ -24,6 +24,15 @@ Nama menu dalam dashboard Supabase mungkin berbeza sedikit mengikut versi.
 > transaksi — jika ada ralat, tiada apa yang berubah. **Jalankan sekali sahaja.** Jika dijalankan
 > kali kedua, ia akan gagal dengan ralat "already exists" (ini selamat, tiada data rosak).
 
+### 2b. Migration 0002 (Fasa 3: rekod berulang)
+
+Selepas `0001_initial_schema.sql` berjaya, jalankan juga
+`supabase/migrations/0002_recurring_transactions.sql` dengan cara yang sama (SQL Editor → New query →
+tampal → **Run**). Skrip ini menambah jadual `recurring_transactions`, lajur `transactions.recurring_id`,
+dan semakan pemilikan. **Tiada data dipadam.** Jalankan **sekali sahaja**.
+
+Semak di **Table Editor**: patut ada 12 jadual (termasuk `recurring_transactions`).
+
 ## 3. Tetapan Authentication
 
 ### 3a. Pengesahan email (Confirm email)

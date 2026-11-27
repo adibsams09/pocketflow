@@ -15,11 +15,12 @@ import '../widgets/dashboard/semester_overview_card.dart';
 import '../widgets/dashboard/spending_insights_card.dart';
 import '../widgets/dashboard/survival_mode_banner.dart';
 import '../widgets/form_fields.dart';
-import 'add_transaction_screen.dart';
 import 'allowance_form_screen.dart';
+import 'notifications_screen.dart';
 import 'savings_contribution_sheet.dart';
 import 'savings_goal_form_screen.dart';
 import 'semester_plan_form_screen.dart';
+import 'transaction_form_screen.dart';
 
 /// Student Financial Dashboard. Every number here comes from Supabase.
 class HomeScreen extends StatelessWidget {
@@ -57,7 +58,13 @@ class HomeScreen extends StatelessWidget {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
             children: [
-              _Header(greeting: _greeting(), profile: profile, onProfileTap: () => onGoToTab(4)),
+              _Header(
+                greeting: _greeting(),
+                profile: profile,
+                unreadCount: data?.unreadCount ?? 0,
+                onProfileTap: () => onGoToTab(4),
+                onBellTap: () => _push(context, const NotificationsScreen()),
+              ),
               const SizedBox(height: 16),
               if (data == null) ...[
                 if (dashboard.error != null)
@@ -87,9 +94,9 @@ class HomeScreen extends StatelessWidget {
                 const SizedBox(height: 14),
                 QuickActions(actions: [
                   QuickAction(Icons.remove_circle_outline, 'Expense',
-                      () => _push(context, const AddTransactionScreen())),
+                      () => _push(context, const TransactionFormScreen())),
                   QuickAction(Icons.add_circle_outline, 'Income',
-                      () => _push(context, const AddTransactionScreen(initialIsExpense: false))),
+                      () => _push(context, const TransactionFormScreen(initialIsExpense: false))),
                   QuickAction(Icons.account_balance_wallet_outlined, 'Allowance',
                       () => _push(context, AllowanceFormScreen(existing: data.allowance))),
                   QuickAction(Icons.calendar_month_outlined, 'Semester',
@@ -109,7 +116,7 @@ class HomeScreen extends StatelessWidget {
                   groups: data.spendingGroups,
                   insight: data.insight,
                   expenseCount: data.thisMonth.expenseCount,
-                  onAddExpense: () => _push(context, const AddTransactionScreen()),
+                  onAddExpense: () => _push(context, const TransactionFormScreen()),
                 ),
                 const SizedBox(height: 14),
                 SavingsGoalsCard(
@@ -121,7 +128,9 @@ class HomeScreen extends StatelessWidget {
                 const SizedBox(height: 14),
                 RecentTransactionsCard(
                   transactions: data.recent,
-                  onAdd: () => _push(context, const AddTransactionScreen()),
+                  onAdd: () => _push(context, const TransactionFormScreen()),
+                  onTapTransaction: (t) => _push(context, TransactionFormScreen(existing: t)),
+                  onSeeAll: () => onGoToTab(1),
                 ),
               ],
             ],
@@ -135,8 +144,16 @@ class HomeScreen extends StatelessWidget {
 class _Header extends StatelessWidget {
   final String greeting;
   final StudentProfile? profile;
+  final int unreadCount;
   final VoidCallback onProfileTap;
-  const _Header({required this.greeting, required this.profile, required this.onProfileTap});
+  final VoidCallback onBellTap;
+  const _Header({
+    required this.greeting,
+    required this.profile,
+    required this.unreadCount,
+    required this.onProfileTap,
+    required this.onBellTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -172,7 +189,9 @@ class _Header extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: 6),
+        _Bell(count: unreadCount, onTap: onBellTap),
+        const SizedBox(width: 8),
         GestureDetector(
           onTap: onProfileTap,
           child: Container(
@@ -194,6 +213,50 @@ class _Header extends StatelessWidget {
   static String _shortUniversity(String name) {
     final match = RegExp(r'\(([^)]+)\)\s*$').firstMatch(name);
     return match?.group(1) ?? name;
+  }
+}
+
+class _Bell extends StatelessWidget {
+  final int count;
+  final VoidCallback onTap;
+  const _Bell({required this.count, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.white,
+      shape: const CircleBorder(side: BorderSide(color: AppColors.gray200)),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: SizedBox(
+          width: 42,
+          height: 42,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Icon(Icons.notifications_outlined, size: 21, color: AppColors.ink,
+                  semanticLabel: count > 0 ? '$count unread notifications' : 'Notifications'),
+              if (count > 0)
+                Positioned(
+                  top: 7,
+                  right: 7,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                    constraints: const BoxConstraints(minWidth: 16),
+                    decoration: BoxDecoration(color: AppColors.red, borderRadius: BorderRadius.circular(10)),
+                    child: Text(
+                      count > 9 ? '9+' : '$count',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: AppColors.white),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 

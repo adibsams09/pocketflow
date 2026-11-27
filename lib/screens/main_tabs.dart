@@ -25,7 +25,7 @@ class _MainTabsState extends State<MainTabs> {
       const HistoryScreen(),
       const BudgetScreen(),
       const ReportsScreen(),
-      const ProfileScreen(),
+      ProfileScreen(onGoToTab: _goToTab),
     ];
 
     return Scaffold(

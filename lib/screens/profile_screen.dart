@@ -9,9 +9,14 @@ import '../theme/app_colors.dart';
 import '../utils/error_messages.dart';
 import '../widgets/form_fields.dart';
 import 'edit_profile_screen.dart';
+import 'notifications_screen.dart';
+import 'recurring_list_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
-  const ProfileScreen({super.key});
+  /// Switches the bottom tab (2 = Budget). Optional so the screen can be
+  /// shown on its own.
+  final void Function(int)? onGoToTab;
+  const ProfileScreen({super.key, this.onGoToTab});
 
   Future<void> _logout(BuildContext context) async {
     final confirmed = await showConfirmDialog(
@@ -96,13 +101,21 @@ class ProfileScreen extends StatelessWidget {
                               icon: Icons.track_changes_outlined,
                               title: 'Monthly budget',
                               sub: 'Set your monthly spending limits',
-                              onTap: () => _comingSoon(context),
+                              onTap: onGoToTab == null ? null : () => onGoToTab!(2),
+                            ),
+                            _MenuTile(
+                              icon: Icons.repeat,
+                              title: 'Recurring transactions',
+                              sub: 'Rent, phone plan, weekly allowance',
+                              onTap: () => Navigator.of(context)
+                                  .push(MaterialPageRoute(builder: (_) => const RecurringListScreen())),
                             ),
                             _MenuTile(
                               icon: Icons.notifications_outlined,
                               title: 'Notifications',
                               sub: 'Budget alerts, reminders',
-                              onTap: () => _comingSoon(context),
+                              onTap: () => Navigator.of(context)
+                                  .push(MaterialPageRoute(builder: (_) => const NotificationsScreen())),
                             ),
                             _MenuTile(
                               icon: Icons.shield_outlined,

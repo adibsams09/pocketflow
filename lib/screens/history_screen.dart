@@ -1,38 +1,24 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../models/transaction_record.dart';
+import '../providers/dashboard_provider.dart';
+import '../repositories/transaction_repository.dart';
 import '../theme/app_colors.dart';
-import '../widgets/common.dart';
+import '../utils/date_utils.dart';
+import '../utils/error_messages.dart';
+import '../utils/finance_calculator.dart';
+import '../utils/money.dart';
+import '../widgets/dashboard/dashboard_card.dart';
+import '../widgets/form_fields.dart';
+import '../widgets/transaction_tile.dart';
+import 'recurring_list_screen.dart';
+import 'transaction_form_screen.dart';
 
-class _TxGroup {
-  final String date;
-  final List<_Tx> items;
-  const _TxGroup(this.date, this.items);
-}
+enum _TypeFilter { all, income, expense }
 
-class _Tx {
-  final IconData icon;
-  final String name;
-  final String meta;
-  final double amount;
-  final bool isIncome;
-  const _Tx(this.icon, this.name, this.meta, this.amount, this.isIncome);
-}
-
-const _groups = [
-  _TxGroup('Today, 27 Jul', [
-    _Tx(Icons.coffee_outlined, 'Campus Cafe', 'Food \u00b7 12:30pm', -18.5, false),
-    _Tx(Icons.account_balance_wallet_outlined, 'Part-time job', 'Income \u00b7 9:00am', 150, true),
-  ]),
-  _TxGroup('Yesterday, 26 Jul', [
-    _Tx(Icons.directions_car_outlined, 'Grab ride', 'Transport \u00b7 6:45pm', -12, false),
-    _Tx(Icons.menu_book_outlined, 'Textbook store', 'Education \u00b7 2:15pm', -85, false),
-  ]),
-  _TxGroup('24 Jul', [
-    _Tx(Icons.description_outlined, 'TNB electricity bill', 'Bills \u00b7 10:00am', -60, false),
-  ]),
-];
-
-const _filters = ['All', 'Income', 'Expense', 'This month'];
-
+/// Transactions tab: every income and expense for a month, with filters,
+/// search, and tap-to-edit.
 class HistoryScreen extends StatefulWidget {
   const HistoryScreen({super.key});
 
@@ -41,125 +27,343 @@ class HistoryScreen extends StatefulWidget {
 }
 
 class _HistoryScreenState extends State<HistoryScreen> {
-  String _activeFilter = 'All';
+  final _repository = TransactionRepository();
+  final _searchController = TextEditingController();
+
+  DateTime _month = AppDates.firstOfMonth(AppDates.today());
+  List<TransactionRecord> _items = const [];
+  bool _isLoading = true;
+  String? _error;
+  int _seenVersion = -1;
+
+  _TypeFilter _type = _TypeFilter.all;
+  String? _categoryId;
+  String _query = '';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    final month = _month;
+    setState(() {
+      _isLoading = true;
+      _error = null;
+    });
+    try {
+      final items = await _repository.fetchBetween(AppDates.firstOfMonth(month), AppDates.lastOfMonth(month));
+      if (!mounted || month != _month) return;
+      setState(() => _items = items);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _error = friendlyErrorMessage(e));
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  void _changeMonth(DateTime month) {
+    setState(() {
+      _month = month;
+      _categoryId = null;
+    });
+    _load();
+  }
+
+  List<TransactionRecord> get _filtered {
+    final q = _query.trim().toLowerCase();
+    return _items.where((t) {
+      if (_type == _TypeFilter.income && !t.isIncome) return false;
+      if (_type == _TypeFilter.expense && !t.isExpense) return false;
+      if (_categoryId != null && t.categoryId != _categoryId) return false;
+      if (q.isNotEmpty &&
+          !t.title.toLowerCase().contains(q) &&
+          !t.categoryName.toLowerCase().contains(q) &&
+          !(t.note?.toLowerCase().contains(q) ?? false)) {
+        return false;
+      }
+      return true;
+    }).toList();
+  }
+
+  void _open(TransactionRecord t) {
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => TransactionFormScreen(existing: t)));
+  }
 
   @override
   Widget build(BuildContext context) {
+    final dashboard = context.watch<DashboardProvider>();
+    // Reload whenever data changes anywhere in the app.
+    if (dashboard.dataVersion != _seenVersion) {
+      _seenVersion = dashboard.dataVersion;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _load();
+      });
+    }
+
+    final today = AppDates.today();
+    final canGoForward = _month.isBefore(AppDates.firstOfMonth(today));
+    final totals = totalsBetween(_items, AppDates.firstOfMonth(_month), AppDates.lastOfMonth(_month));
+    final filtered = _filtered;
+    final suggestions = dashboard.visibleSuggestions;
+
+    // Categories that appear this month, for the filter.
+    final categoryNames = <String, String>{};
+    for (final t in _items) {
+      categoryNames[t.categoryId] = t.categoryName;
+    }
+
     return Scaffold(
       backgroundColor: AppColors.background,
+      floatingActionButton: FloatingActionButton(
+        backgroundColor: AppColors.green700,
+        foregroundColor: AppColors.white,
+        tooltip: 'Add transaction',
+        onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TransactionFormScreen())),
+        child: const Icon(Icons.add),
+      ),
       body: SafeArea(
         bottom: false,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 6),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        child: RefreshIndicator(
+          color: AppColors.green700,
+          onRefresh: _load,
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 96),
+            children: [
+              const Text('Transactions',
+                  style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: AppColors.ink)),
+              const SizedBox(height: 12),
+              MonthSelector(month: _month, onChanged: _changeMonth, canGoForward: canGoForward),
+              const SizedBox(height: 12),
+              Row(
                 children: [
-                  const Text('Transactions', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.ink)),
-                  Row(
-                    children: [
-                      _HeaderIconButton(icon: Icons.search, onTap: () {}),
-                      const SizedBox(width: 8),
-                      _HeaderIconButton(icon: Icons.filter_list, onTap: () {}),
-                    ],
-                  ),
+                  Expanded(child: _TotalBox(label: 'Income', cents: totals.incomeCents, color: AppColors.green700)),
+                  const SizedBox(width: 10),
+                  Expanded(child: _TotalBox(label: 'Expenses', cents: totals.expenseCents, color: AppColors.ink)),
                 ],
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 4),
-                decoration: BoxDecoration(color: AppColors.gray100, borderRadius: BorderRadius.circular(13)),
-                child: const Row(
-                  children: [
-                    Icon(Icons.search, size: 16, color: AppColors.gray500),
-                    SizedBox(width: 9),
-                    Expanded(
-                      child: TextField(
-                        style: TextStyle(fontSize: 12.5, color: AppColors.ink),
-                        decoration: InputDecoration(
-                          hintText: 'Search transactions',
-                          hintStyle: TextStyle(color: AppColors.gray500, fontSize: 12.5),
-                          border: InputBorder.none,
-                          isDense: true,
-                          contentPadding: EdgeInsets.symmetric(vertical: 10),
-                        ),
+              if (suggestions.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Material(
+                  color: AppColors.limeBg,
+                  borderRadius: BorderRadius.circular(14),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(14),
+                    onTap: () => Navigator.of(context)
+                        .push(MaterialPageRoute(builder: (_) => const RecurringListScreen())),
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.auto_awesome_outlined, size: 18, color: AppColors.green800),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              suggestions.length == 1
+                                  ? 'We found 1 expense that looks monthly. Make it recurring?'
+                                  : 'We found ${suggestions.length} expenses that look monthly. Make them recurring?',
+                              style: const TextStyle(fontSize: 12.5, color: AppColors.green900, fontWeight: FontWeight.w600),
+                            ),
+                          ),
+                          const Icon(Icons.chevron_right, size: 18, color: AppColors.green800),
+                        ],
                       ),
                     ),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 14),
+              TextField(
+                controller: _searchController,
+                onChanged: (v) => setState(() => _query = v),
+                style: const TextStyle(fontSize: 14, color: AppColors.ink),
+                decoration: appInputDecoration(hint: 'Search description, category or note', icon: Icons.search).copyWith(
+                  suffixIcon: _query.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: 'Clear search',
+                          icon: const Icon(Icons.close, size: 18, color: AppColors.gray500),
+                          onPressed: () => setState(() {
+                            _searchController.clear();
+                            _query = '';
+                          }),
+                        ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    for (final f in _TypeFilter.values) ...[
+                      _FilterChip(
+                        label: f == _TypeFilter.all ? 'All' : (f == _TypeFilter.income ? 'Income' : 'Expenses'),
+                        selected: _type == f,
+                        onTap: () => setState(() => _type = f),
+                      ),
+                      const SizedBox(width: 8),
+                    ],
+                    if (categoryNames.isNotEmpty)
+                      PopupMenuButton<String>(
+                        tooltip: 'Filter by category',
+                        // '' means "all categories" (a null value would be treated as cancel)
+                        onSelected: (v) => setState(() => _categoryId = v.isEmpty ? null : v),
+                        itemBuilder: (_) => [
+                          const PopupMenuItem<String>(value: '', child: Text('All categories')),
+                          for (final e in categoryNames.entries)
+                            PopupMenuItem<String>(value: e.key, child: Text(e.value)),
+                        ],
+                        child: _FilterChip(
+                          label: _categoryId == null ? 'Category ▾' : '${categoryNames[_categoryId] ?? 'Category'} ▾',
+                          selected: _categoryId != null,
+                          onTap: null,
+                        ),
+                      ),
                   ],
                 ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
-              child: Row(
-                children: _filters.map((f) {
-                  final active = f == _activeFilter;
-                  return Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: GestureDetector(
-                      onTap: () => setState(() => _activeFilter = f),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
-                        decoration: BoxDecoration(
-                          color: active ? AppColors.green700 : AppColors.gray100,
-                          borderRadius: BorderRadius.circular(100),
-                        ),
-                        child: Text(
-                          f,
-                          style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: active ? AppColors.white : AppColors.gray600),
-                        ),
-                      ),
-                    ),
-                  );
-                }).toList(),
-              ),
-            ),
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(20, 6, 20, 28),
-                children: _groups.map((group) {
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.only(top: 14, bottom: 6),
-                        child: Text(
-                          group.date.toUpperCase(),
-                          style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: AppColors.gray500, letterSpacing: 0.4),
-                        ),
-                      ),
-                      ...group.items.map((tx) => TxTile(icon: tx.icon, name: tx.name, meta: tx.meta, amount: tx.amount, isIncome: tx.isIncome)),
-                    ],
-                  );
-                }).toList(),
-              ),
-            ),
-          ],
+              const SizedBox(height: 14),
+              if (_error != null) ...[
+                ErrorBanner(_error!),
+                const SizedBox(height: 12),
+              ],
+              if (_isLoading && _items.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 40),
+                  child: Center(child: CircularProgressIndicator(color: AppColors.green700)),
+                )
+              else if (_items.isEmpty)
+                Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: AppColors.white,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: AppColors.gray200),
+                  ),
+                  child: EmptyStateContent(
+                    icon: Icons.receipt_long_outlined,
+                    title: 'No transactions in ${AppDates.formatMonth(_month)}',
+                    message: 'Tap + to record your income or spending.',
+                  ),
+                )
+              else if (filtered.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 30),
+                  child: Text('No transactions match your filters.',
+                      textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: AppColors.gray600)),
+                )
+              else
+                ..._buildGroups(filtered),
+            ],
+          ),
         ),
       ),
     );
   }
+
+  /// Groups transactions under a date header ("Today", "26 Nov 2026").
+  List<Widget> _buildGroups(List<TransactionRecord> items) {
+    final widgets = <Widget>[];
+    final today = AppDates.today();
+    DateTime? currentDay;
+    var dayTotal = 0;
+    var dayChildren = <Widget>[];
+
+    void flush() {
+      if (currentDay == null) return;
+      final d = currentDay;
+      final diff = AppDates.daysBetween(d, today);
+      final label = diff == 0 ? 'Today' : (diff == 1 ? 'Yesterday' : AppDates.format(d));
+      widgets.add(Padding(
+        padding: const EdgeInsets.only(top: 6, bottom: 4),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(label,
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.gray600)),
+            ),
+            Text(
+              '${dayTotal < 0 ? '−' : '+'}${Money.format(dayTotal.abs())}',
+              style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppColors.gray500),
+            ),
+          ],
+        ),
+      ));
+      widgets.add(Container(
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        decoration: BoxDecoration(
+          color: AppColors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppColors.gray200),
+        ),
+        child: Column(children: dayChildren),
+      ));
+    }
+
+    for (final t in items) {
+      if (currentDay == null || t.date != currentDay) {
+        flush();
+        currentDay = t.date;
+        dayTotal = 0;
+        dayChildren = <Widget>[];
+      }
+      dayTotal += t.isIncome ? t.amountCents : -t.amountCents;
+      dayChildren.add(TransactionTile(transaction: t, onTap: () => _open(t)));
+    }
+    flush();
+    return widgets;
+  }
 }
 
-class _HeaderIconButton extends StatelessWidget {
-  final IconData icon;
-  final VoidCallback onTap;
-  const _HeaderIconButton({required this.icon, required this.onTap});
+class _TotalBox extends StatelessWidget {
+  final String label;
+  final int cents;
+  final Color color;
+  const _TotalBox({required this.label, required this.cents, required this.color});
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: 32,
-        height: 32,
-        decoration: BoxDecoration(color: AppColors.gray100, borderRadius: BorderRadius.circular(10)),
-        child: Icon(icon, size: 15, color: AppColors.ink),
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.gray200),
+      ),
+      child: StatItem(label: label, value: Money.format(cents), valueColor: color),
+    );
+  }
+}
+
+class _FilterChip extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final VoidCallback? onTap;
+  const _FilterChip({required this.label, required this.selected, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final chip = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      decoration: BoxDecoration(
+        color: selected ? AppColors.green700 : AppColors.white,
+        borderRadius: BorderRadius.circular(100),
+        border: Border.all(color: selected ? AppColors.green700 : AppColors.gray300),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+          color: selected ? AppColors.white : AppColors.gray700,
+        ),
       ),
     );
+    if (onTap == null) return chip;
+    return GestureDetector(onTap: onTap, child: chip);
   }
 }

@@ -18,6 +18,12 @@ class TransactionRecord {
   final String categoryIcon;
   final bool isEssential;
 
+  /// 'manual', 'shared_expense' or 'recurring'
+  final String source;
+
+  /// Set when this record was generated from a recurring item.
+  final String? recurringId;
+
   const TransactionRecord({
     required this.id,
     required this.type,
@@ -30,6 +36,8 @@ class TransactionRecord {
     required this.categoryKey,
     required this.categoryIcon,
     required this.isEssential,
+    this.source = 'manual',
+    this.recurringId,
   });
 
   bool get isIncome => type == 'income';
@@ -38,7 +46,7 @@ class TransactionRecord {
   /// Columns to request from Supabase (with the category joined in).
   static const selectColumns =
       'id, type, category_id, amount, title, note, transaction_date, created_at, '
-      'categories(key, name, icon, is_essential)';
+      'source, recurring_id, categories(key, name, icon, is_essential)';
 
   factory TransactionRecord.fromMap(Map<String, dynamic> map) {
     final category = map['categories'] as Map<String, dynamic>?;
@@ -54,11 +62,38 @@ class TransactionRecord {
       categoryKey: category?['key'] as String?,
       categoryIcon: (category?['icon'] as String?) ?? 'more_horiz',
       isEssential: (category?['is_essential'] as bool?) ?? false,
+      source: (map['source'] as String?) ?? 'manual',
+      recurringId: map['recurring_id'] as String?,
     );
   }
 
+  bool get isRecurring => recurringId != null || source == 'recurring';
+
   /// Data for inserting a new transaction.
   static Map<String, dynamic> insertMap({
+    required String type,
+    required String categoryId,
+    required int amountCents,
+    required String title,
+    String? note,
+    required DateTime date,
+    String? recurringId,
+  }) {
+    final trimmedNote = note?.trim();
+    return {
+      'type': type,
+      'category_id': categoryId,
+      'amount': Money.toDb(amountCents),
+      'title': title.trim(),
+      'note': (trimmedNote == null || trimmedNote.isEmpty) ? null : trimmedNote,
+      'transaction_date': AppDates.toDb(date),
+      if (recurringId != null) 'source': 'recurring',
+      if (recurringId != null) 'recurring_id': recurringId,
+    };
+  }
+
+  /// Data for editing an existing transaction (source and links unchanged).
+  static Map<String, dynamic> updateMap({
     required String type,
     required String categoryId,
     required int amountCents,

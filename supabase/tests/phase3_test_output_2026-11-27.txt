@@ -1,0 +1,62 @@
+INSERT 0 2
+SET
+SET
+--- Ali creates monthly rent recurring (expect INSERT):
+INSERT 0 1
+--- recurring with income category on expense (expect ERROR type mismatch):
+psql:supabase/tests/phase3_test.sql:15: ERROR:  Category type (income) does not match transaction type (expense)
+CONTEXT:  PL/pgSQL function public.validate_transaction_category() line 10 at RAISE
+--- invalid frequency (expect ERROR check):
+psql:supabase/tests/phase3_test.sql:18: ERROR:  new row for relation "recurring_transactions" violates check constraint "recurring_transactions_frequency_check"
+--- generate occurrence (expect INSERT 0 1):
+INSERT 0 1
+--- same occurrence again (expect INSERT 0 0 = duplicate skipped):
+INSERT 0 0
+--- two manual transactions on the same date (expect 2x INSERT, NULLs never clash):
+INSERT 0 1
+INSERT 0 1
+--- unknown source (expect ERROR check):
+psql:supabase/tests/phase3_test.sql:32: ERROR:  new row for relation "transactions" violates check constraint "transactions_source_check"
+--- notification dedupe (expect INSERT 0 1 then INSERT 0 0):
+INSERT 0 1
+INSERT 0 0
+--- monthly budgets: overall + category, duplicate overall (expect 2 INSERT then ERROR):
+INSERT 0 1
+INSERT 0 1
+psql:supabase/tests/phase3_test.sql:41: ERROR:  duplicate key value violates unique constraint "monthly_budgets_overall_uq"
+SET
+--- Siti sees recurring (expect 0):
+ count 
+-------
+     0
+(1 row)
+
+--- Siti updates Ali recurring (expect UPDATE 0):
+UPDATE 0
+--- Siti links her transaction to Ali recurring (expect ERROR does not belong):
+RESET
+SET
+SET
+psql:supabase/tests/phase3_test.sql:52: ERROR:  Recurring item does not belong to this user
+CONTEXT:  PL/pgSQL function public.validate_transaction_links() line 6 at RAISE
+SET
+--- Ali deletes recurring; generated transaction stays with recurring_id NULL (expect DELETE 1, then 1 row null):
+DELETE 1
+ generated_kept 
+----------------
+              1
+(1 row)
+
+--- Siti links an allowance to Ali income transaction (expect ERROR does not belong):
+RESET
+SET
+SET
+psql:supabase/tests/phase3_test.sql:63: ERROR:  Linked income record does not belong to this user
+CONTEXT:  PL/pgSQL function public.validate_allowance_links() line 8 at RAISE
+--- Ali links allowance to his own EXPENSE (expect ERROR, must be income):
+SET
+psql:supabase/tests/phase3_test.sql:67: ERROR:  Linked income record does not belong to this user
+CONTEXT:  PL/pgSQL function public.validate_allowance_links() line 8 at RAISE
+--- Ali records allowance with his own income link (expect INSERT):
+INSERT 0 1
+INSERT 0 1
