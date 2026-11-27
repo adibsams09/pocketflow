@@ -20,13 +20,21 @@ class AllowanceSummary {
   /// allowance − commitments − reserved savings
   final int spendableCents;
 
+  /// Other income received during the period (part-time job, extra money
+  /// from family, ...). The income record linked to this allowance is not
+  /// counted, so the allowance is never counted twice.
+  final int extraIncomeCents;
+
+  /// spendable + extra income
+  final int availableCents;
+
   /// Expenses from the received date up to today.
   final int spentCents;
 
-  /// spendable − spent (negative when overspent)
+  /// available − spent (negative when overspent)
   final int remainingCents;
 
-  /// spent ÷ spendable × 100 (can be above 100 when overspent)
+  /// spent ÷ available × 100 (can be above 100 when overspent)
   final double usagePercent;
 
   /// Days in the whole period (received date -> next allowance date).
@@ -49,6 +57,8 @@ class AllowanceSummary {
     required this.commitmentsCents,
     required this.reservedSavingsCents,
     required this.spendableCents,
+    required this.extraIncomeCents,
+    required this.availableCents,
     required this.spentCents,
     required this.remainingCents,
     required this.usagePercent,
@@ -70,13 +80,18 @@ AllowanceSummary calculateAllowance({
       period.amountCents - period.commitmentsCents - period.reservedSavingsCents;
 
   var spent = 0;
+  var extraIncome = 0;
   for (final t in transactions) {
-    if (t.isExpense && AppDates.isWithin(t.date, period.receivedDate, day)) {
+    if (!AppDates.isWithin(t.date, period.receivedDate, day)) continue;
+    if (t.isExpense) {
       spent += t.amountCents;
+    } else if (t.id != period.incomeTransactionId) {
+      extraIncome += t.amountCents;
     }
   }
 
-  final remaining = spendable - spent;
+  final available = spendable + extraIncome;
+  final remaining = available - spent;
 
   var totalDays = AppDates.daysBetween(period.receivedDate, period.nextAllowanceDate);
   if (totalDays < 1) totalDays = 1;
@@ -85,6 +100,8 @@ AllowanceSummary calculateAllowance({
   final isOverdue = untilNext <= 0;
   final daysRemaining = isOverdue ? 0 : untilNext;
 
+  // The planned daily amount stays based on the allowance itself, so extra
+  // income makes the student's position look healthier, not the baseline.
   // When the next allowance date has passed, whatever is left is treated
   // as money for one day (the student should record the new allowance).
   final divisor = daysRemaining > 0 ? daysRemaining : 1;
@@ -96,9 +113,11 @@ AllowanceSummary calculateAllowance({
     commitmentsCents: period.commitmentsCents,
     reservedSavingsCents: period.reservedSavingsCents,
     spendableCents: spendable,
+    extraIncomeCents: extraIncome,
+    availableCents: available,
     spentCents: spent,
     remainingCents: remaining,
-    usagePercent: _percent(spent, spendable),
+    usagePercent: _percent(spent, available),
     totalDays: totalDays,
     daysRemaining: daysRemaining,
     isOverdue: isOverdue,

@@ -150,6 +150,50 @@ void main() {
       expect(s.dailyLimitCents, 60000); // what is left is shown as one day
     });
 
+    test('extra income in the period increases the balance (linked income not double counted)', () {
+      final linked = AllowancePeriod(
+        source: 'family_allowance',
+        amountCents: 80000,
+        receivedDate: DateTime(2026, 11, 1),
+        nextAllowanceDate: DateTime(2026, 12, 1),
+        commitmentsCents: 10000,
+        reservedSavingsCents: 10000,
+        incomeTransactionId: 'allowance-income',
+      );
+      final allowanceIncome = TransactionRecord(
+        id: 'allowance-income',
+        type: 'income',
+        categoryId: 'c',
+        amountCents: 80000,
+        title: 'Family Allowance',
+        note: null,
+        date: DateTime(2026, 11, 1),
+        categoryName: 'Family Allowance',
+        categoryKey: 'family_allowance',
+        categoryIcon: 'family_restroom',
+        isEssential: false,
+      );
+      final s = calculateAllowance(
+        period: linked,
+        transactions: [
+          allowanceIncome, // linked to the allowance -> ignored
+          tx(15000, DateTime(2026, 11, 8), type: 'income', key: 'part_time_job', name: 'Part-Time Job'),
+          tx(5000, DateTime(2026, 11, 9), type: 'income', key: 'family_allowance', name: 'Family Allowance'),
+          tx(9999, DateTime(2026, 10, 25), type: 'income', key: 'part_time_job', name: 'Part-Time Job'), // before
+          tx(30000, DateTime(2026, 11, 10)), // expense
+        ],
+        today: DateTime(2026, 11, 11),
+      );
+      expect(s.spendableCents, 60000);
+      expect(s.extraIncomeCents, 20000);
+      expect(s.availableCents, 80000);
+      expect(s.spentCents, 30000);
+      expect(s.remainingCents, 50000);
+      expect(s.usagePercent, 37.5);
+      expect(s.dailyLimitCents, 2500); // 50000 / 20 days
+      expect(s.plannedDailyCents, 2000); // baseline unchanged
+    });
+
     test('zero spendable allowance does not divide by zero', () {
       final zero = AllowancePeriod(
         source: 'other',

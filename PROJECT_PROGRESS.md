@@ -1,6 +1,6 @@
 # PROJECT_PROGRESS.md — MyBudget
 
-Kemas kini terakhir: 26 November 2026 (Fasa 2 — kod siap, menunggu ujian)
+Kemas kini terakhir: 27 November 2026 (Fasa 2 disahkan + pembetulan pendapatan tambahan)
 
 ## Ringkasan status
 
@@ -9,7 +9,7 @@ Kemas kini terakhir: 26 November 2026 (Fasa 2 — kod siap, menunggu ujian)
 | 0 | Audit projek sedia ada | ✅ Selesai (25/11/2026) |
 | 0.5 | Persediaan: Git, warna, struktur folder, dokumen | ✅ Selesai |
 | 1 | Skema DB + RLS, Supabase Auth, pendaftaran pelajar, profil | ✅ Aplikasi berjalan pada emulator & bersambung ke Supabase (26/11/2026); keputusan 5 ujian manual belum direkod |
-| 2 | Dashboard pelajar + Allowance Tracker, Semester Overview, Insights, Savings, Survival Mode + borang input minimum | 🟡 Kod siap — **menunggu `flutter analyze/test` & ujian emulator** |
+| 2 | Dashboard pelajar + Allowance Tracker, Semester Overview, Insights, Savings, Survival Mode + borang input minimum | ✅ Disahkan 27/11/2026: analyze bersih, 33 ujian lulus, 7 ujian manual lulus di telefon |
 | 3 | Transaksi CRUD, kategori pelajar, bajet bulanan, perancang semester, amaran | ⏳ |
 | 4 | Shared Expense Calculator; penambahbaikan Allowance/Survival/Insights (versi asas siap dalam Fasa 2) | ⏳ |
 | 5 | Simpanan, laporan & carta, literasi kewangan, kuiz | ⏳ |
@@ -52,7 +52,8 @@ Skop diluluskan: Pilihan A (dashboard + borang input minimum), tempoh elaun = ta
 - [x] Borang: Tambah transaksi (simpan ke DB), Tetapan elaun (+ rekod sebagai pendapatan), Pelan semester (pratonton langsung), Sasaran simpanan, Tambah simpanan
 - [x] Empty state, loading, ralat + Try again, tarik-untuk-refresh
 - [x] Ujian unit formula (`test/finance_calculator_test.dart`, `test/money_test.dart`)
-- [ ] Belum disahkan: `flutter analyze`, `flutter test`, ujian pada emulator
+- [x] Disahkan: `flutter analyze` bersih, `flutter test` 33/33, 7 ujian manual lulus pada telefon (27/11/2026)
+- [x] Pembetulan selepas ujian: pendapatan lain (part-time, keluarga) dalam tempoh elaun kini menambah baki elaun
 
 ## Masih data palsu (akan diganti)
 - Transactions, Budget, Reports: semua data → Fasa 3/5
@@ -77,8 +78,10 @@ Skop diluluskan: Pilihan A (dashboard + borang input minimum), tempoh elaun = ta
 
 ## Peraturan perniagaan (dilaksanakan dalam `lib/utils/finance_calculator.dart`)
 - Wang dikira dalam **sen (int)**; pembahagian dibundarkan ke bawah (tidak pernah terlebih cadang).
-- **Elaun:** boleh belanja = elaun − komitmen − simpanan dirizab; belanja = expense dari tarikh terima hingga hari ini;
-  baki = boleh belanja − belanja; had harian = baki ÷ hari ke elaun seterusnya; jika tarikh elaun seterusnya sudah lepas → 0 hari, minta rekod elaun baharu.
+- **Elaun:** boleh belanja = elaun − komitmen − simpanan dirizab; pendapatan lain = income dalam tempoh elaun
+  (kecuali transaksi yang dipautkan kepada elaun); belanja = expense dari tarikh terima hingga hari ini;
+  baki = boleh belanja + pendapatan lain − belanja; % guna = belanja ÷ (boleh belanja + pendapatan lain);
+  had harian dirancang (asas Survival Mode) kekal berdasarkan elaun sahaja; had harian = baki ÷ hari ke elaun seterusnya; jika tarikh elaun seterusnya sudah lepas → 0 hari, minta rekod elaun baharu.
 - **Elaun vs pendapatan:** rekod elaun boleh dipautkan ke satu transaksi pendapatan (`income_transaction_id`) — tracker guna rekod elaun, laporan guna transaksi; tiada kiraan berganda.
 - **Survival Mode:** guna elaun aktif jika ada, jika tidak guna pelan semester yang sedang berjalan.
   Nisbah = had harian semasa ÷ had harian dirancang. Critical: baki ≤ 0; Survival: < 50%; Caution: < 85%; Healthy: selainnya.

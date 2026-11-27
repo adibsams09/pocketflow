@@ -144,9 +144,24 @@ class AllowanceTrackerCard extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         Text(
-          '${s.usagePercent.round()}% of spendable allowance used',
+          '${s.usagePercent.round()}% of available money used',
           style: const TextStyle(fontSize: 11.5, color: AppColors.green100, fontWeight: FontWeight.w600),
         ),
+        if (s.extraIncomeCents > 0) ...[
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              const Icon(Icons.add_circle_outline, size: 14, color: AppColors.lime),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  'Includes ${Money.format(s.extraIncomeCents)} other income received this period',
+                  style: const TextStyle(fontSize: 11.5, color: AppColors.lime, fontWeight: FontWeight.w600),
+                ),
+              ),
+            ],
+          ),
+        ],
         const SizedBox(height: 14),
         Row(
           children: [
