@@ -83,6 +83,31 @@ class _BudgetScreenState extends State<BudgetScreen> {
     }
   }
 
+  /// Opens a budget for editing; deletes it if the student asks to.
+  Future<void> _editBudget(MonthlyBudget budget) async {
+    final wantsDelete = await showBudgetFormSheet(context, month: _month, existing: budget);
+    if (wantsDelete != true || !mounted) return;
+
+    final confirmed = await showConfirmDialog(
+      context,
+      title: 'Delete budget?',
+      message: 'The limit for ${budget.displayName} in ${AppDates.formatMonth(_month)} will be removed. '
+          'Your transactions are not affected.',
+      confirmLabel: 'Delete',
+      isDestructive: true,
+    );
+    if (!confirmed || !mounted) return;
+
+    try {
+      await context.read<DashboardProvider>().deleteBudget(budget.id);
+      if (!mounted) return;
+      showAppSnackBar(context, 'Budget deleted.');
+    } catch (e) {
+      if (!mounted) return;
+      showAppSnackBar(context, friendlyErrorMessage(e), isError: true);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final dashboard = context.watch<DashboardProvider>();
@@ -153,7 +178,7 @@ class _BudgetScreenState extends State<BudgetScreen> {
                 else
                   _OverallCard(
                     status: overall.first,
-                    onTap: () => showBudgetFormSheet(context, month: _month, existing: overall.first.budget),
+                    onTap: () => _editBudget(overall.first.budget),
                   ),
                 if (_budgetList.isEmpty) ...[
                   const SizedBox(height: 10),
@@ -192,7 +217,7 @@ class _BudgetScreenState extends State<BudgetScreen> {
                             for (final s in categoryStatuses)
                               _CategoryBudgetRow(
                                 status: s,
-                                onTap: () => showBudgetFormSheet(context, month: _month, existing: s.budget),
+                                onTap: () => _editBudget(s.budget),
                               ),
                           ],
                         ),

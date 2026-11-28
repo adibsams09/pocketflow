@@ -10,18 +10,22 @@ import '../utils/error_messages.dart';
 import '../utils/money.dart';
 import '../widgets/form_fields.dart';
 
-/// Bottom sheet to add, edit or delete a monthly budget.
-///  - [existing] set: edit its limit or delete it.
+/// Bottom sheet to add or edit a monthly budget.
+///  - [existing] set: edit its limit, or ask to delete it.
 ///  - [overall] true: the overall monthly limit.
 ///  - otherwise: a new category budget chosen from [availableCategories].
-Future<void> showBudgetFormSheet(
+///
+/// Returns true when the student tapped "Delete budget". The sheet only
+/// closes; the calling screen confirms and deletes, so no dialog is opened
+/// on top of the sheet.
+Future<bool?> showBudgetFormSheet(
   BuildContext context, {
   required DateTime month,
   MonthlyBudget? existing,
   bool overall = false,
   List<TransactionCategory> availableCategories = const [],
 }) {
-  return showModalBottomSheet<void>(
+  return showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
     backgroundColor: AppColors.background,
@@ -94,29 +98,6 @@ class _BudgetFormState extends State<_BudgetForm> {
     }
   }
 
-  Future<void> _delete() async {
-    final confirmed = await showConfirmDialog(
-      context,
-      title: 'Delete budget?',
-      message: 'The limit for ${widget.existing!.displayName} in ${AppDates.formatMonth(widget.month)} will be removed. '
-          'Your transactions are not affected.',
-      confirmLabel: 'Delete',
-      isDestructive: true,
-    );
-    if (!confirmed || !mounted) return;
-    setState(() => _isSaving = true);
-    try {
-      await context.read<DashboardProvider>().deleteBudget(widget.existing!.id);
-      if (!mounted) return;
-      Navigator.of(context).pop();
-    } catch (e) {
-      if (!mounted) return;
-      setState(() => _errorMessage = friendlyErrorMessage(e));
-    } finally {
-      if (mounted) setState(() => _isSaving = false);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
@@ -171,7 +152,7 @@ class _BudgetFormState extends State<_BudgetForm> {
             if (editing) ...[
               const SizedBox(height: 8),
               TextButton.icon(
-                onPressed: _isSaving ? null : _delete,
+                onPressed: _isSaving ? null : () => Navigator.of(context).pop(true),
                 icon: const Icon(Icons.delete_outline, color: AppColors.red, size: 19),
                 label: const Text('Delete budget', style: TextStyle(color: AppColors.red, fontWeight: FontWeight.w700)),
               ),
