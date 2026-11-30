@@ -48,6 +48,7 @@ const Map<String, SpendingGroup> _groupByCategoryKey = {
   'house_rental': groupLiving,
   'internet_data': groupLiving,
   'personal_care': groupLiving,
+  'utilities': groupLiving,
   'entertainment': groupEntertainment,
   // healthcare, emergency, other_expense and custom categories -> Others
 };

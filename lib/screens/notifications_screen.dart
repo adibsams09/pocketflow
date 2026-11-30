@@ -8,6 +8,7 @@ import '../utils/date_utils.dart';
 import '../utils/error_messages.dart';
 import '../widgets/dashboard/dashboard_card.dart';
 import '../widgets/form_fields.dart';
+import 'notification_settings_screen.dart';
 
 /// In-app alerts: budget 80% / 100% / exceeded, low allowance,
 /// savings and semester deadlines.
@@ -29,6 +30,12 @@ class NotificationsScreen extends StatelessWidget {
             Row(
               children: [
                 const Expanded(child: ScreenHeader('Notifications')),
+                IconButton(
+                  tooltip: 'Notification settings',
+                  icon: const Icon(Icons.settings_outlined, color: AppColors.gray700),
+                  onPressed: () => Navigator.of(context)
+                      .push(MaterialPageRoute(builder: (_) => const NotificationSettingsScreen())),
+                ),
                 if (unread > 0)
                   Padding(
                     padding: const EdgeInsets.only(right: 12, top: 8),

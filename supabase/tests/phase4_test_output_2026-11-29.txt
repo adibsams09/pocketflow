@@ -1,0 +1,41 @@
+INSERT 0 2
+--- defaults for a new profile (expect t, t, 21:00:00):
+ notifications_enabled | daily_reminder_enabled | daily_reminder_time 
+-----------------------+------------------------+---------------------
+ t                     | t                      | 21:00:00
+(1 row)
+
+--- utilities category exists, essential (expect 1 row):
+    key    |              name               | is_essential 
+-----------+---------------------------------+--------------
+ utilities | Utilities (Electricity & Water) | t
+(1 row)
+
+SET
+SET
+--- Ali changes his settings (expect UPDATE 1):
+UPDATE 1
+--- Ali changes Siti settings (expect UPDATE 0):
+UPDATE 0
+--- Ali still cannot change his email (expect ERROR permission):
+psql:supabase/tests/phase4_test.sql:18: ERROR:  permission denied for table profiles
+--- Shared expense saved, my share recorded once (expect INSERT, INSERT, then ERROR duplicate):
+INSERT 0 1
+INSERT 0 1
+psql:supabase/tests/phase4_test.sql:25: ERROR:  duplicate key value violates unique constraint "transactions_shared_expense_uq"
+--- participants < 2 (expect ERROR check):
+psql:supabase/tests/phase4_test.sql:28: ERROR:  new row for relation "shared_expenses" violates check constraint "shared_expenses_participants_check"
+--- reverse embed: shared expense with its transaction (expect 1):
+ count 
+-------
+     1
+(1 row)
+
+RESET
+--- final settings (expect Ali f 20:30, Siti t 21:00):
+         email          | notifications_enabled | daily_reminder_time 
+------------------------+-----------------------+---------------------
+ ali@siswa.upsi.edu.my  | f                     | 20:30:00
+ siti@student.um.edu.my | t                     | 21:00:00
+(2 rows)
+

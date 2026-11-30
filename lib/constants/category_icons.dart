@@ -24,6 +24,7 @@ const Map<String, IconData> _icons = {
   'spa': Icons.spa_outlined,
   'local_hospital': Icons.local_hospital_outlined,
   'emergency': Icons.emergency_outlined,
+  'bolt': Icons.bolt,
   'more_horiz': Icons.more_horiz,
 };
 

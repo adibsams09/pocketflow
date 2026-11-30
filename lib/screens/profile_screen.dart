@@ -9,8 +9,10 @@ import '../theme/app_colors.dart';
 import '../utils/error_messages.dart';
 import '../widgets/form_fields.dart';
 import 'edit_profile_screen.dart';
+import 'notification_settings_screen.dart';
 import 'notifications_screen.dart';
 import 'recurring_list_screen.dart';
+import 'shared_expense_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
   /// Switches the bottom tab (2 = Budget). Optional so the screen can be
@@ -111,11 +113,25 @@ class ProfileScreen extends StatelessWidget {
                                   .push(MaterialPageRoute(builder: (_) => const RecurringListScreen())),
                             ),
                             _MenuTile(
+                              icon: Icons.call_split,
+                              title: 'Shared expenses',
+                              sub: 'Split rent, bills and group meals',
+                              onTap: () => Navigator.of(context)
+                                  .push(MaterialPageRoute(builder: (_) => const SharedExpenseScreen())),
+                            ),
+                            _MenuTile(
                               icon: Icons.notifications_outlined,
                               title: 'Notifications',
-                              sub: 'Budget alerts, reminders',
+                              sub: 'Your budget alerts',
                               onTap: () => Navigator.of(context)
                                   .push(MaterialPageRoute(builder: (_) => const NotificationsScreen())),
+                            ),
+                            _MenuTile(
+                              icon: Icons.settings_outlined,
+                              title: 'Notification settings',
+                              sub: 'Phone notifications, daily reminder time',
+                              onTap: () => Navigator.of(context)
+                                  .push(MaterialPageRoute(builder: (_) => const NotificationSettingsScreen())),
                             ),
                             _MenuTile(
                               icon: Icons.shield_outlined,

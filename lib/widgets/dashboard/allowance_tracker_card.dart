@@ -16,8 +16,12 @@ class AllowanceTrackerCard extends StatelessWidget {
   final VoidCallback onEdit;
   final VoidCallback onRecordNew;
 
+  /// Opens the Survival Mode detail screen (null hides the link).
+  final VoidCallback? onDetails;
+
   const AllowanceTrackerCard({
     super.key,
+    this.onDetails,
     required this.allowance,
     required this.summary,
     required this.onSetUp,
@@ -235,6 +239,15 @@ class AllowanceTrackerCard extends StatelessWidget {
                   ],
                 ),
         ),
+        if (onDetails != null)
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+              onPressed: onDetails,
+              style: TextButton.styleFrom(foregroundColor: AppColors.lime),
+              child: const Text('Survival Mode details ›', style: TextStyle(fontWeight: FontWeight.w700)),
+            ),
+          ),
       ],
     );
   }

@@ -20,15 +20,20 @@ class NotificationRepository {
   }
 
   /// Creates alerts; keys that already exist are skipped by the database.
-  Future<void> insertDrafts(List<NotificationDraft> drafts) async {
-    if (drafts.isEmpty) return;
+  /// Returns only the alerts that were actually new.
+  Future<List<AppNotification>> insertDrafts(List<NotificationDraft> drafts) async {
+    if (drafts.isEmpty) return const [];
     final userId = _client.auth.currentUser?.id;
-    if (userId == null) return;
-    await _client.from(_table).upsert(
+    if (userId == null) return const [];
+    final rows = await _client
+        .from(_table)
+        .upsert(
           [for (final d in drafts) {...d.toMap(), 'user_id': userId}],
           onConflict: 'user_id,dedupe_key',
           ignoreDuplicates: true,
-        );
+        )
+        .select();
+    return rows.map(AppNotification.fromMap).toList();
   }
 
   Future<void> markRead(String id) async {

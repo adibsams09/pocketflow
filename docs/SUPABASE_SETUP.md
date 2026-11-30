@@ -33,6 +33,12 @@ dan semakan pemilikan. **Tiada data dipadam.** Jalankan **sekali sahaja**.
 
 Semak di **Table Editor**: patut ada 12 jadual (termasuk `recurring_transactions`).
 
+### 2c. Migration 0003 (Fasa 4: tetapan notifikasi + kategori Utilities)
+
+Jalankan `supabase/migrations/0003_notifications_and_utilities.sql` dengan cara yang sama. **Salin ISI fail,
+bukan nama fail.** Skrip menambah 3 lajur tetapan notifikasi dalam `profiles` dan kategori
+"Utilities (Electricity & Water)". Tiada data dipadam. Jalankan sekali sahaja.
+
 ## 3. Tetapan Authentication
 
 ### 3a. Pengesahan email (Confirm email)
@@ -112,6 +118,8 @@ Tutup Android Studio dan aplikasi berat lain semasa build. Elakkan meletakkan pr
 OneDrive jika berlaku ralat fail dikunci.
 
 ## 7. Kebenaran Internet untuk APK release (untuk UAT)
+
+> Sejak Fasa 4, `android/app/src/main/AndroidManifest.xml` dalam projek sudah mengandungi kebenaran ini.
 
 Mod debug sudah ada kebenaran internet, tetapi **APK release tidak**. Sebelum membina APK untuk UAT,
 buka `android/app/src/main/AndroidManifest.xml` dan tambah baris ini di atas tag `<application`:

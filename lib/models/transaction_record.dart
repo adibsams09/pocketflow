@@ -78,8 +78,12 @@ class TransactionRecord {
     String? note,
     required DateTime date,
     String? recurringId,
+    String? sharedExpenseId,
   }) {
     final trimmedNote = note?.trim();
+    final source = recurringId != null
+        ? 'recurring'
+        : (sharedExpenseId != null ? 'shared_expense' : null);
     return {
       'type': type,
       'category_id': categoryId,
@@ -87,8 +91,9 @@ class TransactionRecord {
       'title': title.trim(),
       'note': (trimmedNote == null || trimmedNote.isEmpty) ? null : trimmedNote,
       'transaction_date': AppDates.toDb(date),
-      if (recurringId != null) 'source': 'recurring',
+      if (source != null) 'source': source,
       if (recurringId != null) 'recurring_id': recurringId,
+      if (sharedExpenseId != null) 'shared_expense_id': sharedExpenseId,
     };
   }
 

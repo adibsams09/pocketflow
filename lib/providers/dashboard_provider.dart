@@ -4,18 +4,22 @@ import '../constants/spending_groups.dart';
 import '../models/allowance_period.dart';
 import '../models/app_notification.dart';
 import '../models/monthly_budget.dart';
+import '../models/notification_settings.dart';
 import '../models/recurring_transaction.dart';
 import '../models/savings_goal.dart';
 import '../models/semester_plan.dart';
+import '../models/shared_expense.dart';
 import '../models/transaction_category.dart';
 import '../models/transaction_record.dart';
 import '../repositories/allowance_repository.dart';
 import '../repositories/budget_repository.dart';
 import '../repositories/category_repository.dart';
 import '../repositories/notification_repository.dart';
+import '../repositories/profile_repository.dart';
 import '../repositories/recurring_repository.dart';
 import '../repositories/savings_repository.dart';
 import '../repositories/semester_plan_repository.dart';
+import '../repositories/shared_expense_repository.dart';
 import '../repositories/transaction_repository.dart';
 import '../utils/alert_rules.dart';
 import '../utils/budget_calculator.dart';
@@ -24,7 +28,9 @@ import '../utils/error_messages.dart';
 import '../utils/finance_calculator.dart';
 import '../utils/money.dart';
 import '../utils/pattern_detector.dart';
+import '../services/local_notification_service.dart';
 import '../utils/recurring_scheduler.dart';
+import '../utils/reminder_planner.dart';
 
 /// Where the Survival Mode numbers come from.
 enum SurvivalSource { allowance, semester }
@@ -50,6 +56,11 @@ class DashboardData {
   final List<RecurringTransaction> recurring;
   final List<RecurringSuggestion> recurringSuggestions;
 
+  // Phase 4: transactions loaded for the dashboard (from the start of the
+  // month before last, the allowance period or the semester, whichever is
+  // earliest). Used by the Survival Mode and Insights detail screens.
+  final List<TransactionRecord> periodTransactions;
+
   const DashboardData({
     required this.allowance,
     required this.allowanceSummary,
@@ -67,6 +78,7 @@ class DashboardData {
     required this.notifications,
     required this.recurring,
     required this.recurringSuggestions,
+    required this.periodTransactions,
   });
 
   List<SavingsGoal> get activeGoals => goals.where((g) => !g.isCompleted).toList();
@@ -89,6 +101,9 @@ class DashboardProvider extends ChangeNotifier {
     BudgetRepository? budgets,
     NotificationRepository? notifications,
     RecurringRepository? recurring,
+    SharedExpenseRepository? sharedExpenses,
+    ProfileRepository? profiles,
+    LocalNotificationService? localNotifications,
   })  : _transactions = transactions ?? TransactionRepository(),
         _categories = categories ?? CategoryRepository(),
         _allowances = allowances ?? AllowanceRepository(),
@@ -96,7 +111,10 @@ class DashboardProvider extends ChangeNotifier {
         _savings = savings ?? SavingsRepository(),
         _budgets = budgets ?? BudgetRepository(),
         _notifications = notifications ?? NotificationRepository(),
-        _recurring = recurring ?? RecurringRepository();
+        _recurring = recurring ?? RecurringRepository(),
+        _sharedExpenses = sharedExpenses ?? SharedExpenseRepository(),
+        _profiles = profiles ?? ProfileRepository(),
+        _local = localNotifications ?? LocalNotificationService.instance;
 
   final TransactionRepository _transactions;
   final CategoryRepository _categories;
@@ -106,6 +124,12 @@ class DashboardProvider extends ChangeNotifier {
   final BudgetRepository _budgets;
   final NotificationRepository _notifications;
   final RecurringRepository _recurring;
+  final SharedExpenseRepository _sharedExpenses;
+  final ProfileRepository _profiles;
+  final LocalNotificationService _local;
+
+  NotificationSettings _settings = const NotificationSettings();
+  NotificationSettings get notificationSettings => _settings;
 
   DashboardData? _data;
   List<TransactionCategory> _categoryList = const [];
@@ -159,6 +183,7 @@ class DashboardProvider extends ChangeNotifier {
         _transactions.fetchRecent(limit: 5),
         _budgets.fetchForMonth(today),
         _recurring.fetchAll(),
+        _profiles.fetchNotificationSettings(),
       ]);
 
       final categories = results[0] as List<TransactionCategory>;
@@ -168,6 +193,7 @@ class DashboardProvider extends ChangeNotifier {
       final recent = results[4] as List<TransactionRecord>;
       final budgets = results[5] as List<MonthlyBudget>;
       final recurring = results[6] as List<RecurringTransaction>;
+      final settings = results[7] as NotificationSettings;
 
       // One query covers the last two months (patterns), the allowance
       // period and the semester.
@@ -180,10 +206,20 @@ class DashboardProvider extends ChangeNotifier {
 
       // 3. Create alerts (duplicates are ignored by the database), then
       //    load the bell list.
-      await _notifications.insertDrafts(calc.alerts);
+      final newAlerts = await _notifications.insertDrafts(calc.alerts);
       final notifications = await _notifications.fetchRecent();
 
       if (generation != _generation) return; // logged out or reloaded meanwhile
+
+      // 4. Phone notifications: show new alerts, refresh scheduled reminders.
+      _settings = settings;
+      await _syncPhoneNotifications(
+        newAlerts: newAlerts,
+        recurring: recurring,
+        goals: goals,
+        plan: plan,
+      );
+      if (generation != _generation) return;
 
       _categoryList = categories;
       _data = DashboardData(
@@ -207,6 +243,7 @@ class DashboardProvider extends ChangeNotifier {
           recurring: recurring,
           today: today,
         ),
+        periodTransactions: transactions,
       );
       _isLoading = false;
       _dataVersion++;
@@ -216,6 +253,32 @@ class DashboardProvider extends ChangeNotifier {
       _error = friendlyErrorMessage(e);
       _isLoading = false;
       notifyListeners();
+    }
+  }
+
+  /// Shows new alerts as Android notifications and re-plans reminders.
+  /// Failures here never break the dashboard.
+  Future<void> _syncPhoneNotifications({
+    required List<AppNotification> newAlerts,
+    required List<RecurringTransaction> recurring,
+    required List<SavingsGoal> goals,
+    required SemesterPlan? plan,
+  }) async {
+    try {
+      if (!_settings.enabled) {
+        await _local.cancelAll();
+        return;
+      }
+      await _local.showAlerts(newAlerts);
+      await _local.syncReminders(planReminders(
+        now: DateTime.now(),
+        settings: _settings,
+        recurring: recurring,
+        goals: goals,
+        semesterPlan: plan,
+      ));
+    } catch (e) {
+      debugPrint('Phone notification sync failed: $e');
     }
   }
 
@@ -630,13 +693,102 @@ class DashboardProvider extends ChangeNotifier {
       notifications: list,
       recurring: current.recurring,
       recurringSuggestions: current.recurringSuggestions,
+      periodTransactions: current.periodTransactions,
     );
     notifyListeners();
+  }
+
+  // ---- Notification settings (Phase 4) ----
+
+  Future<void> saveNotificationSettings(NotificationSettings settings) async {
+    await _profiles.updateNotificationSettings(settings);
+    _settings = settings;
+    notifyListeners();
+    final d = _data;
+    await _syncPhoneNotifications(
+      newAlerts: const [],
+      recurring: d?.recurring ?? const [],
+      goals: d?.goals ?? const [],
+      plan: d?.semesterPlan,
+    );
+  }
+
+  // ---- Shared Expense Calculator (Phase 4) ----
+
+  Future<List<SharedExpense>> fetchSharedExpenses() => _sharedExpenses.fetchAll();
+
+  /// Saves a calculation. With [myShareCategoryId], the student's share is
+  /// also recorded as an expense, linked so it can never be saved twice.
+  Future<void> saveSharedExpense({
+    required String description,
+    required String expenseType,
+    required int totalCents,
+    required int participants,
+    required int shareCents,
+    String? myShareCategoryId,
+    DateTime? date,
+  }) async {
+    final id = await _sharedExpenses.insert(
+      description: description,
+      expenseType: expenseType,
+      totalCents: totalCents,
+      participants: participants,
+      shareCents: shareCents,
+    );
+    if (myShareCategoryId != null) {
+      await _insertMyShare(
+        sharedExpenseId: id,
+        description: description,
+        categoryId: myShareCategoryId,
+        shareCents: shareCents,
+        date: date ?? AppDates.today(),
+      );
+    }
+    await refresh();
+  }
+
+  /// Records "my share" for a calculation saved earlier.
+  Future<void> addMyShare(SharedExpense item, {required String categoryId, DateTime? date}) async {
+    await _insertMyShare(
+      sharedExpenseId: item.id,
+      description: item.description,
+      categoryId: categoryId,
+      shareCents: item.shareCents,
+      date: date ?? AppDates.today(),
+    );
+    await refresh();
+  }
+
+  Future<void> _insertMyShare({
+    required String sharedExpenseId,
+    required String description,
+    required String categoryId,
+    required int shareCents,
+    required DateTime date,
+  }) async {
+    await _transactions.insert(TransactionRecord.insertMap(
+      type: 'expense',
+      categoryId: categoryId,
+      amountCents: shareCents,
+      title: '$description (my share)',
+      note: 'From Shared Expense Calculator',
+      date: date,
+      sharedExpenseId: sharedExpenseId,
+    ));
+  }
+
+  /// Deletes a saved calculation. An expense already recorded from it is kept.
+  Future<void> deleteSharedExpense(String id) async {
+    await _sharedExpenses.delete(id);
+    await refresh();
   }
 
   /// Called on logout so the next user never sees old data.
   void clear() {
     _generation++;
+    _settings = const NotificationSettings();
+    // No reminders for a signed-out user.
+    _local.cancelAll().catchError((Object e) => debugPrint('Cancel reminders failed: $e'));
     _data = null;
     _categoryList = const [];
     _dismissedSuggestions.clear();

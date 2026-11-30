@@ -12,6 +12,7 @@ class SpendingInsightsCard extends StatelessWidget {
   final String? insight;
   final int expenseCount;
   final VoidCallback onAddExpense;
+  final VoidCallback? onDetails;
 
   const SpendingInsightsCard({
     super.key,
@@ -19,6 +20,7 @@ class SpendingInsightsCard extends StatelessWidget {
     required this.insight,
     required this.expenseCount,
     required this.onAddExpense,
+    this.onDetails,
   });
 
   @override
@@ -42,6 +44,8 @@ class SpendingInsightsCard extends StatelessWidget {
     return DashboardCard(
       title: 'Spending Insights',
       icon: Icons.pie_chart_outline,
+      actionLabel: onDetails == null ? null : 'Details',
+      onAction: onDetails,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

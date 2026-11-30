@@ -18,8 +18,11 @@ import '../widgets/form_fields.dart';
 import 'allowance_form_screen.dart';
 import 'notifications_screen.dart';
 import 'savings_contribution_sheet.dart';
+import 'insights_detail_screen.dart';
 import 'savings_goal_form_screen.dart';
 import 'semester_plan_form_screen.dart';
+import 'shared_expense_screen.dart';
+import 'survival_detail_screen.dart';
 import 'transaction_form_screen.dart';
 
 /// Student Financial Dashboard. Every number here comes from Supabase.
@@ -77,14 +80,18 @@ class HomeScreen extends StatelessWidget {
                   const SizedBox(height: 12),
                 ],
                 if (data.survival != null && data.survivalSource != null && data.survival!.showBanner) ...[
-                  SurvivalModeBanner(
-                    assessment: data.survival!,
-                    source: data.survivalSource!,
-                    cutBack: data.cutBackSuggestion,
+                  GestureDetector(
+                    onTap: () => _push(context, const SurvivalDetailScreen()),
+                    child: SurvivalModeBanner(
+                      assessment: data.survival!,
+                      source: data.survivalSource!,
+                      cutBack: data.cutBackSuggestion,
+                    ),
                   ),
                   const SizedBox(height: 14),
                 ],
                 AllowanceTrackerCard(
+                  onDetails: data.survival == null ? null : () => _push(context, const SurvivalDetailScreen()),
                   allowance: data.allowance,
                   summary: data.allowanceSummary,
                   onSetUp: () => _push(context, const AllowanceFormScreen()),
@@ -101,6 +108,7 @@ class HomeScreen extends StatelessWidget {
                       () => _push(context, AllowanceFormScreen(existing: data.allowance))),
                   QuickAction(Icons.calendar_month_outlined, 'Semester',
                       () => _push(context, SemesterPlanFormScreen(existing: data.semesterPlan))),
+                  QuickAction(Icons.call_split, 'Split', () => _push(context, const SharedExpenseScreen())),
                 ]),
                 const SizedBox(height: 14),
                 SemesterOverviewCard(
@@ -117,6 +125,7 @@ class HomeScreen extends StatelessWidget {
                   insight: data.insight,
                   expenseCount: data.thisMonth.expenseCount,
                   onAddExpense: () => _push(context, const TransactionFormScreen()),
+                  onDetails: () => _push(context, const InsightsDetailScreen()),
                 ),
                 const SizedBox(height: 14),
                 SavingsGoalsCard(

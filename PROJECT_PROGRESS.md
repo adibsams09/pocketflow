@@ -1,6 +1,6 @@
 # PROJECT_PROGRESS.md — MyBudget
 
-Kemas kini terakhir: 27 November 2026 (Fasa 3 — kod siap, menunggu ujian)
+Kemas kini terakhir: 29 November 2026 (Fasa 4 — kod siap, menunggu ujian)
 
 ## Ringkasan status
 
@@ -10,8 +10,8 @@ Kemas kini terakhir: 27 November 2026 (Fasa 3 — kod siap, menunggu ujian)
 | 0.5 | Persediaan: Git, warna, struktur folder, dokumen | ✅ Selesai |
 | 1 | Skema DB + RLS, Supabase Auth, pendaftaran pelajar, profil | ✅ Aplikasi berjalan pada emulator & bersambung ke Supabase (26/11/2026); keputusan 5 ujian manual belum direkod |
 | 2 | Dashboard pelajar + Allowance Tracker, Semester Overview, Insights, Savings, Survival Mode + borang input minimum | ✅ Disahkan 27/11/2026: analyze bersih, 33 ujian lulus, 7 ujian manual lulus di telefon |
-| 3 | Transaksi CRUD, bajet bulanan, amaran dalam aplikasi, rekod berulang + pengesanan corak, kategori sendiri | 🟡 Kod siap — menunggu migration 0002, `flutter analyze/test` & ujian telefon |
-| 4 | Shared Expense Calculator; penambahbaikan Allowance/Survival/Insights (versi asas siap dalam Fasa 2) | ⏳ |
+| 3 | Transaksi CRUD, bajet bulanan, amaran dalam aplikasi, rekod berulang + pengesanan corak, kategori sendiri | ✅ Disahkan 28/11/2026: migration 0002 dijalankan, analyze bersih, 48 ujian lulus, ujian manual lulus di telefon |
+| 4 | Shared Expense Calculator, skrin terperinci Survival Mode & Insights, notifikasi sistem Android | 🟡 Kod siap — menunggu migration 0003, `flutter pub get/analyze/test` & ujian telefon |
 | 5 | Simpanan, laporan & carta, literasi kewangan, kuiz | ⏳ |
 | 6 | Integrasi penuh, buang data palsu, ujian pengasingan data | ⏳ |
 | 7 | Ujian, UAT, SUS, dokumentasi | ⏳ |
@@ -69,7 +69,21 @@ Diluluskan: notifikasi dalam aplikasi sahaja (1A), berulang bulanan + mingguan, 
 - [x] Kategori sendiri dari borang transaksi
 - [x] Menu Profile: Monthly budget, Recurring transactions, Notifications kini berfungsi
 - [x] Ujian unit baharu: `test/phase3_logic_test.dart` (14 ujian)
-- [ ] Belum disahkan: migration 0002 pada Supabase sebenar, `flutter analyze`, `flutter test`, ujian telefon
+- [x] Disahkan oleh pembangun (28/11/2026): migration 0002 di Supabase, `flutter analyze`, `flutter test` 48/48, ujian manual di telefon
+- [x] Pembetulan selepas ujian: skrin gelap selepas padam bajet → pengesahan & padam dipindahkan dari bottom sheet ke skrin Budget
+- [x] Pembetulan analyze: import hilang dalam ujian, `!` tidak perlu
+
+## Fasa 4 — kod siap (29/11/2026)
+Diluluskan: notifikasi sistem Android (Pilihan A, tempatan), peringatan harian 9:00 malam, digabung dalam Fasa 4, migration 0003, skrin terperinci.
+- [x] Migration `0003_notifications_and_utilities.sql` + ujian SQL tempatan (`supabase/tests/phase4_test.sql`, output disimpan)
+- [x] Shared Expense Calculator: 8 jenis, jumlah ÷ peserta (2–50) secara langsung, pembundaran sen yang tepat, simpan bahagian sendiri sebagai expense sekali sahaja, sejarah + padam
+- [x] Survival Mode detail: status, unjuran (purata harian, tarikh wang habis, kekurangan), keperluan vs kehendak, cadangan potong kategori bukan keperluan, penafian
+- [x] Spending Insights detail: belanja & purata harian bulan ini, kategori tertinggi, banding bulan lepas (hari yang sama), keperluan vs kehendak, prestasi bajet, trend semester bulanan, kumpulan kategori
+- [x] Notifikasi sistem Android: amaran baharu dipaparkan di bar status; peringatan harian (lalai 9:00 PM); 8:00 AM sehari sebelum rekod berulang; 9:00 AM sehari sebelum sasaran simpanan; 7 hari sebelum semester tamat
+- [x] Skrin Notification settings (hidup/mati, peringatan harian, masa, ujian notifikasi); permintaan kebenaran kali pertama dengan penerangan
+- [x] Pakej: `flutter_local_notifications` (>=20 <23), `timezone`; Android: desugaring, receiver, `RECEIVE_BOOT_COMPLETED`, `INTERNET`; label aplikasi "MyBudget"
+- [x] Ujian unit baharu: `test/phase4_logic_test.dart`
+- [ ] Belum disahkan: migration 0003, `flutter pub get/analyze/test`, ujian telefon
 
 ## Masih data palsu (akan diganti)
 - Reports: semua data → Fasa 5
@@ -110,6 +124,13 @@ Diluluskan: notifikasi dalam aplikasi sahaja (1A), berulang bulanan + mingguan, 
 - **Sambung semula selepas jeda:** tarikh yang terlepas semasa jeda dilangkau (tidak direkod).
 - **Corak:** hanya perbelanjaan manual (bukan dijana); diabaikan jika sudah ada rekod berulang aktif bagi kategori & jumlah serupa; cadangan bermula bulan depan pada hari yang sama.
 
+## Peraturan perniagaan Fasa 4
+- **Kongsi belanja:** bahagian asas = jumlah sen ÷ peserta (dibundar ke bawah); baki sen dibayar 1 sen lebih oleh beberapa orang supaya jumlah tepat. Bahagian sendiri = bahagian asas. Minimum 1 sen seorang.
+- **Unjuran:** purata harian = belanja ÷ hari berlalu (termasuk hari ini); unjuran = purata × hari berbaki; wang habis jika unjuran > baki; tarikh habis = hari ini + (baki ÷ purata) hari.
+- **Cadangan potong:** tampung kekurangan daripada kategori bukan keperluan, terbesar dahulu, tidak melebihi jumlah yang telah dibelanjakan.
+- **Notifikasi:** zon masa Asia/Kuala_Lumpur; jadual "inexact" (boleh lewat beberapa minit); jadual disusun semula pada setiap refresh (cancelAll + jadual semula, maks 40); amaran baharu sahaja dipaparkan (dikembalikan oleh upsert).
+- **Kebenaran:** jika pelajar pilih "Not now" atau Android menolak, tetapan dimatikan supaya tidak ditanya berulang kali.
+
 ## Peraturan perniagaan semester
 - Dana semester = elaun semester + PTPTN/biasiswa.
 - Dana boleh belanja = dana semester − yuran pengajian − yuran penginapan − komitmen lain − simpanan kecemasan.
@@ -117,6 +138,8 @@ Diluluskan: notifikasi dalam aplikasi sahaja (1A), berulang bulanan + mingguan, 
 - Perbelanjaan kategori Tuition Fees / Hostel Fees yang sudah dikira sebagai komitmen tidak ditolak dua kali.
 
 ## Isu diketahui
+- **iPhone:** tidak dibina/diuji (perlu Mac + Xcode). Notifikasi sistem untuk Android sahaja.
+- **Push dari server (FCM):** tidak dilaksanakan; amaran bajet dikira apabila aplikasi dibuka. Cadangan future work.
 - **Forgot password:** templat email Supabase dikunci pada pelan percuma (sejak Jun 2026), jadi kod 6 digit tidak dihantar. Perlu pilih sebelum UAT: (A) Custom SMTP, atau (B) tukar kepada reset melalui pautan + deep link.
 - Perkhidmatan email lalai Supabase hanya menghantar kepada ahli pasukan projek. Untuk UAT: matikan
   "Confirm email" atau sediakan Custom SMTP. Lihat `docs/SUPABASE_SETUP.md`.

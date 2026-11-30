@@ -6,6 +6,7 @@ import 'config/env.dart';
 import 'providers/dashboard_provider.dart';
 import 'providers/profile_provider.dart';
 import 'screens/auth_gate.dart';
+import 'services/local_notification_service.dart';
 import 'theme/app_colors.dart';
 import 'theme/app_theme.dart';
 
@@ -16,6 +17,9 @@ Future<void> main() async {
     runApp(const _ConfigMissingApp());
     return;
   }
+
+  // Android notifications (optional: the app works if this fails).
+  await LocalNotificationService.instance.init();
 
   await Supabase.initialize(
     url: Env.supabaseUrl,

@@ -14,6 +14,11 @@ dependencies:
   supabase_flutter: ^2.15.0
   # Simple state management (shares the student profile between screens)
   provider: ^6.1.2
+  # Phase 4: Android notifications outside the app (local, no server).
+  # Versions 20–22 share the same API; pub picks the newest one that works
+  # with your Flutter version (23.x needs Flutter 3.44, compileSdk 37, AGP 9.1).
+  flutter_local_notifications: '>=20.0.0 <23.0.0'
+  timezone: '>=0.10.0 <0.12.0'
 
 dev_dependencies:
   flutter_test:
