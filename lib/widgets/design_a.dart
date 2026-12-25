@@ -330,3 +330,34 @@ class GlowCard extends StatelessWidget {
     );
   }
 }
+
+enum NoteKind { info, good, warning, error }
+
+/// Short message with an icon on a tinted background.
+class NoteBox extends StatelessWidget {
+  final String text;
+  final NoteKind kind;
+  const NoteBox(this.text, {super.key, this.kind = NoteKind.info});
+
+  @override
+  Widget build(BuildContext context) {
+    final (icon, color, background, textColor) = switch (kind) {
+      NoteKind.info => (Icons.info_outline, AppColors.gray600, AppColors.green50, AppColors.ink),
+      NoteKind.good => (Icons.check_circle_outline, AppColors.teal, AppColors.tealBg, AppColors.onTealBg),
+      NoteKind.warning => (Icons.warning_amber_rounded, AppColors.orange, AppColors.amberBg, AppColors.onAmberBg),
+      NoteKind.error => (Icons.error_outline, AppColors.red, AppColors.redBg, AppColors.onRedBg),
+    };
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(16)),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 20, color: color),
+          const SizedBox(width: 10),
+          Expanded(child: Text(text, style: TextStyle(fontSize: AppText.small, color: textColor, height: 1.45))),
+        ],
+      ),
+    );
+  }
+}

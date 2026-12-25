@@ -82,6 +82,8 @@ class AppColors {
   static const amber = orange;
   static const amberBg = Color(0xFF3F2A2C);
   static const onAmberBg = Color(0xFFFFD9C4);
+  static const tealBg = Color(0xFF143942);
+  static const onTealBg = Color(0xFFD3F6FA);
   static const red = Color(0xFFFF7B7B);
   static const redBg = Color(0xFF441F2D);
   static const onRedBg = Color(0xFFFFD6D6);
