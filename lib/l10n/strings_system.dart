@@ -17,6 +17,7 @@ mixin _SystemStrings on _StringsBase {
   String get errDatabaseUpdate => _t('The database needs an update. Run the latest migration in Supabase (see docs/SUPABASE_SETUP.md), then try again.', 'Pangkalan data perlu dikemas kini. Jalankan migration terkini di Supabase (lihat docs/SUPABASE_SETUP.md), kemudian cuba lagi.');
   String get errPermission => _t('You do not have permission to do this.', 'Anda tiada kebenaran untuk melakukan ini.');
   String get errLoadSave => _t('We could not load or save your data. Please try again.', 'Kami tidak dapat memuat atau menyimpan data anda. Sila cuba lagi.');
+  String get errPhoto => _t('This picture cannot be used. Try another one.', 'Gambar ini tidak boleh digunakan. Cuba gambar lain.');
   String get errGeneric => _t('Something went wrong. Please try again.', 'Ada masalah. Sila cuba lagi.');
 
   // ---- validators.dart ----

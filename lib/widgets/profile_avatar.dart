@@ -1,4 +1,7 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 import '../l10n/app_strings.dart';
@@ -8,17 +11,26 @@ import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 import '../utils/error_messages.dart';
 import 'cat_avatar.dart';
+import 'design_a.dart';
 import 'form_fields.dart';
 
-/// The student's avatar: the chosen cat, or their initials when none is set.
+/// The student's avatar: their own photo, the chosen cat, or their initials.
 class ProfileAvatar extends StatelessWidget {
-  const ProfileAvatar({super.key, required this.profile, this.size = 52});
+  const ProfileAvatar({super.key, required this.profile, this.photo, this.size = 52});
 
   final StudentProfile? profile;
+
+  /// The photo from [ProfileProvider.photo], if there is one.
+  final Uint8List? photo;
   final double size;
 
   @override
   Widget build(BuildContext context) {
+    if (photo != null) {
+      return ClipOval(
+        child: Image.memory(photo!, width: size, height: size, fit: BoxFit.cover, gaplessPlayback: true),
+      );
+    }
     final breed = CatBreed.fromKey(profile?.avatarKey);
     if (breed != null) return CatAvatar(breed: breed, size: size);
     return Container(
@@ -34,51 +46,118 @@ class ProfileAvatar extends StatelessWidget {
   }
 }
 
-/// Bottom sheet with the 6 cats and "use my initials". Saves the choice.
-Future<void> showAvatarPicker(BuildContext context) {
-  return showAppSheet<void>(context, builder: (_) => const _AvatarPicker());
+/// Lets the student choose a picture from the gallery. Null = cancelled.
+/// Android's own photo picker is used, so no permission is needed.
+Future<Uint8List?> pickPhotoFromGallery() async {
+  final file = await ImagePicker()
+      .pickImage(source: ImageSource.gallery, maxWidth: 1024, maxHeight: 1024, requestFullMetadata: false);
+  return file?.readAsBytes();
 }
 
-class _AvatarPicker extends StatelessWidget {
-  const _AvatarPicker();
+/// Bottom sheet with "use my own photo", the 6 cats and "use my initials".
+/// [pickPhoto] is replaced in tests only.
+Future<void> showAvatarPicker(BuildContext context, {Future<Uint8List?> Function() pickPhoto = pickPhotoFromGallery}) {
+  return showAppSheet<void>(context, builder: (_) => _AvatarPicker(pickPhoto: pickPhoto));
+}
 
-  Future<void> _pick(BuildContext context, String? key) async {
-    final navigator = Navigator.of(context);
+class _AvatarPicker extends StatefulWidget {
+  const _AvatarPicker({required this.pickPhoto});
+
+  final Future<Uint8List?> Function() pickPhoto;
+
+  @override
+  State<_AvatarPicker> createState() => _AvatarPickerState();
+}
+
+class _AvatarPickerState extends State<_AvatarPicker> {
+  bool _isSaving = false;
+  bool _isUploading = false;
+  String? _error;
+
+  /// Runs [action], then closes the sheet. An error stays in the sheet.
+  Future<void> _run(Future<void> Function() action) async {
+    if (_isSaving) return;
     final messenger = ScaffoldMessenger.of(context);
+    setState(() {
+      _isSaving = true;
+      _error = null;
+    });
     try {
-      await context.read<ProfileProvider>().setAvatar(key);
-      navigator.pop();
+      await action();
       showAppSnackBarOn(messenger, S.current.avatarSaved);
+      if (mounted) Navigator.of(context).pop();
     } catch (e) {
-      showAppSnackBarOn(messenger, friendlyErrorMessage(e), isError: true);
+      if (mounted) setState(() => _error = friendlyErrorMessage(e));
+    } finally {
+      if (mounted) setState(() => _isSaving = _isUploading = false);
     }
+  }
+
+  Future<void> _usePhoto() async {
+    if (_isSaving) return;
+    final provider = context.read<ProfileProvider>();
+    final Uint8List? bytes;
+    try {
+      bytes = await widget.pickPhoto();
+    } catch (_) {
+      if (mounted) setState(() => _error = S.current.errPhoto);
+      return;
+    }
+    if (bytes == null || !mounted) return;
+    setState(() => _isUploading = true);
+    await _run(() => provider.setPhoto(bytes!));
   }
 
   @override
   Widget build(BuildContext context) {
-    final current = context.watch<ProfileProvider>().profile?.avatarKey;
+    final provider = context.watch<ProfileProvider>();
+    final hasPhoto = provider.profile?.photoPath != null;
+    final current = provider.profile?.avatarKey;
     return AppSheet(
       title: context.s.chooseAvatar,
       subtitle: context.s.chooseAvatarSub,
       children: [
-        GridView.count(
-          crossAxisCount: 3,
+        if (_error != null) ...[ErrorBanner(_error!), const SizedBox(height: 16)],
+        if (provider.photo != null) ...[
+          Center(child: ProfileAvatar(profile: provider.profile, photo: provider.photo, size: 96)),
+          const SizedBox(height: 14),
+        ],
+        PrimaryButton(
+          label: _isUploading
+              ? context.s.savingPhoto
+              : hasPhoto
+                  ? context.s.changePhoto
+                  : context.s.useOwnPhoto,
+          onPressed: _isSaving ? null : _usePhoto,
+        ),
+        if (hasPhoto) QuietButton(label: context.s.removePhoto, onPressed: _isSaving ? null : () => _run(provider.removePhoto)),
+        const SizedBox(height: 8),
+        Text(context.s.photoPrivate, textAlign: TextAlign.center, style: mutedText),
+        const SizedBox(height: 18),
+        GridView(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 14,
-          crossAxisSpacing: 12,
-          childAspectRatio: 0.82,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 3,
+            mainAxisSpacing: 14,
+            crossAxisSpacing: 12,
+            // Room for the cat and one line of text at any text size.
+            mainAxisExtent: 92 + MediaQuery.textScalerOf(context).scale(AppText.small) * 1.5,
+          ),
           children: [
             for (final breed in CatBreed.values)
               _Choice(
                 breed: breed,
-                selected: breed.key == current,
-                onTap: () => _pick(context, breed.key),
+                selected: !hasPhoto && breed.key == current,
+                onTap: () => _run(() => provider.setAvatar(breed.key)),
               ),
           ],
         ),
         const SizedBox(height: 16),
-        SecondaryButton(label: context.s.useInitials, onPressed: current == null ? null : () => _pick(context, null)),
+        SecondaryButton(
+          label: context.s.useInitials,
+          onPressed: _isSaving || (current == null && !hasPhoto) ? null : () => _run(() => provider.setAvatar(null)),
+        ),
       ],
     );
   }

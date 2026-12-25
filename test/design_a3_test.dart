@@ -55,6 +55,8 @@ class FakeDashboard extends ChangeNotifier implements DashboardProvider {
 
 class FakeProfile extends ChangeNotifier implements ProfileProvider {
   @override
+  Uint8List? get photo => null;
+  @override
   StudentProfile? get profile => const StudentProfile(
         id: 'u1',
         fullName: 'Nur Aisyah binti Abdul Rahman',

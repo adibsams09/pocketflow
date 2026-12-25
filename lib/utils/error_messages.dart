@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../l10n/app_strings.dart';
+import 'profile_photo.dart';
 
 /// Turns technical errors into short, friendly messages for the user.
 String friendlyErrorMessage(Object error) {
@@ -48,6 +49,13 @@ String friendlyErrorMessage(Object error) {
       return S.current.errCreateProfile;
     }
     return error.message;
+  }
+
+  if (error is UnreadablePhotoException) return S.current.errPhoto;
+
+  if (error is StorageException) {
+    debugPrint('[PocketFlow] Storage error ${error.statusCode}: ${error.message}');
+    return text.contains('bucket not found') ? S.current.errDatabaseUpdate : S.current.errLoadSave;
   }
 
   if (error is PostgrestException) {

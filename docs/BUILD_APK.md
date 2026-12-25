@@ -30,7 +30,7 @@ Cara semak cepat: di Supabase → **Project Settings → API Keys**, pastikan ni
 
 ### 1b. Tetapan Supabase untuk responden
 
-- **Migration 0001–0009 sudah dijalankan** (lihat `docs/SUPABASE_SETUP.md`).
+- **Migration 0001–0011 sudah dijalankan** (lihat `docs/SUPABASE_SETUP.md`).
 - **Confirm email dimatikan** (Authentication → Sign In / Providers → Email). SMTP lalai
   Supabase hanya menghantar email kepada ahli pasukan projek anda, jadi responden tidak akan
   menerima email pengesahan. Rujuk bahagian 3a dalam `docs/SUPABASE_SETUP.md`.

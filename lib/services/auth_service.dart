@@ -1,6 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/student_profile.dart';
+import '../repositories/profile_photo_repository.dart';
 
 /// All Supabase Authentication calls live here so screens never talk to
 /// Supabase directly.
@@ -126,6 +127,8 @@ class AuthService {
   /// out on this phone. The password is confirmed first.
   Future<void> deleteAccount({required String password}) async {
     await confirmCurrentPassword(password);
+    // Files are not part of the database, so the photo is deleted first.
+    await ProfilePhotoRepository(client: _client).deleteAllFiles();
     await _client.rpc('delete_my_account');
     // The account no longer exists, so only the local session is cleared.
     await _auth.signOut(scope: SignOutScope.local);

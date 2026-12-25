@@ -278,7 +278,7 @@ class _Header extends StatelessWidget {
           child: InkWell(
             customBorder: const CircleBorder(),
             onTap: onProfileTap,
-            child: ProfileAvatar(profile: p, size: 48),
+            child: ProfileAvatar(profile: p, photo: context.watch<ProfileProvider>().photo, size: 48),
           ),
         ),
       ],

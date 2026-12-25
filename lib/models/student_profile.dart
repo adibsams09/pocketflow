@@ -17,6 +17,10 @@ class StudentProfile {
   /// Chosen cat avatar (migration 0010), or null to show the initials.
   final String? avatarKey;
 
+  /// Where the student's own photo is stored (migration 0011), or null.
+  /// The photo is shown instead of the cat.
+  final String? photoPath;
+
   const StudentProfile({
     required this.id,
     required this.fullName,
@@ -27,6 +31,7 @@ class StudentProfile {
     required this.currentSemester,
     required this.mainFinancialSource,
     this.avatarKey,
+    this.photoPath,
   });
 
   factory StudentProfile.fromMap(Map<String, dynamic> map) {
@@ -40,11 +45,17 @@ class StudentProfile {
       currentSemester: (map['current_semester'] as num?)?.toInt() ?? 1,
       mainFinancialSource: (map['main_financial_source'] as String?) ?? 'other',
       avatarKey: map['avatar_key'] as String?,
+      photoPath: map['photo_path'] as String?,
     );
   }
 
   /// The same profile with a different avatar (null = initials).
-  StudentProfile withAvatar(String? key) => StudentProfile(
+  StudentProfile withAvatar(String? key) => _copy(key, photoPath);
+
+  /// The same profile with another photo (null = none).
+  StudentProfile withPhoto(String? path) => _copy(avatarKey, path);
+
+  StudentProfile _copy(String? avatarKey, String? photoPath) => StudentProfile(
         id: id,
         fullName: fullName,
         email: email,
@@ -53,7 +64,8 @@ class StudentProfile {
         yearOfStudy: yearOfStudy,
         currentSemester: currentSemester,
         mainFinancialSource: mainFinancialSource,
-        avatarKey: key,
+        avatarKey: avatarKey,
+        photoPath: photoPath,
       );
 
   /// Columns the student is allowed to change (matches the DB grant).

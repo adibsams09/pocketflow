@@ -25,6 +25,8 @@ dependencies:
   timezone: '>=0.10.0 <0.12.0'
   # Remembers the chosen language on the phone (official Flutter package).
   shared_preferences: ^2.3.0
+  # Choosing a profile photo from the gallery (official Flutter package).
+  image_picker: ^1.2.4
 
 dev_dependencies:
   flutter_test:

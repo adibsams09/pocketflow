@@ -73,6 +73,19 @@ menambah fungsi `delete_my_account` dan dua semakan pemilikan (allowance → sem
 Amaran "destructive operations" akan keluar kerana ada perkataan `delete` dalam fungsi — **tekan Run query**;
 menjalankan skrip tidak memadam apa-apa data. Sekali sahaja.
 
+### 2j. Migration 0010 (avatar kucing)
+
+Jalankan `supabase/migrations/0010_cat_avatar.sql` dengan cara yang sama (**salin ISI fail**). Skrip menambah
+`profiles.avatar_key`. Tiada data dipadam. Sekali sahaja.
+
+### 2k. Migration 0011 (gambar profil sendiri)
+
+Jalankan `supabase/migrations/0011_profile_photo.sql` dengan cara yang sama (**salin ISI fail**), selepas 0010.
+Skrip menambah `profiles.photo_path`, bucket peribadi `profile-photos` (PNG, maksimum 2 MB) dan 3 polisi supaya
+setiap pelajar hanya boleh melihat, menambah dan memadam gambar dalam foldernya sendiri. Jika amaran
+"destructive operations" keluar, ia kerana perkataan `drop ... if exists` dan `delete` dalam polisi; tiada
+data dipadam. Semak selepas itu: **Storage** → `profile-photos` tidak bertanda *Public*.
+
 ## 3. Tetapan Authentication
 
 ### 3a. Pengesahan email (Confirm email)

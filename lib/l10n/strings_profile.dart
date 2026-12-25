@@ -146,7 +146,7 @@ mixin _ProfileStrings on _StringsBase {
   String get currentPasswordIncorrect => _t('Your current password is incorrect.', 'Kata laluan semasa anda salah.');
   String get yourData => _t('Your data', 'Data anda');
   String get whatStoredTitle => _t('What PocketFlow stores', 'Apa yang PocketFlow simpan');
-  String get whatStoredText => _t('Your account email, your student profile (name, university, programme, year, semester), your money records (transactions, allowances, semester plan, budgets, savings, recurring and shared expenses), notifications and quiz results.', 'E-mel akaun, profil pelajar anda (nama, universiti, program, tahun, semester), rekod kewangan anda (transaksi, elaun, pelan semester, bajet, simpanan, perbelanjaan berulang dan dikongsi), notifikasi dan keputusan kuiz.');
+  String get whatStoredText => _t('Your account email, your student profile (name, university, programme, year, semester), your profile photo if you add one, your money records (transactions, allowances, semester plan, budgets, savings, recurring and shared expenses), notifications and quiz results.', 'E-mel akaun, profil pelajar anda (nama, universiti, program, tahun, semester), gambar profil jika anda menambahnya, rekod kewangan anda (transaksi, elaun, pelan semester, bajet, simpanan, perbelanjaan berulang dan dikongsi), notifikasi dan keputusan kuiz.');
   String get yourPasswordTitle => _t('Your password', 'Kata laluan anda');
   String get yourPasswordText => _t('Handled by Supabase Authentication and stored only as a secure hash. PocketFlow never stores or sees your password in plain text.', 'Diuruskan oleh Supabase Authentication dan disimpan hanya sebagai hash yang selamat. PocketFlow tidak pernah menyimpan atau melihat kata laluan anda dalam teks biasa.');
   String get whoCanSeeTitle => _t('Who can see it', 'Siapa boleh melihatnya');
@@ -222,7 +222,12 @@ mixin _ProfileStrings on _StringsBase {
 
   // ---- cat avatars (24/12/2026) ----
   String get chooseAvatar => _t('Choose your avatar', 'Pilih avatar anda');
-  String get chooseAvatarSub => _t('Pick a cat for your profile.', 'Pilih seekor kucing untuk profil anda.');
+  String get chooseAvatarSub => _t('Use your own photo, a cat or your initials.', 'Guna gambar sendiri, kucing atau huruf nama anda.');
+  String get useOwnPhoto => _t('Use my own photo', 'Guna gambar sendiri');
+  String get changePhoto => _t('Choose another photo', 'Pilih gambar lain');
+  String get savingPhoto => _t('Saving photo…', 'Menyimpan gambar…');
+  String get removePhoto => _t('Remove photo', 'Buang gambar');
+  String get photoPrivate => _t('Other students cannot see your photo.', 'Pelajar lain tidak boleh melihat gambar anda.');
   String get useInitials => _t('Use my initials', 'Guna huruf nama saya');
   String get avatarSaved => _t('Avatar updated.', 'Avatar dikemas kini.');
   String get changeAvatar => _t('Change avatar', 'Tukar avatar');

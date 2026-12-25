@@ -228,7 +228,7 @@ class _ProfileHeader extends StatelessWidget {
         children: [
           Row(
             children: [
-              // Tap the avatar to choose a cat (24/12/2026).
+              // Tap the avatar to choose a photo, a cat or the initials.
               Semantics(
                 button: true,
                 label: context.s.changeAvatar,
@@ -238,7 +238,7 @@ class _ProfileHeader extends StatelessWidget {
                   child: Stack(
                     clipBehavior: Clip.none,
                     children: [
-                      ProfileAvatar(profile: profile, size: 72),
+                      ProfileAvatar(profile: profile, photo: context.watch<ProfileProvider>().photo, size: 72),
                       Positioned(
                         right: -2,
                         bottom: -2,
