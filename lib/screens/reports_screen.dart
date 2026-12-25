@@ -136,11 +136,15 @@ class _ReportsScreenState extends State<ReportsScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Figure(
-                        label: overspent ? context.s.overspent : context.s.leftOver,
+                        label: overspent ? context.s.overspent : context.s.incomeMinusExpenses,
                         value: Money.format(totals.netCents.abs()),
                         size: AppText.figure,
                         color: overspent ? AppColors.red : AppColors.ink,
                       ),
+                      if (!overspent) ...[
+                        const SizedBox(height: 4),
+                        Text(context.s.notSafeToSpendNote, style: mutedText),
+                      ],
                       const SizedBox(height: 14),
                       Row(
                         children: [

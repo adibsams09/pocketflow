@@ -285,7 +285,7 @@ void main() {
 
   testWidgets('reports: balance, category shares, and Insights opens', (tester) async {
     await pumpC2(tester, ReportsScreen(transactions: FakeTransactions(records)));
-    expect(find.text('Left over'), findsOneWidget);
+    expect(find.text('Income minus expenses'), findsOneWidget);
     expect(find.text(Money.format(42000 - 21250)), findsOneWidget);
     final food = tester.widget<BarRow>(find.widgetWithText(BarRow, 'Makanan'));
     expect(food.trailing, '46%');
@@ -298,7 +298,7 @@ void main() {
   testWidgets('reports: overspent month says so', (tester) async {
     await pumpC2(tester, ReportsScreen(transactions: FakeTransactions([records.first])));
     expect(find.text('Overspent'), findsOneWidget);
-    expect(find.text('Left over'), findsNothing);
+    expect(find.text('Income minus expenses'), findsNothing);
   });
 
   testWidgets('goal: progress, mark as completed, and remove a saving', (tester) async {

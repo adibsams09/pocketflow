@@ -23,6 +23,11 @@ mixin _BudgetStrings on _StringsBase {
   String get noCategoryBudgets => _t('No category budgets yet', 'Belum ada bajet kategori');
   String get categoryBudgetsHint => _t('Optional. Add a limit only for categories you want to watch, such as food.', 'Pilihan. Tambah had hanya untuk kategori yang anda mahu pantau, contohnya makanan.');
   String get addCategoryBudget => _t('Add category budget', 'Tambah bajet kategori');
+  String get whatIsThis => _t('What is this?', 'Apakah ini?');
+  String get understood => _t('Got it', 'Faham');
+  String get withoutBudgetHelp1 => _t('This is money you spent in the month shown, in categories that have no budget limit yet.', 'Ini ialah wang yang anda belanjakan pada bulan yang dipaparkan, dalam kategori yang belum ada had bajet.');
+  String get withoutBudgetHelp2 => _t('Nothing is wrong. It still counts towards your overall monthly budget, except fees and bills already in your semester plan.', 'Tiada apa yang salah. Ia tetap dikira dalam bajet bulanan keseluruhan, kecuali yuran dan bil yang sudah ada dalam pelan semester anda.');
+  String get withoutBudgetHelp3 => _t('Want to watch one of them? Add a limit for it under Category budgets.', 'Mahu pantau salah satu? Tambah had untuknya di bahagian Bajet kategori.');
   String get spendingWithoutBudget => _t('Spending without a budget', 'Perbelanjaan tanpa bajet');
   String amountOver(String amount) => _t('$amount over', 'terlebih $amount');
   String get fullyUsed => _t('Fully used', 'Habis digunakan');
@@ -103,7 +108,8 @@ mixin _BudgetStrings on _StringsBase {
   String followSuggestion(String amount) => _t('Follow PocketFlow\'s suggestion ($amount)', 'Ikut cadangan PocketFlow ($amount)');
 
   // ---- reports_screen.dart ----
-  String get leftOver => _t('Left over', 'Baki');
+  String get incomeMinusExpenses => _t('Income minus expenses', 'Pendapatan tolak belanja');
+  String get notSafeToSpendNote => _t('This is not your safe-to-spend amount. See Home for that.', 'Ini bukan jumlah selamat dibelanjakan. Lihat di Utama.');
   String get spendingByCategory => _t('Spending by category', 'Belanja ikut kategori');
   String get insights => _t('Insights', 'Analisis');
   String get noExpensesThisMonth => _t('No expenses in this month.', 'Tiada perbelanjaan bulan ini.');

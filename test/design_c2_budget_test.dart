@@ -263,4 +263,22 @@ void main() {
     expect(find.descendant(of: card, matching: find.text('Over by')), findsOneWidget);
     expect(find.descendant(of: card, matching: find.text(Money.format(7750))), findsOneWidget);
   });
+
+  for (final (language, title, start, close) in [
+    (AppLanguage.en, 'Spending without a budget', 'This is money you spent', 'Got it'),
+    (AppLanguage.ms, 'Perbelanjaan tanpa bajet', 'Ini ialah wang yang anda belanjakan', 'Faham'),
+  ]) {
+    testWidgets('the question mark explains spending without a budget (${language.code})', (tester) async {
+      await pumpBudget(tester, language: language, textScale: 1.3, size: const Size(320, 4500));
+      expect(find.textContaining(start), findsNothing);
+      await tester.tap(find.byIcon(Icons.help_outline));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text(title), findsNWidgets(2)); // the card and the dialog
+      expect(find.textContaining(start), findsOneWidget);
+      await tester.tap(find.text(close));
+      await tester.pumpAndSettle();
+      expect(find.textContaining(start), findsNothing);
+    });
+  }
 }

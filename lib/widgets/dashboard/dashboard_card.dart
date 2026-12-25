@@ -18,6 +18,9 @@ class DashboardCard extends StatelessWidget {
   /// Small link text shown at the bottom of a tappable card.
   final String? tapHint;
 
+  /// Makes the title row tappable, to explain what the card means.
+  final VoidCallback? onHelp;
+
   const DashboardCard({
     super.key,
     required this.title,
@@ -27,7 +30,24 @@ class DashboardCard extends StatelessWidget {
     this.onAction,
     this.onTap,
     this.tapHint,
+    this.onHelp,
   });
+
+  Widget _titleRow(BuildContext context, {required List<Widget> children}) {
+    final row = Row(children: children);
+    if (onHelp == null) return row;
+    return Tooltip(
+      message: context.s.whatIsThis,
+      child: Semantics(
+        button: true,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: onHelp,
+          child: ConstrainedBox(constraints: const BoxConstraints(minHeight: 48), child: row),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -41,7 +61,8 @@ class DashboardCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          _titleRow(
+            context,
             children: [
               Container(
                 width: 30,

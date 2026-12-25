@@ -142,6 +142,28 @@ class _BudgetScreenState extends State<BudgetScreen> {
     }
   }
 
+  void _explainWithoutBudget() {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) {
+        final s = dialogContext.s;
+        const style = TextStyle(fontSize: AppText.body, color: AppColors.gray700, height: 1.45);
+        return AppDialog(
+          icon: Icons.help_outline,
+          title: s.spendingWithoutBudget,
+          buttons: [PrimaryButton(label: s.understood, onPressed: () => Navigator.of(dialogContext).pop())],
+          children: [
+            Text(s.withoutBudgetHelp1, style: style),
+            const SizedBox(height: 10),
+            Text(s.withoutBudgetHelp2, style: style),
+            const SizedBox(height: 10),
+            Text(s.withoutBudgetHelp3, style: style),
+          ],
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final dashboard = context.watch<DashboardProvider>();
@@ -294,6 +316,7 @@ class _BudgetScreenState extends State<BudgetScreen> {
                   DashboardCard(
                     title: context.s.spendingWithoutBudget,
                     icon: Icons.help_outline,
+                    onHelp: _explainWithoutBudget,
                     child: Column(
                       children: [
                         for (final e in (unbudgeted.entries.toList()..sort((a, b) => b.value.compareTo(a.value))))
