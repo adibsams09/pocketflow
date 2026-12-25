@@ -7,39 +7,57 @@ import '../../theme/app_theme.dart';
 import '../../utils/date_utils.dart';
 import '../../utils/finance_calculator.dart';
 import '../../utils/money.dart';
+import '../design_a.dart';
 import 'semester_plan_hero_card.dart';
 
-/// Home hero in design "A" (approved 25/12/2026): one big ring showing how
-/// much of the semester's spendable money is left, a limit chip that the
-/// Day / Week / Month buttons switch, and three small rings (semester
-/// passed, budget used, allowance used). Same data as
-/// [SemesterPlanHeroCard]; only the layout differs.
+/// Home hero, refined design C1 (approved 25/12/2026): a double ring, thick =
+/// share of the semester's money left, thin teal = share of the semester
+/// left. If the thick ring is the shorter one, money is running out faster
+/// than time. Below it one "You can spend" panel for a day, week or month.
 class SemesterRingHero extends StatefulWidget {
   final SemesterPlan plan;
   final SemesterSummary summary;
   final VoidCallback? onOpen;
-  final VoidCallback onEdit;
 
-  /// This month's overall budget used, 0–100+ (null = no budget yet).
-  final double? budgetUsedPercent;
+  /// Shows the plan's name, dates and an edit button above the ring.
+  final VoidCallback? onEdit;
 
-  /// Current allowance used, 0–100+ (null = no allowance recorded).
-  final double? allowanceUsedPercent;
+  /// Shown between the ring and the spending panel (a spending warning).
+  final Widget? notice;
 
   const SemesterRingHero({
     super.key,
     required this.plan,
     required this.summary,
     this.onOpen,
-    required this.onEdit,
-    this.budgetUsedPercent,
-    this.allowanceUsedPercent,
+    this.onEdit,
+    this.notice,
   });
 
   /// Share of the spendable money still left, 0–1 (0 when overspent).
   static double leftFraction(SemesterSummary s) {
     if (s.spendableCents <= 0) return 0;
     return (s.remainingCents / s.spendableCents).clamp(0.0, 1.0).toDouble();
+  }
+
+  /// Share of the semester's days still left, 0–1 (1 before it starts).
+  static double timeLeftFraction(SemesterSummary s) {
+    if (s.status == SemesterStatus.notStarted) return 1;
+    return (1 - s.elapsedFraction).clamp(0.0, 1.0).toDouble();
+  }
+
+  /// Red when overspent, orange when spending is ahead of the plan (same
+  /// rule as the spending warnings), otherwise gold.
+  static Color moneyColor(SemesterSummary s) {
+    if (s.remainingCents < 0) return AppColors.red;
+    if (s.status == SemesterStatus.notStarted) return AppColors.gold;
+    final a = assessSurvival(
+      remainingCents: s.remainingCents,
+      dailyLimitCents: s.dailyLimitCents,
+      plannedDailyCents: s.plannedDailyCents,
+      daysRemaining: s.daysRemaining,
+    );
+    return a.showBanner ? AppColors.orange : AppColors.gold;
   }
 
   @override
@@ -52,193 +70,142 @@ class _SemesterRingHeroState extends State<SemesterRingHero> {
   @override
   Widget build(BuildContext context) {
     final s = widget.summary;
+    final t = context.s;
     final notStarted = s.status == SemesterStatus.notStarted;
     final overspent = s.remainingCents < 0;
     final limit = [s.dailyLimitCents, s.weeklyLimitCents, s.monthlyLimitCents][_period];
+    final money = SemesterRingHero.leftFraction(s);
+    final time = SemesterRingHero.timeLeftFraction(s);
+    final moneyColor = SemesterRingHero.moneyColor(s);
+    final moneyText = t.moneyLeftPercent((money * 100).round());
+    final timeText = t.timeLeftPercent((time * 100).round());
+    final heading = overspent ? t.overspentShort : t.leftThisSemesterShort;
+    final amount = Money.format(s.remainingCents.abs());
+    final days = notStarted
+        ? SemesterPlanHeroCard.dayProgressText(s, widget.plan.startDate)
+        : t.daysLeftCount(s.daysRemaining);
 
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Plan name and day progress, with edit
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                '${widget.plan.name} · ${AppDates.formatShort(widget.plan.startDate)} – ${AppDates.format(widget.plan.endDate)}',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.gold),
+        if (widget.onEdit != null) ...[
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '${widget.plan.name} · ${AppDates.formatShort(widget.plan.startDate)} – ${AppDates.format(widget.plan.endDate)}',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: AppText.small, color: AppColors.gray600),
+                ),
+              ),
+              IconButton(
+                onPressed: widget.onEdit,
+                tooltip: t.editPlan,
+                icon: const Icon(Icons.edit_outlined, size: 20, color: AppColors.gray600),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+        ],
+
+        // The double ring (tap: semester screen)
+        Center(
+          child: Semantics(
+            button: widget.onOpen != null,
+            label: '$heading $amount. $days. $moneyText, $timeText',
+            excludeSemantics: true,
+            onTap: widget.onOpen,
+            child: InkWell(
+              onTap: widget.onOpen,
+              customBorder: const CircleBorder(),
+              child: DoubleRing(
+                outer: overspent ? 1 : money,
+                inner: time,
+                outerColor: moneyColor,
+                child: RingFigure(
+                  label: heading,
+                  figure: amount,
+                  footer: days,
+                  color: overspent ? AppColors.red : AppColors.ink,
+                ),
               ),
             ),
-            IconButton(
-              onPressed: widget.onEdit,
-              tooltip: context.s.editPlan,
-              icon: const Icon(Icons.edit_outlined, size: 20, color: AppColors.gray600),
-            ),
-          ],
+          ),
         ),
+        const SizedBox(height: 14),
+        ExcludeSemantics(
+          child: Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 20,
+            runSpacing: 6,
+            children: [
+              _Legend(color: moneyColor, text: moneyText),
+              _Legend(color: AppColors.teal, text: timeText),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        if (widget.notice != null) ...[widget.notice!, const SizedBox(height: 16)],
 
-        // The big ring (tap: semester screen)
-        Semantics(
-          button: widget.onOpen != null,
-          label: '${overspent ? context.s.overspentShort : context.s.leftThisSemesterShort} '
-              '${Money.format(s.remainingCents.abs())}',
-          child: InkWell(
-            onTap: widget.onOpen,
-            customBorder: const CircleBorder(),
-            child: SizedBox(
-              width: 220,
-              height: 220,
-              child: Stack(
-                alignment: Alignment.center,
+        // How much may be spent, for the chosen period
+        Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(24)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
                 children: [
-                  SizedBox(
-                    width: 220,
-                    height: 220,
-                    child: CircularProgressIndicator(
-                      value: overspent ? 1 : SemesterRingHero.leftFraction(s),
-                      strokeWidth: 16,
-                      strokeCap: StrokeCap.round,
-                      backgroundColor: AppColors.gray200,
-                      valueColor: AlwaysStoppedAnimation(overspent ? AppColors.red : AppColors.gold),
-                    ),
+                  Expanded(
+                    child: Text(notStarted ? t.plannedToSpend : t.canSpend,
+                        style: const TextStyle(fontSize: AppText.body, color: AppColors.ink)),
                   ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 30),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          overspent ? context.s.overspentShort : context.s.leftThisSemesterShort,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 13, color: overspent ? AppColors.red : AppColors.gray600),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerRight,
+                      child: Text(
+                        Money.format(limit),
+                        style: const TextStyle(
+                          fontSize: AppText.title,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.ink,
+                          fontFeatures: AppText.tabular,
                         ),
-                        const SizedBox(height: 2),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            Money.format(s.remainingCents.abs()),
-                            style: TextStyle(
-                              fontFamily: AppFonts.display,
-                              fontSize: 32,
-                              fontWeight: FontWeight.w700,
-                              color: overspent ? AppColors.red : AppColors.white,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          notStarted
-                              ? SemesterPlanHeroCard.dayProgressText(s, widget.plan.startDate)
-                              : context.s.daysLeftCount(s.daysRemaining),
-                          style: const TextStyle(fontSize: 13, color: AppColors.gray600),
-                        ),
-                      ],
+                      ),
                     ),
                   ),
                 ],
               ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 14),
-
-        // Limit chip, switched by Day / Week / Month
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-          decoration: BoxDecoration(color: AppColors.green100, borderRadius: BorderRadius.circular(999)),
-          child: Text(
-            context.s.spendPerPeriod(Money.format(limit), _period, planned: notStarted),
-            style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AppColors.gold),
-          ),
-        ),
-        const SizedBox(height: 12),
-        SizedBox(
-          width: double.infinity,
-          child: SegmentedButton<int>(
-            segments: [
-              ButtonSegment(value: 0, label: Text(context.s.periodDay)),
-              ButtonSegment(value: 1, label: Text(context.s.periodWeek)),
-              ButtonSegment(value: 2, label: Text(context.s.periodMonth)),
-            ],
-            selected: {_period},
-            onSelectionChanged: (v) => setState(() => _period = v.first),
-            showSelectedIcon: true,
-          ),
-        ),
-        const SizedBox(height: 14),
-
-        // Three small rings
-        Row(
-          children: [
-            Expanded(
-              child: _MiniRing(
-                percent: notStarted ? 0 : s.elapsedFraction * 100,
-                color: AppColors.purple,
-                label: context.s.ringSemesterPassed,
+              const SizedBox(height: 12),
+              SegmentTrack(
+                labels: [t.periodDay, t.periodWeek, t.periodMonth],
+                selected: _period,
+                onChanged: (v) => setState(() => _period = v),
               ),
-            ),
-            Expanded(
-              child: _MiniRing(percent: widget.budgetUsedPercent, color: AppColors.teal, label: context.s.ringBudgetUsed),
-            ),
-            Expanded(
-              child: _MiniRing(
-                  percent: widget.allowanceUsedPercent, color: AppColors.orange, label: context.s.ringAllowanceUsed),
-            ),
-          ],
+            ],
+          ),
         ),
       ],
     );
   }
 }
 
-/// A small ring with its percentage inside and a label beside it.
-/// [percent] null shows "–" (no data yet).
-class _MiniRing extends StatelessWidget {
-  final double? percent;
+class _Legend extends StatelessWidget {
   final Color color;
-  final String label;
-
-  const _MiniRing({required this.percent, required this.color, required this.label});
+  final String text;
+  const _Legend({required this.color, required this.text});
 
   @override
   Widget build(BuildContext context) {
-    final p = percent;
-    final value = p == null ? 0.0 : (p / 100).clamp(0.0, 1.0).toDouble();
     return Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        SizedBox(
-          width: 40,
-          height: 40,
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              SizedBox(
-                width: 40,
-                height: 40,
-                child: CircularProgressIndicator(
-                  value: value,
-                  strokeWidth: 4,
-                  strokeCap: StrokeCap.round,
-                  backgroundColor: AppColors.gray200,
-                  valueColor: AlwaysStoppedAnimation(p != null && p > 100 ? AppColors.red : color),
-                ),
-              ),
-              Text(
-                p == null ? '–' : '${p.round()}%',
-                style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: AppColors.white),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(width: 6),
-        Expanded(
-          child: Text(
-            label,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 11.5, height: 1.2, color: AppColors.gray600),
-          ),
-        ),
+        Container(width: 10, height: 10, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+        const SizedBox(width: 7),
+        Text(text, style: const TextStyle(fontSize: AppText.small, color: AppColors.ink)),
       ],
     );
   }

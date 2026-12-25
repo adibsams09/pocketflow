@@ -44,7 +44,7 @@ class WelcomeScreen extends StatelessWidget {
                     children: [
                       const Align(alignment: Alignment.centerRight, child: LanguageButton()),
                       const Spacer(),
-                      const Center(child: PocketFlowLogo(size: 128, withTile: false)),
+                      const Center(child: PocketFlowLogo(size: 128)),
                       const SizedBox(height: 18),
                       const Text.rich(
                         TextSpan(

@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/app_strings.dart';
 import '../../theme/app_colors.dart';
+import '../../theme/app_theme.dart';
 
-/// White rounded card used by every dashboard section.
+/// Rounded card used by every dashboard section.
 class DashboardCard extends StatelessWidget {
   final String title;
   final IconData icon;
@@ -32,10 +33,9 @@ class DashboardCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final card = Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        border: Border.all(color: AppColors.gray200),
         borderRadius: BorderRadius.circular(24),
       ),
       child: Column(
@@ -52,7 +52,7 @@ class DashboardCard extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(title,
-                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.ink)),
+                    style: const TextStyle(fontSize: AppText.body, fontWeight: FontWeight.w700, color: AppColors.ink)),
               ),
               if (actionLabel != null)
                 TextButton(
@@ -83,7 +83,7 @@ class DashboardCard extends StatelessWidget {
     if (onTap == null) return card;
     return Material(
       color: Colors.transparent,
-      child: InkWell(borderRadius: BorderRadius.circular(20), onTap: onTap, child: card),
+      child: InkWell(borderRadius: BorderRadius.circular(24), onTap: onTap, child: card),
     );
   }
 }
@@ -118,19 +118,20 @@ class EmptyStateContent extends StatelessWidget {
         const SizedBox(height: 10),
         Text(title,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AppColors.ink)),
+            style: const TextStyle(fontSize: AppText.body, fontWeight: FontWeight.w700, color: AppColors.ink)),
         const SizedBox(height: 4),
         Text(message,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 12, color: AppColors.gray600, height: 1.4)),
+            style: const TextStyle(fontSize: AppText.small, color: AppColors.gray600, height: 1.4)),
         if (buttonLabel != null) ...[
           const SizedBox(height: 12),
           OutlinedButton(
             onPressed: onPressed,
             style: OutlinedButton.styleFrom(
-              foregroundColor: AppColors.green800,
-              side: const BorderSide(color: AppColors.green700, width: 1.4),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              foregroundColor: AppColors.ink,
+              side: const BorderSide(color: AppColors.outline, width: 1.5),
+              minimumSize: const Size(0, 48),
+              shape: appButtonShape,
             ),
             child: Text(buttonLabel!, style: const TextStyle(fontWeight: FontWeight.w700)),
           ),
@@ -151,7 +152,7 @@ class RoundedProgressBar extends StatelessWidget {
     super.key,
     required this.value,
     required this.color,
-    this.backgroundColor = AppColors.gray100,
+    this.backgroundColor = AppColors.track,
     this.height = 8,
   });
 
@@ -190,12 +191,12 @@ class StatItem extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: TextStyle(fontSize: 10.5, color: labelColor, fontWeight: FontWeight.w600)),
+        Text(label, style: TextStyle(fontSize: AppText.tiny, color: labelColor, fontWeight: FontWeight.w600)),
         const SizedBox(height: 3),
         FittedBox(
           fit: BoxFit.scaleDown,
           alignment: Alignment.centerLeft,
-          child: Text(value, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: valueColor)),
+          child: Text(value, style: TextStyle(fontSize: AppText.body, fontWeight: FontWeight.w700, color: valueColor, fontFeatures: AppText.tabular)),
         ),
       ],
     );

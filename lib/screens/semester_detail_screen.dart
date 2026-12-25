@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 import '../l10n/app_strings.dart';
 import '../providers/dashboard_provider.dart';
 import '../theme/app_colors.dart';
-import '../utils/budget_calculator.dart';
 import '../utils/date_utils.dart';
 import '../utils/error_messages.dart';
 import '../utils/finance_calculator.dart';
@@ -105,8 +104,6 @@ class SemesterDetailScreen extends StatelessWidget {
                       plan: plan,
                       summary: summary,
                       onEdit: () => push(SemesterPlanFormScreen(existing: plan)),
-                      budgetUsedPercent: data == null ? null : overallBudgetPercent(data.budgetStatuses),
-                      allowanceUsedPercent: data?.allowanceSummary?.usagePercent,
                     )
                   else
                     SemesterOverviewCard(

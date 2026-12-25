@@ -139,12 +139,10 @@ mixin _HomeStrings on _StringsBase {
   String get periodWeek => _t('Week', 'Minggu');
   String get periodMonth => _t('Month', 'Bulan');
   String get leftThisSemesterShort => _t('Left this semester', 'Baki semester');
+  String moneyLeftPercent(int p) => _t('Money left $p%', 'Wang tinggal $p%');
+  String timeLeftPercent(int p) => _t('Time left $p%', 'Masa tinggal $p%');
+  String get canSpend => _t('You can spend', 'Boleh belanja');
+  String get plannedToSpend => _t('Planned spending', 'Dirancang untuk belanja');
+  String get setupStart => _t('Start', 'Mula');
   String get overspentShort => _t('Overspent', 'Terlebih belanja');
-
-  /// "Spend RM 8.65 a day" / "Belanja RM 8.65 seminggu" (0 day, 1 week, 2 month).
-  String spendPerPeriod(String amount, int period, {bool planned = false}) {
-    final en = ['a day', 'a week', 'a month'][period];
-    final ms = ['sehari', 'seminggu', 'sebulan'][period];
-    return planned ? _t('Planned $amount $en', 'Dirancang $amount $ms') : _t('Spend $amount $en', 'Belanja $amount $ms');
-  }
 }

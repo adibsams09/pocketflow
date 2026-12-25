@@ -6,14 +6,16 @@ import '../models/student_profile.dart';
 import '../providers/dashboard_provider.dart';
 import '../providers/profile_provider.dart';
 import '../theme/app_colors.dart';
-import '../utils/budget_calculator.dart';
+import '../theme/app_theme.dart';
 import '../utils/finance_calculator.dart';
 import '../widgets/dashboard/learn_card.dart';
 import '../widgets/dashboard/recent_transactions_card.dart';
 import '../widgets/dashboard/semester_overview_card.dart';
 import '../widgets/dashboard/semester_ring_hero.dart';
 import '../widgets/dashboard/survival_mode_banner.dart';
+import '../widgets/design_a.dart';
 import '../widgets/form_fields.dart';
+import '../widgets/pocketflow_logo.dart';
 import '../widgets/profile_avatar.dart';
 import 'article_screen.dart';
 import 'notifications_screen.dart';
@@ -46,8 +48,10 @@ class HomeScreen extends StatelessWidget {
   void _openAddMenu(BuildContext context) {
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: AppColors.background,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      backgroundColor: AppColors.surface,
+      isScrollControlled: true,
+      showDragHandle: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
       builder: (sheetContext) {
         void go(VoidCallback action) {
           Navigator.of(sheetContext).pop();
@@ -55,28 +59,35 @@ class HomeScreen extends StatelessWidget {
         }
 
         return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
             child: Column(
               mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+                  child: Text(sheetContext.s.add,
+                      style: const TextStyle(
+                          fontSize: AppText.section, fontWeight: FontWeight.w700, color: AppColors.ink)),
+                ),
                 _AddOption(
-                  icon: Icons.remove_circle_outline,
-                  color: AppColors.red,
+                  icon: Icons.remove,
+                  color: AppColors.gold,
                   title: context.s.addExpense,
                   subtitle: context.s.addExpenseHint,
                   onTap: () => go(() => showQuickAddSheet(context)),
                 ),
                 _AddOption(
-                  icon: Icons.add_circle_outline,
-                  color: AppColors.green700,
+                  icon: Icons.add,
+                  color: AppColors.teal,
                   title: context.s.addIncome,
                   subtitle: context.s.addIncomeHint,
                   onTap: () => go(() => showQuickAddSheet(context, isExpense: false)),
                 ),
                 _AddOption(
                   icon: Icons.call_split,
-                  color: AppColors.green800,
+                  color: const Color(0xFFB7A6FF),
                   title: context.s.splitBill,
                   subtitle: context.s.splitBillHint,
                   onTap: () => go(() => _push(context, const SharedExpenseScreen())),
@@ -100,6 +111,9 @@ class HomeScreen extends StatelessWidget {
         data.semesterPlan != null &&
         data.semesterSummary != null &&
         data.semesterSummary!.status != SemesterStatus.ended;
+    final warning = data?.survival != null && data!.survivalSource != null && data.survival!.showBanner
+        ? _SpendingWarning(data: data, onOpen: () => _push(context, const SurvivalDetailScreen()))
+        : null;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -111,96 +125,122 @@ class HomeScreen extends StatelessWidget {
               tooltip: context.s.add,
               onPressed: () => _openAddMenu(context),
               icon: const Icon(Icons.add, size: 24),
-              label: Text(context.s.add, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+              label: Text(context.s.add),
             ),
-      body: SafeArea(
-        bottom: false,
-        child: RefreshIndicator(
-          color: AppColors.green700,
-          onRefresh: () async {
-            await Future.wait([dashboard.refresh(), profileProvider.refresh()]);
-          },
-          child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 96),
-            children: [
-              _Header(
-                greeting: _greeting(context.s),
-                profile: profile,
-                unreadCount: data?.unreadCount ?? 0,
-                onProfileTap: () => onGoToTab(4),
-                onBellTap: () => _push(context, const NotificationsScreen()),
-              ),
-              const SizedBox(height: 16),
-              if (data == null) ...[
-                if (dashboard.error != null)
-                  _LoadError(message: dashboard.error!, onRetry: dashboard.refresh)
-                else
-                  const _LoadingPlaceholder(),
-              ] else ...[
-                if (dashboard.error != null) ...[
-                  ErrorBanner(context.s.couldNotRefresh('${dashboard.error}')),
-                  const SizedBox(height: 12),
-                ],
-                if (data.needsSetup) ...[
-                  _SetupCard(onTap: () => _push(context, const SetupWizardScreen())),
-                  const SizedBox(height: 14),
-                ],
-                if (showHero) ...[
-                  // Design A (25/12/2026): one big ring + Day/Week/Month.
-                  SemesterRingHero(
-                    plan: data.semesterPlan!,
-                    summary: data.semesterSummary!,
-                    onOpen: () => _push(context, const SemesterDetailScreen()),
-                    onEdit: () => _push(context, SemesterPlanFormScreen(existing: data.semesterPlan)),
-                    budgetUsedPercent: overallBudgetPercent(data.budgetStatuses),
-                    allowanceUsedPercent: data.allowanceSummary?.usagePercent,
-                  ),
-                  const SizedBox(height: 10),
-                  const Divider(height: 24),
-                ],
-                if (data.survival != null && data.survivalSource != null && data.survival!.showBanner) ...[
-                  GestureDetector(
-                    onTap: () => _push(context, const SurvivalDetailScreen()),
-                    child: SurvivalModeBanner(
-                      assessment: data.survival!,
-                      source: data.survivalSource!,
-                      cutBack: data.cutBackSuggestion,
+      body: DecoratedBox(
+        // Soft indigo light behind the ring.
+        decoration: const BoxDecoration(
+          gradient: RadialGradient(
+            center: Alignment(0, -0.55),
+            radius: 0.95,
+            colors: [AppColors.glow, AppColors.background],
+          ),
+        ),
+        child: SafeArea(
+          bottom: false,
+          child: RefreshIndicator(
+            color: AppColors.green700,
+            onRefresh: () async {
+              await Future.wait([dashboard.refresh(), profileProvider.refresh()]);
+            },
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 96),
+              children: [
+                _Header(
+                  greeting: _greeting(context.s),
+                  profile: profile,
+                  unreadCount: data?.unreadCount ?? 0,
+                  onProfileTap: () => onGoToTab(4),
+                  onBellTap: () => _push(context, const NotificationsScreen()),
+                ),
+                const SizedBox(height: 16),
+                if (data == null) ...[
+                  if (dashboard.error != null)
+                    _LoadError(message: dashboard.error!, onRetry: dashboard.refresh)
+                  else
+                    const _LoadingPlaceholder(),
+                ] else ...[
+                  if (dashboard.error != null) ...[
+                    ErrorBanner(context.s.couldNotRefresh('${dashboard.error}')),
+                    const SizedBox(height: 12),
+                  ],
+                  if (data.needsSetup) ...[
+                    _SetupCard(onTap: () => _push(context, const SetupWizardScreen())),
+                    const SizedBox(height: 14),
+                  ],
+                  if (showHero) ...[
+                    // Refined design C1: double ring + one spending panel.
+                    SemesterRingHero(
+                      plan: data.semesterPlan!,
+                      summary: data.semesterSummary!,
+                      onOpen: () => _push(context, const SemesterDetailScreen()),
+                      notice: warning,
                     ),
+                    const SizedBox(height: 22),
+                  ],
+                  if (!showHero) ...[
+                    if (warning != null) ...[warning, const SizedBox(height: 16)],
+                    // A new user starts with the setup card above instead.
+                    if (!data.needsSetup) ...[
+                      SemesterOverviewCard(
+                        plan: data.semesterPlan,
+                        summary: data.semesterSummary,
+                        onCreate: () => _push(context, const SemesterPlanFormScreen()),
+                        onEdit: () => _push(context, SemesterPlanFormScreen(existing: data.semesterPlan)),
+                        onOpen: () => _push(context, const SemesterDetailScreen()),
+                        projectedSavingsCents: data.savingsProjection?.projectedTotalCents,
+                      ),
+                      const SizedBox(height: 14),
+                    ],
+                  ],
+                  // 21/12/2026: Home keeps only the semester card, recent
+                  // transactions and Learn. Allowance, budget, month summary,
+                  // insights and savings are in Profile, Budget and Reports.
+                  RecentTransactionsCard(
+                    transactions: data.recent,
+                    onAdd: () => showQuickAddSheet(context),
+                    onTapTransaction: (t) => _push(context, TransactionFormScreen(existing: t)),
+                    onSeeAll: () => onGoToTab(1),
                   ),
-                  const SizedBox(height: 14),
-                ],
-                if (!showHero) ...[
-                  SemesterOverviewCard(
-                    plan: data.semesterPlan,
-                    summary: data.semesterSummary,
-                    onCreate: () => _push(context, const SemesterPlanFormScreen()),
-                    onEdit: () => _push(context, SemesterPlanFormScreen(existing: data.semesterPlan)),
-                    onOpen: () => _push(context, const SemesterDetailScreen()),
-                    projectedSavingsCents: data.savingsProjection?.projectedTotalCents,
+                  const SizedBox(height: 18),
+                  LearnCard(
+                    data: data,
+                    onOpen: () => _push(context, const LearnScreen()),
+                    onOpenTopic: (key) => _push(context, ArticleScreen(topicKey: key)),
                   ),
-                  const SizedBox(height: 14),
                 ],
-                // 21/12/2026: Home keeps only the semester card, recent
-                // transactions and Learn. Allowance, budget, month summary,
-                // insights and savings are in Profile, Budget and Reports.
-                RecentTransactionsCard(
-                  transactions: data.recent,
-                  onAdd: () => showQuickAddSheet(context),
-                  onTapTransaction: (t) => _push(context, TransactionFormScreen(existing: t)),
-                  onSeeAll: () => onGoToTab(1),
-                ),
-                const SizedBox(height: 14),
-                LearnCard(
-                  data: data,
-                  onOpen: () => _push(context, const LearnScreen()),
-                  onOpenTopic: (key) => _push(context, ArticleScreen(topicKey: key)),
-                ),
               ],
-            ],
+            ),
           ),
         ),
       ),
+    );
+  }
+}
+
+/// The spending warning with a button to its details.
+class _SpendingWarning extends StatelessWidget {
+  final DashboardData data;
+  final VoidCallback onOpen;
+  const _SpendingWarning({required this.data, required this.onOpen});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        GestureDetector(
+          onTap: onOpen,
+          child: SurvivalModeBanner(
+            assessment: data.survival!,
+            source: data.survivalSource!,
+            cutBack: data.cutBackSuggestion,
+          ),
+        ),
+        const SizedBox(height: 12),
+        SecondaryButton(label: context.s.viewDetails, onPressed: onOpen),
+      ],
     );
   }
 }
@@ -222,52 +262,44 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = profile;
-    final university = p == null || !p.isAcademicInfoComplete ? null : _shortUniversity(p.university);
 
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(greeting, style: const TextStyle(fontSize: 12, color: AppColors.gray500, fontWeight: FontWeight.w600)),
+              Text(greeting, style: const TextStyle(fontSize: AppText.small, color: AppColors.gray600)),
               const SizedBox(height: 2),
               Text(
-                '${p?.firstName ?? context.s.studentFallbackName} 👋',
+                p?.firstName ?? context.s.studentFallbackName,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: AppColors.ink),
+                style: const TextStyle(
+                    fontFamily: AppFonts.display,
+                    fontSize: AppText.title,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.ink),
               ),
-              if (p != null) ...[
-                const SizedBox(height: 6),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: [
-                    if (university != null) _Pill(icon: Icons.account_balance_outlined, text: university),
-                    _Pill(icon: Icons.school_outlined, text: context.s.yearSemesterShort(p.yearOfStudy, p.currentSemester)),
-                  ],
-                ),
-              ],
             ],
           ),
         ),
         const SizedBox(width: 6),
         _Bell(count: unreadCount, onTap: onBellTap),
-        const SizedBox(width: 8),
-        GestureDetector(
+        const SizedBox(width: 10),
+        Semantics(
+          button: true,
+          label: context.s.navProfile,
+          excludeSemantics: true,
           onTap: onProfileTap,
-          child: ProfileAvatar(profile: p, size: 42),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: onProfileTap,
+            child: ProfileAvatar(profile: p, size: 48),
+          ),
         ),
       ],
     );
-  }
-
-  /// "Universiti Pendidikan Sultan Idris (UPSI)" -> "UPSI"
-  static String _shortUniversity(String name) {
-    final match = RegExp(r'\(([^)]+)\)\s*$').firstMatch(name);
-    return match?.group(1) ?? name;
   }
 }
 
@@ -277,38 +309,20 @@ class _SetupCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.limeBg,
-      borderRadius: BorderRadius.circular(20),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(20),
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: AppColors.green200),
-          ),
-          child: Row(
-            children: [
-              const Icon(Icons.rocket_launch_outlined, size: 26, color: AppColors.green800),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(context.s.setupTitle,
-                        style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: AppColors.ink)),
-                    const SizedBox(height: 2),
-                    Text(context.s.setupSubtitle,
-                        style: const TextStyle(fontSize: 12, color: AppColors.green800)),
-                  ],
-                ),
-              ),
-              const Icon(Icons.chevron_right, color: AppColors.green800),
-            ],
-          ),
-        ),
+    return GlowCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const PocketFlowLogo(size: 56),
+          const SizedBox(height: 14),
+          Text(context.s.setupTitle,
+              style: const TextStyle(fontSize: AppText.section, fontWeight: FontWeight.w700, color: AppColors.ink)),
+          const SizedBox(height: 8),
+          Text(context.s.setupSubtitle,
+              style: const TextStyle(fontSize: AppText.small, color: AppColors.gray600, height: 1.4)),
+          const SizedBox(height: 14),
+          PrimaryButton(label: context.s.setupStart, onPressed: onTap),
+        ],
       ),
     );
   }
@@ -334,13 +348,13 @@ class _AddOption extends StatelessWidget {
       onTap: onTap,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       leading: Container(
-        width: 42,
-        height: 42,
-        decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(12)),
-        child: Icon(icon, color: color),
+        width: 44,
+        height: 44,
+        decoration: const BoxDecoration(color: AppColors.surfaceHigh, shape: BoxShape.circle),
+        child: Icon(icon, size: 22, color: color),
       ),
-      title: Text(title, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: AppColors.ink)),
-      subtitle: Text(subtitle, style: const TextStyle(fontSize: 12, color: AppColors.gray600)),
+      title: Text(title, style: const TextStyle(fontSize: AppText.body, fontWeight: FontWeight.w500, color: AppColors.ink)),
+      subtitle: Text(subtitle, style: const TextStyle(fontSize: AppText.small, color: AppColors.gray600)),
     );
   }
 }
@@ -353,18 +367,18 @@ class _Bell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.surface,
-      shape: const CircleBorder(side: BorderSide(color: AppColors.gray200)),
+      color: AppColors.surfaceHigh,
+      shape: const CircleBorder(),
       child: InkWell(
         customBorder: const CircleBorder(),
         onTap: onTap,
         child: SizedBox(
-          width: 42,
-          height: 42,
+          width: 48,
+          height: 48,
           child: Stack(
             alignment: Alignment.center,
             children: [
-              Icon(Icons.notifications_outlined, size: 21, color: AppColors.ink,
+              Icon(Icons.notifications_outlined, size: 23, color: AppColors.ink,
                   semanticLabel: count > 0 ? context.s.unreadNotifications(count) : context.s.notifications),
               if (count > 0)
                 Positioned(
@@ -377,40 +391,13 @@ class _Bell extends StatelessWidget {
                     child: Text(
                       count > 9 ? '9+' : '$count',
                       textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: AppColors.white),
+                      style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: AppColors.onRed),
                     ),
                   ),
                 ),
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _Pill extends StatelessWidget {
-  final IconData icon;
-  final String text;
-  const _Pill({required this.icon, required this.text});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-      decoration: BoxDecoration(color: AppColors.green50, borderRadius: BorderRadius.circular(100)),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 12, color: AppColors.green700),
-          const SizedBox(width: 5),
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 200),
-            child: Text(text,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.green800)),
-          ),
-        ],
       ),
     );
   }
@@ -423,14 +410,14 @@ class _LoadingPlaceholder extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       height: 220,
-      decoration: BoxDecoration(color: AppColors.green100, borderRadius: BorderRadius.circular(22)),
+      decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(24)),
       alignment: Alignment.center,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           const CircularProgressIndicator(color: AppColors.green700),
           const SizedBox(height: 12),
-          Text(context.s.loadingBudget, style: const TextStyle(fontSize: 12.5, color: AppColors.green800)),
+          Text(context.s.loadingBudget, style: const TextStyle(fontSize: AppText.small, color: AppColors.gray600)),
         ],
       ),
     );

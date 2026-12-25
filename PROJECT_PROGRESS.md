@@ -389,3 +389,21 @@ Susun atur gaya A (Material 3, "gelang besar") diluluskan oleh pembangun, dengan
 | A4 | Login, Wizard | ⏳ |
 
 Nota: had sebulan = had sehari × 30 (`SemesterSummary.monthlyLimitCents`). Ujian baharu: `test/design_a_test.dart` (4 ujian). Sejak A3, kad `SemesterPlanHeroCard` tidak lagi dipaparkan; hanya fungsi `dayProgressText` masih digunakan.
+
+## 25/12/2026 — Reka bentuk halus (C1–C3)
+
+Rupa asal PocketFlow dikekalkan dan dihaluskan mengikut mockup 62 paparan yang diluluskan pembangun. Fungsi dan pengiraan tidak berubah. Titik undur: commit `62c453a`.
+
+| Fasa | Perubahan | Status |
+| --- | --- | --- |
+| C1 | Warna latar, kad dan bar bawah lebih gelap (`app_colors.dart`); 6 saiz teks (`AppText`), baru dipakai pada Home dan komponen kongsi | 🟡 |
+| C1 | Butang: utama emas, tidak aktif kelabu, sedang menyimpan emas malap, kedua bergaris | 🟡 |
+| C1 | Logo "Mengintai" (makhluk kecil keluar dari poket, gelap atas emas; menggantikan logo A pada hari yang sama) dan ikon Android. Ikon dijana daripada logo: `flutter test tool/generate_app_icons.dart`. Skrin pembukaan Android gelap, bukan putih | 🟡 |
+| C1 | Home: gelang berganda (wang tinggal + masa tinggal), satu panel "Boleh belanja" Hari/Minggu/Bulan, amaran dengan butang "Lihat butiran", kad persediaan dengan logo. Skrin Semester guna gelang yang sama | 🟡 |
+| C2 | Transactions, Budget, Reports, Savings, Semester, Survival | ⏳ |
+| C3 | Learn, Quiz, Profile, Welcome, Login, Wizard, borang | ⏳ |
+
+- Gelang wang: merah jika terlebih belanja, oren jika peraturan amaran sedia ada (`assessSurvival`) aktif untuk pelan semester, selain itu emas.
+- Dibuang dari Home (ikut mockup): 3 gelang kecil, nama/tarikh/edit pelan (ada di skrin Semester), cip universiti dan semester (ada di Profile), kemajuan topik Learn (ada di Learn).
+- Ujian: `test/design_c1_test.dart`. Belum disemak di telefon.
+- Pembetulan ujian: `design_a3_test.dart` kini memuatkan bahasa sebelum skrin dibina, supaya ujian BM benar-benar dalam BM.

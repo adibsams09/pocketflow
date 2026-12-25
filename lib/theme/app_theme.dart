@@ -4,12 +4,29 @@ import 'app_colors.dart';
 
 /// Fonts bundled in assets/fonts (see pubspec.yaml):
 ///  - DM Sans: all body text
-///  - Syne: headings and large amounts ([AppFonts.display])
+///  - Syne: screen titles and names only ([AppFonts.display]); money uses DM Sans
 class AppFonts {
   AppFonts._();
   static const body = 'DMSans';
   static const display = 'Syne';
 }
+
+/// The six text sizes of the refined design (Phase C1, 25/12/2026).
+class AppText {
+  AppText._();
+  static const double figure = 34; // the one big amount on a screen
+  static const double title = 22;
+  static const double section = 18;
+  static const double body = 15;
+  static const double small = 13;
+  static const double tiny = 12;
+
+  /// Digits of equal width, so amounts line up and do not jump.
+  static const tabular = [FontFeature.tabularFigures()];
+}
+
+/// Rounded corners of buttons.
+const appButtonShape = RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(18)));
 
 ThemeData buildAppTheme() {
   const scheme = ColorScheme(
@@ -73,11 +90,13 @@ ThemeData buildAppTheme() {
     floatingActionButtonTheme: const FloatingActionButtonThemeData(
       backgroundColor: AppColors.gold,
       foregroundColor: AppColors.onPrimary,
+      shape: appButtonShape,
+      extendedTextStyle: TextStyle(fontFamily: AppFonts.body, fontSize: AppText.body, fontWeight: FontWeight.w700),
     ),
     // Design A (25/12/2026): Material 3 navigation bar and segmented
     // buttons in the original dark + gold colours.
     navigationBarTheme: NavigationBarThemeData(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.navBar,
       surfaceTintColor: Colors.transparent,
       indicatorColor: AppColors.green100,
       elevation: 0,
@@ -86,7 +105,7 @@ ThemeData buildAppTheme() {
       iconTheme: WidgetStateProperty.resolveWith((s) => IconThemeData(
           color: s.contains(WidgetState.selected) ? AppColors.gold : AppColors.gray600, size: 24)),
       labelTextStyle: WidgetStateProperty.resolveWith((s) => TextStyle(
-            fontSize: 11.5,
+            fontSize: AppText.tiny,
             fontWeight: s.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500,
             color: s.contains(WidgetState.selected) ? AppColors.gold : AppColors.gray600,
           )),
@@ -107,7 +126,10 @@ ThemeData buildAppTheme() {
       selectionHandleColor: AppColors.gold,
       selectionColor: Color(0x66F4B740),
     ),
-    snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
+    snackBarTheme: const SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(16))),
+    ),
     progressIndicatorTheme: const ProgressIndicatorThemeData(color: AppColors.gold),
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.resolveWith(

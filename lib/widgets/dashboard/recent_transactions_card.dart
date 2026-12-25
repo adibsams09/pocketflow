@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../l10n/app_strings.dart';
 import '../../models/transaction_record.dart';
 import '../../theme/app_colors.dart';
+import '../../theme/app_theme.dart';
 import '../../utils/date_utils.dart';
 import '../transaction_tile.dart';
 import 'dashboard_card.dart';
@@ -32,23 +33,28 @@ class RecentTransactionsCard extends StatelessWidget {
           children: [
             Expanded(
               child: Text(context.s.recentTransactions,
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.ink)),
+                  style: const TextStyle(fontSize: AppText.section, fontWeight: FontWeight.w700, color: AppColors.ink)),
             ),
             if (transactions.isNotEmpty)
               TextButton(
                 onPressed: onSeeAll ?? onAdd,
-                child: Text(onSeeAll != null ? context.s.seeAll : context.s.add),
+                child: Text(onSeeAll != null ? context.s.seeAll : context.s.add,
+                    style: const TextStyle(fontSize: AppText.body, fontWeight: FontWeight.w700)),
               ),
           ],
         ),
-        const SizedBox(height: 4),
+        SizedBox(height: transactions.isEmpty ? 12 : 4),
         if (transactions.isEmpty)
-          EmptyStateContent(
-            icon: Icons.receipt_outlined,
-            title: context.s.noTransactionsYet,
-            message: context.s.noTransactionsYetHint,
-            buttonLabel: context.s.addTransaction,
-            onPressed: onAdd,
+          Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(24)),
+            child: EmptyStateContent(
+              icon: Icons.receipt_outlined,
+              title: context.s.noTransactionsYet,
+              message: context.s.noTransactionsYetHint,
+              buttonLabel: context.s.addTransaction,
+              onPressed: onAdd,
+            ),
           )
         else
           for (final t in transactions)

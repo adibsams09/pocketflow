@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../constants/student_options.dart';
 import '../l10n/app_strings.dart';
 import '../theme/app_colors.dart';
+import '../theme/app_theme.dart';
 import '../utils/date_utils.dart';
 import '../utils/validators.dart';
 
@@ -25,8 +26,8 @@ InputDecoration appInputDecoration({String? hint, IconData? icon, Widget? suffix
     isDense: true,
     counterText: '',
     contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-    border: border(AppColors.gray300),
-    enabledBorder: border(AppColors.gray300),
+    border: border(AppColors.fieldBorder),
+    enabledBorder: border(AppColors.fieldBorder),
     disabledBorder: border(AppColors.gray200),
     focusedBorder: border(AppColors.green700, 1.8),
     errorBorder: border(AppColors.red),
@@ -302,6 +303,7 @@ class _UniversityFieldState extends State<UniversityField> {
   }
 }
 
+/// The gold button: one per screen, for the main action.
 class PrimaryButton extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
@@ -316,12 +318,14 @@ class PrimaryButton extends StatelessWidget {
       child: ElevatedButton(
         onPressed: isLoading ? null : onPressed,
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.green700,
+          backgroundColor: AppColors.gold,
           foregroundColor: AppColors.onPrimary,
-          disabledBackgroundColor: AppColors.green400,
-          disabledForegroundColor: AppColors.onPrimary,
-          padding: const EdgeInsets.symmetric(vertical: 15),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+          // While saving it stays gold (busy); when not allowed it is grey.
+          disabledBackgroundColor: isLoading ? AppColors.goldBusy : AppColors.disabledFill,
+          disabledForegroundColor: isLoading ? AppColors.onPrimary : AppColors.disabledText,
+          minimumSize: const Size(0, 52),
+          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
+          shape: appButtonShape,
           elevation: 0,
         ),
         child: isLoading
@@ -330,12 +334,15 @@ class PrimaryButton extends StatelessWidget {
                 width: 20,
                 child: CircularProgressIndicator(strokeWidth: 2.4, color: AppColors.onPrimary),
               )
-            : Text(label, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+            : Text(label,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: AppText.body, fontWeight: FontWeight.w700)),
       ),
     );
   }
 }
 
+/// Outlined button for the second choice.
 class SecondaryButton extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
@@ -349,12 +356,16 @@ class SecondaryButton extends StatelessWidget {
       child: OutlinedButton(
         onPressed: onPressed,
         style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.green800,
-          side: const BorderSide(color: AppColors.green700, width: 1.4),
-          padding: const EdgeInsets.symmetric(vertical: 15),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+          foregroundColor: AppColors.ink,
+          disabledForegroundColor: AppColors.disabledText,
+          side: BorderSide(color: onPressed == null ? AppColors.gray300 : AppColors.outline, width: 1.5),
+          minimumSize: const Size(0, 52),
+          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
+          shape: appButtonShape,
         ),
-        child: Text(label, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+        child: Text(label,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: AppText.body, fontWeight: FontWeight.w700)),
       ),
     );
   }
@@ -372,8 +383,7 @@ class ErrorBanner extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppColors.redBg,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFF7A2E3E)),
+        borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -383,7 +393,7 @@ class ErrorBanner extends StatelessWidget {
           Expanded(
             child: Text(
               message,
-              style: const TextStyle(fontSize: 12.5, color: Color(0xFFFFB4B4), fontWeight: FontWeight.w600, height: 1.35),
+              style: const TextStyle(fontSize: AppText.small, color: AppColors.onRedBg, fontWeight: FontWeight.w500, height: 1.35),
             ),
           ),
         ],
@@ -422,7 +432,11 @@ class ScreenHeader extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(
             child: Text(title,
-                style: TextStyle(fontSize: large ? 22 : 16, fontWeight: FontWeight.w700, color: AppColors.ink)),
+                style: TextStyle(
+                    fontFamily: large ? AppFonts.display : null,
+                    fontSize: large ? AppText.title : 16,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.ink)),
           ),
         ],
       ),
@@ -454,9 +468,9 @@ void showAppSnackBarOn(
     ..hideCurrentSnackBar()
     ..showSnackBar(
       SnackBar(
-        content: Text(message),
+        content: Text(message, style: TextStyle(color: isError ? AppColors.onRed : AppColors.ink)),
         behavior: SnackBarBehavior.floating,
-        backgroundColor: isError ? AppColors.red : AppColors.green900,
+        backgroundColor: isError ? AppColors.red : AppColors.surfaceHigh,
         // Since Flutter 3.38 a snack bar with an action (such as "Undo")
         // stays until tapped. PocketFlow messages always close by themselves;
         // ones with an action stay a little longer so there is time to tap.
@@ -464,7 +478,7 @@ void showAppSnackBarOn(
         duration: Duration(seconds: actionLabel == null ? 4 : 6),
         action: actionLabel == null || onAction == null
             ? null
-            : SnackBarAction(label: actionLabel, textColor: AppColors.lime, onPressed: onAction),
+            : SnackBarAction(label: actionLabel, textColor: isError ? AppColors.onRed : AppColors.gold, onPressed: onAction),
       ),
     );
 }
@@ -610,7 +624,7 @@ class AppDateField extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: hasError ? AppColors.red : AppColors.gray300, width: 1.4),
+                border: Border.all(color: hasError ? AppColors.red : AppColors.fieldBorder, width: 1.4),
               ),
               child: Row(
                 children: [

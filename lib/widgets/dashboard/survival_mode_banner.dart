@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../l10n/app_strings.dart';
 import '../../providers/dashboard_provider.dart';
 import '../../theme/app_colors.dart';
+import '../../theme/app_theme.dart';
 import '../../utils/finance_calculator.dart';
 import '../../utils/money.dart';
 
@@ -24,8 +25,8 @@ class SurvivalModeBanner extends StatelessWidget {
     final a = assessment;
 
     late final Color bg;
-    late final Color border;
-    late final Color accent;
+    late final Color text;
+    late final Color accent; // icon
     late final IconData icon;
     late final String title;
     late final String message;
@@ -37,24 +38,24 @@ class SurvivalModeBanner extends StatelessWidget {
     switch (a.level) {
       case SurvivalLevel.caution:
         bg = AppColors.amberBg;
-        border = const Color(0xFF6A4A2E);
-        accent = AppColors.goldLight;
+        text = AppColors.onAmberBg;
+        accent = AppColors.orange;
         icon = Icons.speed_outlined;
         title = t.survivalCautionTitle;
         message = t.survivalCautionMessage(Money.format(a.dailyLimitCents), days, Money.format(a.plannedDailyCents));
         break;
       case SurvivalLevel.survival:
         bg = AppColors.amberBg;
-        border = const Color(0xFF7A3E2C);
-        accent = const Color(0xFFFF8A5C);
+        text = AppColors.onAmberBg;
+        accent = AppColors.orange;
         icon = Icons.warning_amber_rounded;
         title = t.survivalOnTitle;
         message = t.survivalOnMessage(periodName, days, Money.format(a.dailyLimitCents));
         break;
       case SurvivalLevel.critical:
         bg = AppColors.redBg;
-        border = const Color(0xFF7A2E3E);
-        accent = const Color(0xFFFFB4B4);
+        text = AppColors.onRedBg;
+        accent = AppColors.red;
         icon = Icons.error_outline;
         title = t.survivalCriticalTitle;
         message = a.remainingCents < 0
@@ -77,8 +78,7 @@ class SurvivalModeBanner extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: bg,
-        border: Border.all(color: border),
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -88,27 +88,27 @@ class SurvivalModeBanner extends StatelessWidget {
               Icon(icon, size: 20, color: accent),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(title, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: accent)),
+                child: Text(title, style: TextStyle(fontSize: AppText.body, fontWeight: FontWeight.w700, color: text)),
               ),
             ],
           ),
           const SizedBox(height: 6),
-          Text(message, style: TextStyle(fontSize: 12.5, color: accent, height: 1.4)),
+          Text(message, style: TextStyle(fontSize: AppText.small, color: text, height: 1.4)),
           for (final tip in tips)
             Padding(
               padding: const EdgeInsets.only(top: 6),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('•  ', style: TextStyle(fontSize: 12.5, color: accent)),
-                  Expanded(child: Text(tip, style: TextStyle(fontSize: 12.5, color: accent, height: 1.4))),
+                  Text('•  ', style: TextStyle(fontSize: AppText.small, color: text)),
+                  Expanded(child: Text(tip, style: TextStyle(fontSize: AppText.small, color: text, height: 1.4))),
                 ],
               ),
             ),
           const SizedBox(height: 8),
           Text(
             t.survivalBasedOn(source == SurvivalSource.allowance),
-            style: TextStyle(fontSize: 10.5, color: accent.withAlpha(180)),
+            style: TextStyle(fontSize: AppText.tiny, color: text.withAlpha(200)),
           ),
         ],
       ),

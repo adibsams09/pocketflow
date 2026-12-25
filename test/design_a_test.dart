@@ -32,30 +32,23 @@ void main() {
     expect(f, inInclusiveRange(0.0, 1.0));
   });
 
-  testWidgets('Day / Week / Month switch the limit chip', (tester) async {
+  testWidgets('Day / Week / Month switch the amount', (tester) async {
     final s = summaryOn(DateTime(2026, 12, 21));
     await tester.pumpWidget(MaterialApp(
       theme: buildAppTheme(),
-      home: Scaffold(
-        body: SingleChildScrollView(
-          child: SemesterRingHero(plan: plan, summary: s, onEdit: () {}, budgetUsedPercent: 40, allowanceUsedPercent: null),
-        ),
-      ),
+      home: Scaffold(body: SingleChildScrollView(child: SemesterRingHero(plan: plan, summary: s, onEdit: () {}))),
     ));
     expect(find.text('Left this semester'), findsOneWidget);
-    expect(find.text('Spend ${Money.format(s.dailyLimitCents)} a day'), findsOneWidget);
+    expect(find.text('You can spend'), findsOneWidget);
+    expect(find.text(Money.format(s.dailyLimitCents)), findsWidgets);
 
     await tester.tap(find.text('Week'));
     await tester.pumpAndSettle();
-    expect(find.text('Spend ${Money.format(s.weeklyLimitCents)} a week'), findsOneWidget);
+    expect(find.text(Money.format(s.weeklyLimitCents)), findsWidgets);
 
     await tester.tap(find.text('Month'));
     await tester.pumpAndSettle();
-    expect(find.text('Spend ${Money.format(s.monthlyLimitCents)} a month'), findsOneWidget);
-
-    expect(find.text('Budget used'), findsOneWidget);
-    expect(find.text('40%'), findsOneWidget);
-    expect(find.text('–'), findsOneWidget); // allowance: no data
+    expect(find.text(Money.format(s.monthlyLimitCents)), findsWidgets);
     expect(tester.takeException(), isNull);
   });
 

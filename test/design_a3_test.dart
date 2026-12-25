@@ -158,7 +158,7 @@ Future<FakeDashboard> pumpScreen(
   final dashboard = FakeDashboard(data ?? sampleData());
   await tester.pumpWidget(MultiProvider(
     providers: [
-      ChangeNotifierProvider(create: (_) => LanguageProvider(language)),
+      ChangeNotifierProvider(lazy: false, create: (_) => LanguageProvider(language)),
       ChangeNotifierProvider<ProfileProvider>(create: (_) => FakeProfile()),
       ChangeNotifierProvider<DashboardProvider>.value(value: dashboard),
     ],

@@ -4,6 +4,7 @@ import '../constants/category_icons.dart';
 import '../l10n/app_strings.dart';
 import '../models/transaction_record.dart';
 import '../theme/app_colors.dart';
+import '../theme/app_theme.dart';
 import '../utils/date_utils.dart';
 import '../utils/money.dart';
 
@@ -28,15 +29,15 @@ class TransactionTile extends StatelessWidget {
         child: Row(
           children: [
             Container(
-              width: 40,
-              height: 40,
+              width: 44,
+              height: 44,
               // Design A: round leading icon, as in Material 3 list items.
-              decoration: BoxDecoration(
-                color: t.isIncome ? AppColors.green100 : AppColors.surfaceHigh,
+              decoration: const BoxDecoration(
+                color: AppColors.surfaceHigh,
                 shape: BoxShape.circle,
               ),
-              child: Icon(categoryIcon(t.categoryIcon), size: 18,
-                  color: t.isIncome ? AppColors.green700 : AppColors.gray700),
+              child: Icon(categoryIcon(t.categoryIcon), size: 21,
+                  color: t.isIncome ? AppColors.teal : AppColors.gold),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -46,7 +47,7 @@ class TransactionTile extends StatelessWidget {
                   Text(t.title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.ink)),
+                      style: const TextStyle(fontSize: AppText.body, fontWeight: FontWeight.w500, color: AppColors.ink)),
                   const SizedBox(height: 2),
                   Row(
                     children: [
@@ -58,7 +59,7 @@ class TransactionTile extends StatelessWidget {
                         child: Text(subtitle ?? t.categoryName,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 12.5, color: AppColors.gray600)),
+                            style: const TextStyle(fontSize: AppText.small, color: AppColors.gray600)),
                       ),
                     ],
                   ),
@@ -69,9 +70,10 @@ class TransactionTile extends StatelessWidget {
             Text(
               amount,
               style: TextStyle(
-                fontSize: 14.5,
+                fontSize: AppText.body,
                 fontWeight: FontWeight.w700,
-                color: t.isIncome ? AppColors.green700 : AppColors.ink,
+                fontFeatures: AppText.tabular,
+                color: t.isIncome ? AppColors.teal : AppColors.ink,
               ),
             ),
           ],

@@ -125,7 +125,7 @@ const _looks = <CatBreed, _Look>{
     stripes: Color(0xFF5E5246),
   ),
   CatBreed.oyen: _Look(
-    background: Color(0xFF2E2C58),
+    background: Color(0xFF28254D),
     fur: Color(0xFFF2A04B),
     innerEar: Color(0xFFF7C6B8),
     eyes: Color(0xFF9AC93F),

@@ -80,7 +80,13 @@ class RingFigure extends StatelessWidget {
         const SizedBox(height: 2),
         Text(
           figure,
-          style: TextStyle(fontFamily: AppFonts.display, fontSize: 30, fontWeight: FontWeight.w700, color: color),
+          style: TextStyle(
+            fontSize: 28,
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.5,
+            color: color,
+            fontFeatures: AppText.tabular,
+          ),
         ),
         if (footer != null) ...[
           const SizedBox(height: 2),
@@ -175,6 +181,152 @@ class RoundIcon extends StatelessWidget {
       height: 42,
       decoration: BoxDecoration(color: background, shape: BoxShape.circle),
       child: Icon(icon, size: 20, color: color),
+    );
+  }
+}
+
+/// Two rings with the same start (refined design C1): a thick outer ring for
+/// money and a thin teal one inside it for time. Values are 0–1.
+class DoubleRing extends StatelessWidget {
+  final double outer;
+  final double inner;
+  final Color outerColor;
+  final Color innerColor;
+  final double size;
+  final Widget child;
+
+  const DoubleRing({
+    super.key,
+    required this.outer,
+    required this.inner,
+    this.outerColor = AppColors.gold,
+    this.innerColor = AppColors.teal,
+    this.size = 236,
+    required this.child,
+  });
+
+  Widget _ring(double value, Color color, double diameter, double stroke) => SizedBox(
+        width: diameter,
+        height: diameter,
+        child: CircularProgressIndicator(
+          value: value.isNaN ? 0 : value.clamp(0.0, 1.0).toDouble(),
+          strokeWidth: stroke,
+          strokeCap: StrokeCap.round,
+          backgroundColor: AppColors.surfaceHigh,
+          valueColor: AlwaysStoppedAnimation(color),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: size,
+      height: size,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          _ring(outer, outerColor, size - 20, 16),
+          _ring(inner, innerColor, size - 52, 6),
+          // The text stays inside the rings, also with a large phone font.
+          SizedBox(
+            width: size - 72,
+            height: size * 0.5,
+            child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: child)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A row of choices where one is always picked (Day / Week / Month): gold
+/// thumb on a dark track, all choices the same width.
+class SegmentTrack extends StatelessWidget {
+  final List<String> labels;
+  final int selected;
+  final ValueChanged<int> onChanged;
+
+  const SegmentTrack({super.key, required this.labels, required this.selected, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.track,
+      borderRadius: BorderRadius.circular(16),
+      child: Padding(
+        padding: const EdgeInsets.all(4),
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var i = 0; i < labels.length; i++) ...[
+                if (i > 0) const SizedBox(width: 4),
+                Expanded(child: _segment(i)),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _segment(int i) {
+    final on = i == selected;
+    return Semantics(
+      button: true,
+      selected: on,
+      inMutuallyExclusiveGroup: true,
+      child: Material(
+        color: on ? AppColors.gold : Colors.transparent,
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: () => onChanged(i),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 48),
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            alignment: Alignment.center,
+            child: Text(
+              labels[i],
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: AppText.small,
+                fontWeight: on ? FontWeight.w700 : FontWeight.w500,
+                color: on ? AppColors.onPrimary : AppColors.ink,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Card with a soft indigo light in the top right corner, for the one thing
+/// on a screen that should stand out.
+class GlowCard extends StatelessWidget {
+  final Widget child;
+  final VoidCallback? onTap;
+  const GlowCard({super.key, required this.child, this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(24);
+    return Material(
+      color: AppColors.surface,
+      borderRadius: radius,
+      clipBehavior: Clip.antiAlias,
+      child: Ink(
+        decoration: BoxDecoration(
+          borderRadius: radius,
+          gradient: const RadialGradient(
+            center: Alignment.topRight,
+            radius: 1.4,
+            colors: [AppColors.cardGlow, AppColors.surface],
+          ),
+        ),
+        child: InkWell(onTap: onTap, child: Padding(padding: const EdgeInsets.all(18), child: child)),
+      ),
     );
   }
 }
