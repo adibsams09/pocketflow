@@ -8,15 +8,13 @@ import '../theme/app_colors.dart';
 import '../utils/date_utils.dart';
 import '../utils/error_messages.dart';
 import '../utils/money.dart';
+import '../widgets/dashboard/dashboard_card.dart' show RoundedProgressBar;
 import '../widgets/form_fields.dart';
 
 /// Opens a bottom sheet to add money to a savings goal.
 Future<void> showSavingsContributionSheet(BuildContext context, SavingsGoal goal) {
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: AppColors.background,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+  return showAppSheet<void>(
+    context,
     builder: (_) => _ContributionSheet(goal: goal),
   );
 }
@@ -75,50 +73,37 @@ class _ContributionSheetState extends State<_ContributionSheet> {
   @override
   Widget build(BuildContext context) {
     final goal = widget.goal;
-    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
 
-    return Padding(
-      padding: EdgeInsets.fromLTRB(20, 16, 20, 20 + bottomInset),
-      child: Form(
-        key: _formKey,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(color: AppColors.gray300, borderRadius: BorderRadius.circular(2)),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Text(context.s.addToGoal(goal.name),
-                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.ink)),
-            const SizedBox(height: 4),
-            Text(
-              context.s.savedOfToGo(Money.format(goal.savedCents), Money.format(goal.targetCents), Money.format(goal.remainingCents)),
-              style: const TextStyle(fontSize: 12.5, color: AppColors.gray600),
-            ),
-            const SizedBox(height: 16),
-            if (_errorMessage != null) ...[
-              ErrorBanner(_errorMessage!),
-              const SizedBox(height: 12),
-            ],
-            MoneyField(label: context.s.amount, controller: _amountController, enabled: !_isSaving),
-            const SizedBox(height: 14),
-            AppDateField(
-              label: context.s.date,
-              value: _date,
-              firstDate: DateTime(2020),
-              lastDate: AppDates.today(),
-              enabled: !_isSaving,
-              onChanged: (d) => setState(() => _date = d),
-            ),
-            const SizedBox(height: 20),
-            PrimaryButton(label: context.s.addSavings, onPressed: _save, isLoading: _isSaving),
+    return Form(
+      key: _formKey,
+      child: AppSheet(
+        title: context.s.addToGoal(goal.name),
+        subtitle: context.s.savedOfToGo(
+            Money.format(goal.savedCents), Money.format(goal.targetCents), Money.format(goal.remainingCents)),
+        children: [
+          RoundedProgressBar(
+            value: goal.targetCents == 0 ? 0 : goal.savedCents / goal.targetCents,
+            color: AppColors.gold,
+            height: 14,
+          ),
+          const SizedBox(height: 18),
+          if (_errorMessage != null) ...[
+            ErrorBanner(_errorMessage!),
+            const SizedBox(height: 12),
           ],
-        ),
+          MoneyField(label: context.s.amount, controller: _amountController, enabled: !_isSaving),
+          const SizedBox(height: 14),
+          AppDateField(
+            label: context.s.date,
+            value: _date,
+            firstDate: DateTime(2020),
+            lastDate: AppDates.today(),
+            enabled: !_isSaving,
+            onChanged: (d) => setState(() => _date = d),
+          ),
+          const SizedBox(height: 20),
+          PrimaryButton(label: context.s.addSavings, onPressed: _save, isLoading: _isSaving),
+        ],
       ),
     );
   }

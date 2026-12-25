@@ -4,9 +4,10 @@ import 'package:supabase_flutter/supabase_flutter.dart' show AuthException;
 import '../l10n/app_strings.dart';
 import '../services/auth_service.dart';
 import '../theme/app_colors.dart';
+import '../theme/app_theme.dart';
 import '../utils/error_messages.dart';
 import '../utils/validators.dart';
-import '../widgets/dashboard/dashboard_card.dart';
+import '../widgets/design_a.dart';
 import '../widgets/form_fields.dart';
 
 const String deleteConfirmWord = 'DELETE';
@@ -28,23 +29,22 @@ String _authMessage(Object e) {
 class PrivacySecurityScreen extends StatelessWidget {
   const PrivacySecurityScreen({super.key});
 
-  static const _body = TextStyle(fontSize: 12.5, color: AppColors.gray700, height: 1.45);
-
   Widget _point(IconData icon, String title, String text) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 18, color: AppColors.green700),
-          const SizedBox(width: 10),
+          RoundIcon(icon),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.ink)),
+                Text(title,
+                    style: const TextStyle(fontSize: AppText.body, fontWeight: FontWeight.w700, color: AppColors.ink)),
                 const SizedBox(height: 2),
-                Text(text, style: _body),
+                Text(text, style: mutedText),
               ],
             ),
           ),
@@ -66,71 +66,45 @@ class PrivacySecurityScreen extends StatelessWidget {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(20, 6, 20, 32),
                 children: [
-                  DashboardCard(
-                    title: context.s.yourData,
-                    icon: Icons.shield_outlined,
+                  SectionTitle(context.s.yourData),
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                    decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(24)),
                     child: Column(
                       children: [
-                        _point(Icons.person_outline, context.s.whatStoredTitle, context.s.whatStoredText),
-                        _point(Icons.lock_outline, context.s.yourPasswordTitle, context.s.yourPasswordText),
                         _point(Icons.visibility_off_outlined, context.s.whoCanSeeTitle, context.s.whoCanSeeText),
-                        _point(Icons.phone_android_outlined, context.s.onThisPhoneTitle, context.s.onThisPhoneText),
+                        _point(Icons.list_alt_outlined, context.s.whatStoredTitle, context.s.whatStoredText),
                         _point(Icons.handshake_outlined, context.s.howUsedTitle, context.s.howUsedText),
-                        _point(Icons.delete_sweep_outlined, context.s.yourChoicesTitle, context.s.yourChoicesText),
+                        _point(Icons.lock_outline, context.s.yourPasswordTitle, context.s.yourPasswordText),
+                        _point(Icons.phone_android_outlined, context.s.onThisPhoneTitle, context.s.onThisPhoneText),
+                        _point(Icons.tune, context.s.yourChoicesTitle, context.s.yourChoicesText),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 14),
-                  DashboardCard(
-                    title: context.s.password,
-                    icon: Icons.key_outlined,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Text(context.s.changePasswordSub, style: _body),
-                        const SizedBox(height: 12),
-                        SecondaryButton(
-                          label: context.s.changePassword,
-                          onPressed: () => showModalBottomSheet<void>(
-                            context: context,
-                            isScrollControlled: true,
-                            backgroundColor: AppColors.background,
-                            shape: const RoundedRectangleBorder(
-                                borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
-                            builder: (_) => const _ChangePasswordSheet(),
-                          ),
-                        ),
-                      ],
-                    ),
+                  const SizedBox(height: 24),
+                  SectionTitle(context.s.password),
+                  const SizedBox(height: 4),
+                  Text(context.s.changePasswordSub, style: mutedText),
+                  const SizedBox(height: 12),
+                  SecondaryButton(
+                    label: context.s.changePassword,
+                    icon: Icons.lock_outline,
+                    onPressed: () => showAppSheet<void>(context, builder: (_) => const _ChangePasswordSheet()),
                   ),
-                  const SizedBox(height: 14),
-                  DashboardCard(
-                    title: context.s.deleteAccount,
-                    icon: Icons.person_remove_outlined,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Text(
-                          context.s.deleteAccountInfo,
-                          style: _body,
-                        ),
-                        const SizedBox(height: 12),
-                        OutlinedButton.icon(
-                          onPressed: () => showDialog<void>(
-                            context: context,
-                            barrierDismissible: false,
-                            builder: (_) => const _DeleteAccountDialog(),
-                          ),
-                          icon: const Icon(Icons.delete_forever_outlined, color: AppColors.red),
-                          label: Text(context.s.deleteMyAccount,
-                              style: const TextStyle(color: AppColors.red, fontWeight: FontWeight.w700)),
-                          style: OutlinedButton.styleFrom(
-                            side: const BorderSide(color: AppColors.red),
-                            padding: const EdgeInsets.symmetric(vertical: 14),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                          ),
-                        ),
-                      ],
+                  const SizedBox(height: 24),
+                  SectionTitle(context.s.deleteAccount),
+                  const SizedBox(height: 4),
+                  Text(context.s.deleteAccountInfo, style: mutedText),
+                  const SizedBox(height: 12),
+                  DangerButton(
+                    label: context.s.deleteMyAccount,
+                    icon: Icons.delete_outline,
+                    outlined: true,
+                    onPressed: () => showDialog<void>(
+                      context: context,
+                      barrierDismissible: false,
+                      builder: (_) => const _DeleteAccountDialog(),
                     ),
                   ),
                 ],
@@ -187,54 +161,42 @@ class _ChangePasswordSheetState extends State<_ChangePasswordSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(20, 16, 20, 20 + MediaQuery.of(context).viewInsets.bottom),
-      child: SingleChildScrollView(
-        child: Form(
-          key: _formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(context.s.changePassword,
-                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.ink)),
-              const SizedBox(height: 14),
-              if (_error != null) ...[
-                ErrorBanner(_error!),
-                const SizedBox(height: 12),
-              ],
-              AppTextField(
-                label: context.s.currentPassword,
-                controller: _current,
-                isPassword: true,
-                icon: Icons.lock_outline,
-                enabled: !_isSaving,
-                validator: Validators.loginPassword,
-              ),
-              const SizedBox(height: 12),
-              AppTextField(
-                label: context.s.newPassword,
-                controller: _new,
-                isPassword: true,
-                icon: Icons.lock_reset,
-                hint: context.s.newPasswordHint,
-                enabled: !_isSaving,
-                validator: Validators.newPassword,
-              ),
-              const SizedBox(height: 12),
-              AppTextField(
-                label: context.s.confirmNewPassword,
-                controller: _confirm,
-                isPassword: true,
-                icon: Icons.lock_reset,
-                enabled: !_isSaving,
-                validator: Validators.confirmPassword(() => _new.text),
-              ),
-              const SizedBox(height: 16),
-              PrimaryButton(label: context.s.saveNewPassword, onPressed: _save, isLoading: _isSaving),
-            ],
+    return Form(
+      key: _formKey,
+      child: AppSheet(
+        title: context.s.changePassword,
+        children: [
+          if (_error != null) ...[
+            ErrorBanner(_error!),
+            const SizedBox(height: 16),
+          ],
+          AppTextField(
+            label: context.s.currentPassword,
+            controller: _current,
+            isPassword: true,
+            enabled: !_isSaving,
+            validator: Validators.loginPassword,
           ),
-        ),
+          const SizedBox(height: 16),
+          AppTextField(
+            label: context.s.newPassword,
+            controller: _new,
+            isPassword: true,
+            helper: context.s.newPasswordHint,
+            enabled: !_isSaving,
+            validator: Validators.newPassword,
+          ),
+          const SizedBox(height: 16),
+          AppTextField(
+            label: context.s.confirmNewPassword,
+            controller: _confirm,
+            isPassword: true,
+            enabled: !_isSaving,
+            validator: Validators.confirmPassword(() => _new.text),
+          ),
+          const SizedBox(height: 24),
+          PrimaryButton(label: context.s.saveNewPassword, onPressed: _save, isLoading: _isSaving),
+        ],
       ),
     );
   }
@@ -283,68 +245,34 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
   @override
   Widget build(BuildContext context) {
     final ready = isDeleteConfirmed(_word.text) && _password.text.isNotEmpty;
-    return AlertDialog(
-      backgroundColor: AppColors.surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-      title: Text(context.s.deleteYourAccountQ,
-          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.red)),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              context.s.deleteAccountWarning,
-              style: const TextStyle(fontSize: 13, color: AppColors.gray700, height: 1.4),
-            ),
-            const SizedBox(height: 14),
-            TextField(
-              controller: _password,
-              enabled: !_busy,
-              obscureText: true,
-              onChanged: (_) => setState(() {}),
-              decoration: InputDecoration(
-                labelText: context.s.passwordHint,
-                isDense: true,
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-              ),
-            ),
-            const SizedBox(height: 12),
-            Text(context.s.typeToConfirm(deleteConfirmWord),
-                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.gray700)),
-            const SizedBox(height: 6),
-            TextField(
-              controller: _word,
-              enabled: !_busy,
-              autocorrect: false,
-              textCapitalization: TextCapitalization.characters,
-              onChanged: (_) => setState(() {}),
-              decoration: InputDecoration(
-                hintText: deleteConfirmWord,
-                isDense: true,
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-              ),
-            ),
-            if (_error != null) ...[
-              const SizedBox(height: 10),
-              Text(_error!, style: const TextStyle(fontSize: 12.5, color: AppColors.red)),
-            ],
-          ],
+    return AppDialog(
+      icon: Icons.warning_amber_rounded,
+      color: AppColors.red,
+      title: context.s.deleteYourAccountQ,
+      buttons: [
+        DangerButton(label: context.s.deleteMyAccount, onPressed: ready ? _delete : null, isLoading: _busy),
+        QuietButton(label: context.s.cancel, onPressed: _busy ? null : () => Navigator.of(context).pop()),
+      ],
+      children: [
+        Text(context.s.deleteAccountWarning, style: mutedText),
+        const SizedBox(height: 16),
+        AppTextField(
+          label: context.s.currentPassword,
+          controller: _password,
+          isPassword: true,
+          enabled: !_busy,
+          onChanged: (_) => setState(() {}),
         ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: _busy ? null : () => Navigator.of(context).pop(),
-          child: Text(context.s.cancel, style: const TextStyle(color: AppColors.gray700, fontWeight: FontWeight.w600)),
+        const SizedBox(height: 16),
+        AppTextField(
+          label: context.s.typeToConfirm(deleteConfirmWord),
+          controller: _word,
+          enabled: !_busy,
+          hint: deleteConfirmWord,
+          textCapitalization: TextCapitalization.characters,
+          onChanged: (_) => setState(() {}),
         ),
-        TextButton(
-          onPressed: ready && !_busy ? _delete : null,
-          child: _busy
-              ? const SizedBox(
-                  width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.red))
-              : Text(context.s.deleteAccount,
-                  style: TextStyle(color: ready ? AppColors.red : AppColors.gray300, fontWeight: FontWeight.w700)),
-        ),
+        if (_error != null) ...[const SizedBox(height: 10), FieldError(_error!)],
       ],
     );
   }

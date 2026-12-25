@@ -7,6 +7,7 @@ import '../l10n/app_strings.dart';
 import '../models/learn_topic.dart';
 import '../providers/dashboard_provider.dart';
 import '../theme/app_colors.dart';
+import '../theme/app_theme.dart';
 import '../utils/learn_progress.dart';
 import '../widgets/design_a.dart';
 import '../widgets/form_fields.dart';
@@ -40,42 +41,28 @@ class ArticleScreen extends StatelessWidget {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(20, 6, 20, 32),
                 children: [
-                  Row(
-                    children: [
-                      RoundIcon(topic.icon, background: AppColors.green100),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(context.s.minRead(topic.minutes),
-                            style: const TextStyle(fontSize: 12, color: AppColors.gray600)),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Text(topic.title,
-                      style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.ink, height: 1.2)),
-                  const SizedBox(height: 6),
-                  Text(topic.summary, style: const TextStyle(fontSize: 14, color: AppColors.gray700, height: 1.45)),
+                  ScreenTitle(topic.title),
+                  const SizedBox(height: 8),
+                  Text(context.s.minRead(topic.minutes), style: mutedText),
+                  const SizedBox(height: 14),
+                  Text(topic.summary,
+                      style: const TextStyle(
+                          fontSize: AppText.section, fontWeight: FontWeight.w500, color: AppColors.ink, height: 1.4)),
                   for (final s in topic.sections) _Section(section: s),
                   const SizedBox(height: 18),
                   _KeyPoints(points: topic.keyPoints),
                   const SizedBox(height: 18),
                   _Sources(sources: topic.sources),
                   const SizedBox(height: 20),
-                  if (progress != null)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: Text(
-                        progress.passed
-                            ? context.s.completedBestScore(progress.bestScore, progress.total)
-                            : context.s.bestScoreTryAgain(progress.bestScore, progress.total),
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w700,
-                          color: progress.passed ? AppColors.green700 : AppColors.amber,
-                        ),
-                      ),
+                  if (progress != null) ...[
+                    NoteBox(
+                      progress.passed
+                          ? context.s.completedBestScore(progress.bestScore, progress.total)
+                          : context.s.bestScoreTryAgain(progress.bestScore, progress.total),
+                      kind: progress.passed ? NoteKind.good : NoteKind.warning,
                     ),
+                    const SizedBox(height: 14),
+                  ],
                   PrimaryButton(
                     label: progress == null ? context.s.takeQuiz(topic.quiz.length) : context.s.retakeQuiz,
                     onPressed: () => Navigator.of(context)
@@ -97,16 +84,15 @@ class _Section extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const body = TextStyle(fontSize: 14, color: AppColors.gray700, height: 1.55);
+    const body = TextStyle(fontSize: AppText.body, color: AppColors.gray700, height: 1.6);
     return Padding(
-      padding: const EdgeInsets.only(top: 18),
+      padding: const EdgeInsets.only(top: 22),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (section.heading != null) ...[
-            Text(section.heading!,
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.ink)),
-            const SizedBox(height: 6),
+            SectionTitle(section.heading!),
+            const SizedBox(height: 8),
           ],
           for (final p in section.paragraphs)
             Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(p, style: body)),
@@ -117,8 +103,8 @@ class _Section extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Padding(
-                    padding: EdgeInsets.only(top: 8, right: 10),
-                    child: CircleAvatar(radius: 3, backgroundColor: AppColors.green600),
+                    padding: EdgeInsets.only(top: 9, right: 12),
+                    child: CircleAvatar(radius: 3, backgroundColor: AppColors.gold),
                   ),
                   Expanded(child: Text(b, style: body)),
                 ],
@@ -136,25 +122,20 @@ class _KeyPoints extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: AppColors.limeBg, borderRadius: BorderRadius.circular(16)),
+    return SectionCard(
+      title: context.s.keyPoints,
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(context.s.keyPoints,
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.green800)),
-          const SizedBox(height: 8),
-          for (final p in points)
+          for (final (i, p) in points.indexed)
             Padding(
-              padding: const EdgeInsets.only(bottom: 6),
+              padding: EdgeInsets.only(top: i == 0 ? 0 : 12),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.check, size: 16, color: AppColors.green700),
-                  const SizedBox(width: 8),
+                  const Icon(Icons.check, size: 20, color: AppColors.teal),
+                  const SizedBox(width: 10),
                   Expanded(
-                    child: Text(p, style: const TextStyle(fontSize: 13, color: AppColors.ink, height: 1.4)),
+                    child: Text(p, style: const TextStyle(fontSize: AppText.body, color: AppColors.ink, height: 1.4)),
                   ),
                 ],
               ),
@@ -172,15 +153,14 @@ class _Sources extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (sources.isEmpty) {
-      return Text(context.s.generalTip,
-          style: const TextStyle(fontSize: 11.5, color: AppColors.gray500));
+      return Text(context.s.generalTip, style: mutedText);
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(context.s.sourcesTapToCopy,
-            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AppColors.gray700)),
-        const SizedBox(height: 6),
+            style: const TextStyle(fontSize: AppText.body, fontWeight: FontWeight.w700, color: AppColors.ink)),
+        const SizedBox(height: 4),
         for (final s in sources)
           InkWell(
             onTap: () async {
@@ -188,21 +168,21 @@ class _Sources extends StatelessWidget {
               if (context.mounted) showAppSnackBar(context, context.s.linkCopied(s.url));
             },
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 5),
+              padding: const EdgeInsets.symmetric(vertical: 8),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.link, size: 16, color: AppColors.green700),
-                  const SizedBox(width: 8),
+                  const Icon(Icons.link, size: 20, color: AppColors.gold),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(s.name, style: const TextStyle(fontSize: 12.5, color: AppColors.ink)),
+                        Text(s.name, style: const TextStyle(fontSize: AppText.small, color: AppColors.ink, height: 1.35)),
                         Text(s.url,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 11, color: AppColors.gray500)),
+                            style: const TextStyle(fontSize: AppText.tiny, color: AppColors.gray600)),
                       ],
                     ),
                   ),
@@ -211,8 +191,7 @@ class _Sources extends StatelessWidget {
             ),
           ),
         const SizedBox(height: 6),
-        Text(context.s.infoCheckedOn,
-            style: const TextStyle(fontSize: 11, color: AppColors.gray500, height: 1.35)),
+        Text(context.s.infoCheckedOn, style: mutedText),
       ],
     );
   }

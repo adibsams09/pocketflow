@@ -1,16 +1,17 @@
-import '../l10n/app_strings.dart';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../content/learn_content.dart';
+import '../l10n/app_strings.dart';
 import '../models/learn_topic.dart';
 import '../providers/dashboard_provider.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 import '../utils/error_messages.dart';
 import '../utils/learn_progress.dart';
+import '../widgets/dashboard/dashboard_card.dart' show RoundedProgressBar;
 import '../widgets/design_a.dart';
 import '../widgets/form_fields.dart';
 
@@ -38,6 +39,14 @@ class _QuizScreenState extends State<QuizScreen> {
   /// attempt so the right answer is not always in the same place.
   List<List<int>> _orders = const [];
 
+  final _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
   LearnTopic get _topic => learnTopicByKey(widget.topicKey)!;
 
   @override
@@ -60,6 +69,12 @@ class _QuizScreenState extends State<QuizScreen> {
     setState(() {
       _checked = true;
       if (_selected == _topic.quiz[_index].answer) _correct++;
+    });
+    // The explanation is below the answers: bring it into view.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scroll.hasClients) return;
+      _scroll.animateTo(_scroll.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
     });
   }
 
@@ -117,7 +132,7 @@ class _QuizScreenState extends State<QuizScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            ScreenHeader(context.s.quizTitle(_topic.title)),
+            ScreenHeader(context.s.quiz),
             Expanded(child: _finished ? _result() : _question()),
           ],
         ),
@@ -128,107 +143,100 @@ class _QuizScreenState extends State<QuizScreen> {
   Widget _question() {
     final q = _topic.quiz[_index];
     final total = _topic.quiz.length;
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 6, 20, 32),
+    return Column(
       children: [
-        Text(context.s.questionOf(_index + 1, total),
-            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.gray600)),
-        const SizedBox(height: 6),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(10),
-          child: LinearProgressIndicator(
-            value: (_index + (_checked ? 1 : 0)) / total,
-            minHeight: 10,
-            color: AppColors.gold,
-            backgroundColor: AppColors.gray200,
+        Expanded(
+          child: ListView(
+            // A new list for every question starts at the top again.
+            key: ValueKey(_index),
+            controller: _scroll,
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
+            children: [
+              Text('${_topic.title} · ${context.s.questionOf(_index + 1, total)}', style: mutedText),
+              const SizedBox(height: 10),
+              RoundedProgressBar(value: (_index + (_checked ? 1 : 0)) / total, color: AppColors.gold, height: 10),
+              const SizedBox(height: 20),
+              Text(q.question,
+                  style: const TextStyle(
+                      fontSize: AppText.section, fontWeight: FontWeight.w700, color: AppColors.ink, height: 1.35)),
+              const SizedBox(height: 16),
+              for (final i in _orders[_index]) _option(q, i),
+              if (_checked) ...[const SizedBox(height: 6), _explanation(q)],
+            ],
           ),
         ),
-        const SizedBox(height: 18),
-        Text(q.question,
-            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.ink, height: 1.35)),
-        const SizedBox(height: 16),
-        for (final i in _orders[_index]) _option(q, i),
-        if (_checked) ...[
-          const SizedBox(height: 8),
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: _selected == q.answer ? AppColors.green50 : AppColors.redBg,
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(_selected == q.answer ? context.s.correct : context.s.notQuite,
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w800,
-                      color: _selected == q.answer ? AppColors.green700 : AppColors.red,
-                    )),
-                const SizedBox(height: 4),
-                Text(q.explanation, style: const TextStyle(fontSize: 13, color: AppColors.ink, height: 1.45)),
-              ],
-            ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+          child: PrimaryButton(
+            label: !_checked
+                ? context.s.checkAnswer
+                : (_index + 1 < total ? context.s.nextQuestion : context.s.seeMyScore),
+            onPressed: !_checked ? (_selected == null ? null : _check) : _next,
           ),
-        ],
-        const SizedBox(height: 18),
-        PrimaryButton(
-          label: !_checked
-              ? context.s.checkAnswer
-              : (_index + 1 < total ? context.s.nextQuestion : context.s.seeMyScore),
-          onPressed: !_checked ? (_selected == null ? null : _check) : _next,
         ),
       ],
+    );
+  }
+
+  Widget _explanation(QuizQuestion q) {
+    final right = _selected == q.answer;
+    final color = right ? AppColors.onTealBg : AppColors.onRedBg;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: right ? AppColors.tealBg : AppColors.redBg,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(right ? context.s.correct : context.s.notQuite,
+              style: TextStyle(fontSize: AppText.body, fontWeight: FontWeight.w700, color: color)),
+          const SizedBox(height: 4),
+          Text(q.explanation, style: TextStyle(fontSize: AppText.body, color: color, height: 1.45)),
+        ],
+      ),
     );
   }
 
   Widget _option(QuizQuestion q, int i) {
     final isSelected = _selected == i;
     final isAnswer = q.answer == i;
-    Color border = AppColors.gray200;
-    Color fill = AppColors.surface;
-    IconData? icon;
-    Color iconColor = AppColors.gray500;
-    if (_checked && isAnswer) {
-      border = AppColors.green600;
-      fill = AppColors.green50;
-      icon = Icons.check_circle;
-      iconColor = AppColors.green700;
-    } else if (_checked && isSelected) {
-      border = AppColors.red;
-      fill = AppColors.redBg;
-      icon = Icons.cancel;
-      iconColor = AppColors.red;
-    } else if (isSelected) {
-      border = AppColors.green700;
-      fill = AppColors.green50;
-      icon = Icons.radio_button_checked;
-      iconColor = AppColors.green700;
-    }
+    final (border, fill, icon, thick) = switch ((_checked, isAnswer, isSelected)) {
+      (true, true, _) => (AppColors.teal, AppColors.tealBg, Icons.check, true),
+      (true, false, true) => (AppColors.red, AppColors.redBg, Icons.close, true),
+      (false, _, true) => (AppColors.gold, AppColors.green100, null, true),
+      _ => (AppColors.fieldBorder, AppColors.surface, null, false),
+    };
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Material(
-        color: fill,
-        borderRadius: BorderRadius.circular(18),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(18),
-          onTap: _checked ? null : () => setState(() => _selected = i),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
-            decoration: BoxDecoration(
-              border: Border.all(color: border, width: isSelected || (_checked && isAnswer) ? 1.6 : 1),
-              borderRadius: BorderRadius.circular(18),
-            ),
-            child: Row(
-              children: [
-                Icon(icon ?? Icons.radio_button_unchecked, size: 20, color: iconColor),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(q.options[i],
-                      style: const TextStyle(fontSize: 13.5, color: AppColors.ink, height: 1.35)),
-                ),
-              ],
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Semantics(
+        button: true,
+        selected: isSelected,
+        inMutuallyExclusiveGroup: true,
+        child: Material(
+          color: fill,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+            side: BorderSide(color: border, width: thick ? 2 : 1.5),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: _checked ? null : () => setState(() => _selected = i),
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 56),
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(q.options[i],
+                        style: const TextStyle(
+                            fontSize: AppText.body, fontWeight: FontWeight.w500, color: AppColors.ink, height: 1.35)),
+                  ),
+                  if (icon != null) ...[const SizedBox(width: 10), Icon(icon, size: 22, color: border)],
+                ],
+              ),
             ),
           ),
         ),
@@ -239,53 +247,59 @@ class _QuizScreenState extends State<QuizScreen> {
   Widget _result() {
     final total = _topic.quiz.length;
     final passed = isQuizPassed(_correct, total);
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
+    final color = passed ? AppColors.teal : AppColors.orange;
+    return Column(
       children: [
-        // Design A: the score inside a ring.
-        Center(
-          child: BigRing(
-            value: _correct / total,
-            color: passed ? AppColors.gold : AppColors.amber,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(passed ? Icons.emoji_events_outlined : Icons.refresh,
-                    size: 34, color: passed ? AppColors.gold : AppColors.amber),
-                const SizedBox(height: 4),
-                Text('$_correct / $total',
+        Expanded(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+              child: Column(
+                children: [
+                  Container(
+                    width: 88,
+                    height: 88,
+                    decoration: const BoxDecoration(color: AppColors.surfaceHigh, shape: BoxShape.circle),
+                    child: Icon(passed ? Icons.check_rounded : Icons.refresh, size: 44, color: color),
+                  ),
+                  const SizedBox(height: 16),
+                  Text('$_correct / $total',
+                      style: const TextStyle(
+                          fontSize: AppText.figure,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.ink,
+                          fontFeatures: AppText.tabular)),
+                  const SizedBox(height: 12),
+                  Text(
+                    passed ? context.s.topicComplete(_topic.title) : context.s.almostNeed((quizPassMark * total).ceil()),
+                    textAlign: TextAlign.center,
                     style: const TextStyle(
-                        fontFamily: AppFonts.display, fontSize: 34, fontWeight: FontWeight.w700, color: AppColors.white)),
-              ],
+                        fontSize: AppText.section, fontWeight: FontWeight.w500, color: AppColors.ink, height: 1.4),
+                  ),
+                  const SizedBox(height: 12),
+                  if (_saving)
+                    Text(context.s.savingScore, style: mutedText)
+                  else if (_saveError != null) ...[
+                    ErrorBanner(_saveError!),
+                    const SizedBox(height: 10),
+                    SecondaryButton(label: context.s.trySavingAgain, onPressed: _save),
+                  ] else if (_saved)
+                    Text(context.s.scoreSaved, style: mutedText),
+                ],
+              ),
             ),
           ),
         ),
-        const SizedBox(height: 18),
-        const SizedBox(height: 6),
-        Text(
-          passed
-              ? context.s.topicComplete(_topic.title)
-              : context.s.almostNeed((quizPassMark * total).ceil()),
-          textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 14, color: AppColors.gray700, height: 1.45),
-        ),
-        const SizedBox(height: 14),
-        if (_saving)
-          Center(
-            child: Text(context.s.savingScore, style: const TextStyle(fontSize: 12.5, color: AppColors.gray600)),
-          )
-        else if (_saveError != null) ...[
-          ErrorBanner(_saveError!),
-          const SizedBox(height: 8),
-          SecondaryButton(label: context.s.trySavingAgain, onPressed: _save),
-        ] else if (_saved)
-          Center(
-            child: Text(context.s.scoreSaved, style: const TextStyle(fontSize: 12.5, color: AppColors.green700)),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+          child: Column(
+            children: [
+              PrimaryButton(label: context.s.backToArticle, onPressed: () => Navigator.of(context).pop()),
+              const SizedBox(height: 12),
+              SecondaryButton(label: context.s.tryAgain, onPressed: _saving ? null : _restart),
+            ],
           ),
-        const SizedBox(height: 20),
-        PrimaryButton(label: context.s.backToArticle, onPressed: () => Navigator.of(context).pop()),
-        const SizedBox(height: 10),
-        SecondaryButton(label: context.s.tryAgain, onPressed: _saving ? null : _restart),
+        ),
       ],
     );
   }

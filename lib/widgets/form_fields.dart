@@ -6,33 +6,40 @@ import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 import '../utils/date_utils.dart';
 import '../utils/validators.dart';
+import 'design_a.dart';
+import 'form_layout.dart';
+
+export 'form_layout.dart';
 
 /// Shared input styling so every form in the app looks the same.
-InputDecoration appInputDecoration({String? hint, IconData? icon, Widget? suffix}) {
-  OutlineInputBorder border(Color color, [double width = 1.4]) {
+InputDecoration appInputDecoration({String? hint, IconData? icon, Widget? suffix, String? helper}) {
+  OutlineInputBorder border(Color color, [double width = 1.5]) {
     return OutlineInputBorder(
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(16),
       borderSide: BorderSide(color: color, width: width),
     );
   }
 
   return InputDecoration(
     hintText: hint,
-    hintStyle: const TextStyle(color: AppColors.gray500, fontSize: 14),
-    prefixIcon: icon == null ? null : Icon(icon, size: 18, color: AppColors.gray500),
+    hintStyle: const TextStyle(color: AppColors.gray500, fontSize: AppText.body),
+    prefixIcon: icon == null ? null : Icon(icon, size: 20, color: AppColors.gray600),
     suffixIcon: suffix,
     filled: true,
-    fillColor: AppColors.surfaceHigh,
+    fillColor: AppColors.surface,
     isDense: true,
     counterText: '',
-    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 17),
+    helperText: helper,
+    helperMaxLines: 3,
+    helperStyle: mutedText,
     border: border(AppColors.fieldBorder),
     enabledBorder: border(AppColors.fieldBorder),
     disabledBorder: border(AppColors.gray200),
-    focusedBorder: border(AppColors.green700, 1.8),
+    focusedBorder: border(AppColors.gold, 2),
     errorBorder: border(AppColors.red),
-    focusedErrorBorder: border(AppColors.red, 1.8),
-    errorStyle: const TextStyle(fontSize: 11.5, color: AppColors.red),
+    focusedErrorBorder: border(AppColors.red, 2),
+    errorStyle: const TextStyle(fontSize: AppText.small, color: AppColors.red),
     errorMaxLines: 2,
   );
 }
@@ -47,7 +54,7 @@ class FieldLabel extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 6),
       child: Text(
         text,
-        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.gray700),
+        style: const TextStyle(fontSize: AppText.small, fontWeight: FontWeight.w500, color: AppColors.gray600),
       ),
     );
   }
@@ -61,14 +68,15 @@ class FormSectionTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(top: 8, bottom: 14),
+      padding: const EdgeInsets.only(top: 6, bottom: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.ink)),
+          Text(title,
+              style: const TextStyle(fontSize: AppText.section, fontWeight: FontWeight.w700, color: AppColors.ink)),
           if (subtitle != null) ...[
-            const SizedBox(height: 3),
-            Text(subtitle!, style: const TextStyle(fontSize: 12, color: AppColors.gray600, height: 1.35)),
+            const SizedBox(height: 4),
+            Text(subtitle!, style: mutedText),
           ],
         ],
       ),
@@ -82,6 +90,9 @@ class AppTextField extends StatefulWidget {
   final String label;
   final TextEditingController controller;
   final String? hint;
+
+  /// Short rule that stays visible under the field.
+  final String? helper;
   final IconData? icon;
   final String? Function(String?)? validator;
   final TextInputType? keyboardType;
@@ -99,6 +110,7 @@ class AppTextField extends StatefulWidget {
     required this.label,
     required this.controller,
     this.hint,
+    this.helper,
     this.icon,
     this.validator,
     this.keyboardType,
@@ -127,8 +139,8 @@ class _AppTextFieldState extends State<AppTextField> {
         tooltip: _obscured ? context.s.showPassword : context.s.hidePassword,
         icon: Icon(
           _obscured ? Icons.visibility_outlined : Icons.visibility_off_outlined,
-          size: 18,
-          color: AppColors.gray500,
+          size: 20,
+          color: AppColors.gray600,
         ),
         onPressed: () => setState(() => _obscured = !_obscured),
       );
@@ -152,11 +164,12 @@ class _AppTextFieldState extends State<AppTextField> {
           validator: widget.validator,
           onFieldSubmitted: widget.onFieldSubmitted,
           onChanged: widget.onChanged,
+          errorBuilder: _fieldError,
           style: TextStyle(
-            fontSize: 14.5,
+            fontSize: AppText.body,
             color: widget.enabled ? AppColors.ink : AppColors.gray600,
           ),
-          decoration: appInputDecoration(hint: widget.hint, icon: widget.icon, suffix: suffix),
+          decoration: appInputDecoration(hint: widget.hint, icon: widget.icon, suffix: suffix, helper: widget.helper),
         ),
       ],
     );
@@ -170,7 +183,6 @@ class AppDropdownField<T> extends StatelessWidget {
   final List<DropdownMenuItem<T>> items;
   final ValueChanged<T?>? onChanged;
   final String? Function(T?)? validator;
-  final IconData? icon;
   final String? hint;
 
   const AppDropdownField({
@@ -180,7 +192,6 @@ class AppDropdownField<T> extends StatelessWidget {
     required this.items,
     required this.onChanged,
     this.validator,
-    this.icon,
     this.hint,
   });
 
@@ -196,11 +207,12 @@ class AppDropdownField<T> extends StatelessWidget {
           onChanged: onChanged,
           validator: validator,
           isExpanded: true,
-          icon: const Icon(Icons.keyboard_arrow_down, color: AppColors.gray500),
-          dropdownColor: AppColors.surface,
-          borderRadius: BorderRadius.circular(14),
-          style: const TextStyle(fontSize: 14.5, color: AppColors.ink),
-          decoration: appInputDecoration(hint: hint, icon: icon),
+          errorBuilder: _fieldError,
+          icon: const Icon(Icons.keyboard_arrow_down, color: AppColors.gray600),
+          dropdownColor: AppColors.surfaceHigh,
+          borderRadius: BorderRadius.circular(16),
+          style: const TextStyle(fontFamily: AppFonts.body, fontSize: AppText.body, color: AppColors.ink),
+          decoration: appInputDecoration(hint: hint),
         ),
       ],
     );
@@ -255,10 +267,12 @@ class _UniversityFieldState extends State<UniversityField> {
                   textCapitalization: TextCapitalization.words,
                   textInputAction: TextInputAction.next,
                   maxLength: 150,
-                  style: const TextStyle(fontSize: 14.5, color: AppColors.ink),
+                  errorBuilder: _fieldError,
+                  style: const TextStyle(fontSize: AppText.body, color: AppColors.ink),
                   decoration: appInputDecoration(
                     hint: context.s.universityHint,
-                    icon: Icons.account_balance_outlined,
+                    icon: Icons.search,
+                    helper: context.s.universityNotListed,
                   ),
                 );
               },
@@ -267,8 +281,9 @@ class _UniversityFieldState extends State<UniversityField> {
                   alignment: Alignment.topLeft,
                   child: Material(
                     elevation: 4,
-                    color: AppColors.surface,
-                    borderRadius: BorderRadius.circular(14),
+                    color: AppColors.surfaceHigh,
+                    borderRadius: BorderRadius.circular(16),
+                    clipBehavior: Clip.antiAlias,
                     child: ConstrainedBox(
                       constraints: BoxConstraints(maxHeight: 240, maxWidth: width),
                       child: ListView.builder(
@@ -278,8 +293,8 @@ class _UniversityFieldState extends State<UniversityField> {
                         itemBuilder: (context, index) {
                           final option = options.elementAt(index);
                           return ListTile(
-                            dense: true,
-                            title: Text(option, style: const TextStyle(fontSize: 13.5, color: AppColors.ink)),
+                            title: Text(option,
+                                style: const TextStyle(fontSize: AppText.body, color: AppColors.ink, height: 1.3)),
                             onTap: () => onSelected(option),
                           );
                         },
@@ -290,13 +305,6 @@ class _UniversityFieldState extends State<UniversityField> {
               },
             );
           },
-        ),
-        Padding(
-          padding: const EdgeInsets.only(top: 4, left: 4),
-          child: Text(
-            context.s.universityNotListed,
-            style: const TextStyle(fontSize: 11, color: AppColors.gray600),
-          ),
         ),
       ],
     );
@@ -334,9 +342,7 @@ class PrimaryButton extends StatelessWidget {
                 width: 20,
                 child: CircularProgressIndicator(strokeWidth: 2.4, color: AppColors.onPrimary),
               )
-            : Text(label,
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: AppText.body, fontWeight: FontWeight.w700)),
+            : ButtonLabel(label),
       ),
     );
   }
@@ -346,8 +352,9 @@ class PrimaryButton extends StatelessWidget {
 class SecondaryButton extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
+  final IconData? icon;
 
-  const SecondaryButton({super.key, required this.label, required this.onPressed});
+  const SecondaryButton({super.key, required this.label, required this.onPressed, this.icon});
 
   @override
   Widget build(BuildContext context) {
@@ -363,9 +370,7 @@ class SecondaryButton extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
           shape: appButtonShape,
         ),
-        child: Text(label,
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: AppText.body, fontWeight: FontWeight.w700)),
+        child: ButtonLabel(label, icon: icon),
       ),
     );
   }
@@ -377,71 +382,7 @@ class ErrorBanner extends StatelessWidget {
   const ErrorBanner(this.message, {super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: AppColors.redBg,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Icon(Icons.error_outline, size: 18, color: AppColors.red),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              message,
-              style: const TextStyle(fontSize: AppText.small, color: AppColors.onRedBg, fontWeight: FontWeight.w500, height: 1.35),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Back button + title row used at the top of pushed screens.
-class ScreenHeader extends StatelessWidget {
-  final String title;
-
-  /// Design A: large title and a round back button.
-  final bool large;
-  const ScreenHeader(this.title, {super.key, this.large = false});
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 6),
-      child: Row(
-        children: [
-          Material(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(large ? 19 : 11),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(large ? 19 : 11),
-              onTap: () => Navigator.of(context).maybePop(),
-              child: SizedBox(
-                width: 38,
-                height: 38,
-                child: Icon(Icons.arrow_back, size: 18, color: AppColors.ink, semanticLabel: context.s.back),
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(title,
-                style: TextStyle(
-                    fontFamily: large ? AppFonts.display : null,
-                    fontSize: large ? AppText.title : 16,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.ink)),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Semantics(liveRegion: true, child: NoteBox(message, kind: NoteKind.error));
 }
 
 void showAppSnackBar(
@@ -490,31 +431,31 @@ Future<bool> showConfirmDialog(
   required String message,
   required String confirmLabel,
   bool isDestructive = false,
+
+  /// Defaults to a bin for deleting, otherwise a question mark.
+  IconData? icon,
+  String? cancelLabel,
 }) async {
   final result = await showDialog<bool>(
     context: context,
-    builder: (dialogContext) => AlertDialog(
-      backgroundColor: AppColors.surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-      title: Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.ink)),
-      content: Text(message, style: const TextStyle(fontSize: 13.5, color: AppColors.gray700, height: 1.4)),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(dialogContext).pop(false),
-          child: Text(context.s.cancel, style: const TextStyle(color: AppColors.gray700, fontWeight: FontWeight.w600)),
-        ),
-        TextButton(
-          onPressed: () => Navigator.of(dialogContext).pop(true),
-          child: Text(
-            confirmLabel,
-            style: TextStyle(
-              color: isDestructive ? AppColors.red : AppColors.green700,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ),
-      ],
-    ),
+    builder: (dialogContext) {
+      void close(bool value) => Navigator.of(dialogContext).pop(value);
+      return AppDialog(
+        icon: icon ?? (isDestructive ? Icons.delete_outline : Icons.help_outline),
+        color: isDestructive ? AppColors.red : AppColors.gold,
+        title: title,
+        buttons: [
+          if (isDestructive)
+            DangerButton(label: confirmLabel, onPressed: () => close(true))
+          else
+            PrimaryButton(label: confirmLabel, onPressed: () => close(true)),
+          QuietButton(label: cancelLabel ?? context.s.cancel, onPressed: () => close(false)),
+        ],
+        children: [
+          Text(keepAmounts(message), style: const TextStyle(fontSize: AppText.body, color: AppColors.gray700, height: 1.45)),
+        ],
+      );
+    },
   );
   return result ?? false;
 }
@@ -528,6 +469,7 @@ class MoneyField extends StatelessWidget {
   /// Required, but RM 0 is accepted.
   final bool allowZero;
   final bool enabled;
+  final bool autofocus;
   final String? hint;
   final ValueChanged<String>? onChanged;
 
@@ -538,6 +480,7 @@ class MoneyField extends StatelessWidget {
     this.required = true,
     this.allowZero = false,
     this.enabled = true,
+    this.autofocus = false,
     this.hint,
     this.onChanged,
   });
@@ -551,18 +494,24 @@ class MoneyField extends StatelessWidget {
         TextFormField(
           controller: controller,
           enabled: enabled,
+          autofocus: autofocus,
+          errorBuilder: _fieldError,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           textInputAction: TextInputAction.next,
           maxLength: 13,
           onChanged: onChanged,
           validator: (v) => Validators.amount(v, required: required, allowZero: allowZero),
-          style: const TextStyle(fontSize: 14.5, color: AppColors.ink, fontWeight: FontWeight.w600),
+          style: const TextStyle(
+              fontSize: AppText.body, color: AppColors.ink, fontWeight: FontWeight.w500, fontFeatures: AppText.tabular),
           decoration: appInputDecoration(
             hint: hint ?? (required ? '0.00' : context.s.optionalAmountHint),
-            icon: Icons.payments_outlined,
           ).copyWith(
-            prefixText: 'RM ',
-            prefixStyle: const TextStyle(fontSize: 14.5, color: AppColors.gray600, fontWeight: FontWeight.w600),
+            // As an icon, "RM" is visible even while the field is empty.
+            prefixIcon: const Padding(
+              padding: EdgeInsets.only(left: 16, right: 8),
+              child: Text('RM', style: TextStyle(fontSize: AppText.body, color: AppColors.gray600)),
+            ),
+            prefixIconConstraints: const BoxConstraints(),
           ),
         ),
       ],
@@ -609,73 +558,83 @@ class AppDateField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hasError = errorText != null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         FieldLabel(label),
-        Material(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(14),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(14),
-            onTap: enabled ? () => _pick(context) : null,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: hasError ? AppColors.red : AppColors.fieldBorder, width: 1.4),
-              ),
-              child: Row(
-                children: [
-                  const Icon(Icons.calendar_today_outlined, size: 17, color: AppColors.gray500),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      value == null ? (placeholder ?? context.s.selectDate) : AppDates.format(value!),
-                      style: TextStyle(
-                        fontSize: 14.5,
-                        fontWeight: value == null ? FontWeight.w400 : FontWeight.w600,
-                        color: value == null ? AppColors.gray500 : AppColors.ink,
-                      ),
-                    ),
-                  ),
-                  const Icon(Icons.keyboard_arrow_down, color: AppColors.gray500),
-                ],
-              ),
-            ),
-          ),
+        PickBox(
+          text: value == null ? (placeholder ?? context.s.selectDate) : AppDates.format(value!),
+          isEmpty: value == null,
+          icon: Icons.calendar_today_outlined,
+          hasError: errorText != null,
+          onTap: enabled ? () => _pick(context) : null,
         ),
-        if (hasError)
-          Padding(
-            padding: const EdgeInsets.only(top: 6, left: 12),
-            child: Text(errorText!, style: const TextStyle(fontSize: 11.5, color: AppColors.red)),
-          ),
+        if (errorText != null)
+          Padding(padding: const EdgeInsets.only(top: 6), child: FieldError(errorText!)),
       ],
     );
   }
 }
 
-/// Light lime box with a tip or explanation.
+/// Looks like a text field but opens a picker when tapped.
+class PickBox extends StatelessWidget {
+  final String text;
+  final bool isEmpty;
+  final IconData icon;
+  final bool hasError;
+  final VoidCallback? onTap;
+  const PickBox({
+    super.key,
+    required this.text,
+    this.isEmpty = false,
+    required this.icon,
+    this.hasError = false,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final muted = isEmpty || onTap == null;
+    return Semantics(
+      button: true,
+      child: Material(
+        color: AppColors.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(
+              color: hasError ? AppColors.red : (onTap == null ? AppColors.gray200 : AppColors.fieldBorder),
+              width: 1.5),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 54),
+            padding: const EdgeInsets.fromLTRB(16, 10, 12, 10),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(text,
+                      style: TextStyle(fontSize: AppText.body, color: muted ? AppColors.gray600 : AppColors.ink)),
+                ),
+                const SizedBox(width: 6),
+                Icon(icon, size: 18, color: AppColors.gray600),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Box with a tip or explanation.
 class InfoBox extends StatelessWidget {
   final String text;
   const InfoBox(this.text, {super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: AppColors.limeBg, borderRadius: BorderRadius.circular(12)),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Icon(Icons.lightbulb_outline, size: 18, color: AppColors.green800),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(text, style: const TextStyle(fontSize: 12, color: AppColors.ink, height: 1.4)),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => NoteBox(text);
 }
+
+Widget _fieldError(BuildContext context, String error) => FieldError(error);

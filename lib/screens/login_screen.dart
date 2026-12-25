@@ -5,8 +5,8 @@ import '../services/auth_service.dart';
 import '../theme/app_colors.dart';
 import '../utils/error_messages.dart';
 import '../utils/validators.dart';
+import '../widgets/design_a.dart';
 import '../widgets/form_fields.dart';
-import '../widgets/pocketflow_logo.dart';
 import 'forgot_password_screen.dart';
 import 'register_screen.dart';
 
@@ -24,7 +24,7 @@ class _LoginScreenState extends State<LoginScreen> {
   late final TextEditingController _emailController =
       TextEditingController(text: widget.initialEmail ?? '');
   final _passwordController = TextEditingController();
-  final _authService = AuthService();
+  late final _authService = AuthService();
 
   bool _isLoading = false;
   String? _errorMessage;
@@ -68,30 +68,18 @@ class _LoginScreenState extends State<LoginScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            const ScreenHeader(''),
+            ScreenHeader(context.s.welcomeBack),
             Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(26, 4, 26, 32),
+                padding: const EdgeInsets.fromLTRB(20, 10, 20, 32),
                 child: Form(
                   key: _formKey,
                   child: AutofillGroup(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const Center(child: PocketFlowLogo(size: 64)),
+                        Text(context.s.loginSubtitle, style: mutedText),
                         const SizedBox(height: 18),
-                        Text(
-                          context.s.welcomeBack,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.ink),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          context.s.loginSubtitle,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(fontSize: 13.5, color: AppColors.gray600, height: 1.4),
-                        ),
-                        const SizedBox(height: 26),
                         if (_errorMessage != null) ...[
                           ErrorBanner(_errorMessage!),
                           const SizedBox(height: 16),
@@ -122,7 +110,8 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                         Align(
                           alignment: Alignment.centerRight,
-                          child: TextButton(
+                          child: QuietButton(
+                            label: context.s.forgotPassword,
                             onPressed: _isLoading
                                 ? null
                                 : () => Navigator.of(context).push(
@@ -130,31 +119,18 @@ class _LoginScreenState extends State<LoginScreen> {
                                         builder: (_) => ForgotPasswordScreen(initialEmail: _emailController.text.trim()),
                                       ),
                                     ),
-                            child: Text(
-                              context.s.forgotPassword,
-                              style: const TextStyle(fontSize: 12.5, color: AppColors.green700, fontWeight: FontWeight.w700),
-                            ),
                           ),
                         ),
                         const SizedBox(height: 8),
                         PrimaryButton(label: context.s.logIn, onPressed: _submit, isLoading: _isLoading),
-                        const SizedBox(height: 20),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(context.s.noAccountYet, style: const TextStyle(fontSize: 13, color: AppColors.gray600)),
-                            GestureDetector(
-                              onTap: _isLoading
-                                  ? null
-                                  : () => Navigator.of(context).pushReplacement(
-                                        MaterialPageRoute(builder: (_) => const RegisterScreen()),
-                                      ),
-                              child: Text(
-                                context.s.signUp,
-                                style: const TextStyle(fontSize: 13, color: AppColors.green700, fontWeight: FontWeight.w700),
-                              ),
-                            ),
-                          ],
+                        const SizedBox(height: 8),
+                        QuietButton(
+                          label: '${context.s.noAccountYet}${context.s.signUp}',
+                          onPressed: _isLoading
+                              ? null
+                              : () => Navigator.of(context).pushReplacement(
+                                    MaterialPageRoute(builder: (_) => const RegisterScreen()),
+                                  ),
                         ),
                       ],
                     ),

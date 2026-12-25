@@ -6,11 +6,12 @@ import '../models/shared_expense.dart';
 import '../models/transaction_category.dart';
 import '../providers/dashboard_provider.dart';
 import '../theme/app_colors.dart';
+import '../theme/app_theme.dart';
 import '../utils/date_utils.dart';
 import '../utils/error_messages.dart';
 import '../utils/money.dart';
 import '../utils/shared_split.dart';
-import '../widgets/dashboard/dashboard_card.dart';
+import '../widgets/design_a.dart';
 import '../widgets/form_fields.dart';
 
 /// Shared Expense Calculator: split a bill with housemates or friends,
@@ -186,12 +187,14 @@ class _SharedExpenseScreenState extends State<SharedExpenseScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    InfoBox(context.s.sharedExpenseInfo),
+                    Text(context.s.sharedExpenseInfo, style: mutedText),
                     const SizedBox(height: 16),
                     if (_errorMessage != null) ...[
                       ErrorBanner(_errorMessage!),
-                      const SizedBox(height: 14),
+                      const SizedBox(height: 16),
                     ],
+                    _ResultCard(split: split),
+                    const SizedBox(height: 18),
                     Form(
                       key: _formKey,
                       child: Column(
@@ -200,7 +203,6 @@ class _SharedExpenseScreenState extends State<SharedExpenseScreen> {
                           AppDropdownField<String>(
                             label: context.s.whatSharing,
                             value: _type,
-                            icon: Icons.groups_outlined,
                             items: [
                               for (final t in sharedExpenseTypes) DropdownMenuItem(value: t.key, child: Text(t.label)),
                             ],
@@ -211,24 +213,22 @@ class _SharedExpenseScreenState extends State<SharedExpenseScreen> {
                                       _categoryId = _defaultCategoryId(_type);
                                     }),
                           ),
-                          const SizedBox(height: 14),
+                          const SizedBox(height: 16),
                           AppTextField(
                             label: context.s.description,
                             controller: _descriptionController,
                             hint: context.s.rentDecemberExample,
-                            icon: Icons.short_text,
                             maxLength: 80,
                             enabled: !_isSaving,
                           ),
-                          const SizedBox(height: 14),
+                          const SizedBox(height: 16),
                           MoneyField(
                             label: context.s.totalAmount,
                             controller: _totalController,
                             enabled: !_isSaving,
                             onChanged: (_) => setState(() {}),
                           ),
-                          const SizedBox(height: 14),
-                          FieldLabel(context.s.numberOfPeople),
+                          const SizedBox(height: 16),
                           _PeopleStepper(
                             value: _people,
                             onChanged: _isSaving ? null : (v) => setState(() => _people = v),
@@ -236,56 +236,42 @@ class _SharedExpenseScreenState extends State<SharedExpenseScreen> {
                         ],
                       ),
                     ),
-                    const SizedBox(height: 18),
-                    _ResultCard(split: split),
-                    const SizedBox(height: 14),
-                    SwitchListTile(
+                    const SizedBox(height: 12),
+                    SwitchRow(
+                      title: context.s.saveMyShare,
+                      subtitle: context.s.saveMyShareSub,
                       value: _saveMyShare,
                       onChanged: _isSaving ? null : (v) => setState(() => _saveMyShare = v),
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(context.s.saveMyShare,
-                          style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AppColors.ink)),
-                      subtitle: Text(context.s.saveMyShareSub,
-                          style: const TextStyle(fontSize: 11.5, color: AppColors.gray600)),
                     ),
+                    const SizedBox(height: 10),
                     if (_saveMyShare && categories.isNotEmpty)
                       AppDropdownField<String>(
                         key: ValueKey('share-category-$_type'),
                         label: context.s.categoryForMyShare,
                         value: categories.any((c) => c.id == _categoryId) ? _categoryId : null,
                         hint: context.s.selectCategory,
-                        icon: Icons.category_outlined,
                         items: [for (final c in categories) DropdownMenuItem(value: c.id, child: Text(c.name))],
                         onChanged: _isSaving ? null : (v) => setState(() => _categoryId = v),
                       ),
                     const SizedBox(height: 20),
                     PrimaryButton(label: context.s.saveSplit, onPressed: split == null ? null : _save, isLoading: _isSaving),
-                    const SizedBox(height: 24),
-                    DashboardCard(
-                      title: context.s.pastSplits,
-                      icon: Icons.history,
-                      child: _loadingHistory
-                          ? const Padding(
-                              padding: EdgeInsets.all(16),
-                              child: Center(child: CircularProgressIndicator(color: AppColors.green700)),
-                            )
-                          : _history.isEmpty
-                              ? EmptyStateContent(
-                                  icon: Icons.call_split,
-                                  title: context.s.noSplitsYet,
-                                  message: context.s.savedCalculationsHere,
-                                )
-                              : Column(
-                                  children: [
-                                    for (final item in _history)
-                                      _HistoryRow(
-                                        item: item,
-                                        onAddShare: item.isSavedAsExpense ? null : () => _addShareLater(item),
-                                        onDelete: () => _delete(item),
-                                      ),
-                                  ],
-                                ),
-                    ),
+                    const SizedBox(height: 28),
+                    SectionTitle(context.s.pastSplits),
+                    const SizedBox(height: 10),
+                    if (_loadingHistory)
+                      const Padding(
+                        padding: EdgeInsets.all(16),
+                        child: Center(child: CircularProgressIndicator()),
+                      )
+                    else if (_history.isEmpty)
+                      Text('${context.s.noSplitsYet}. ${context.s.savedCalculationsHere}', style: mutedText)
+                    else
+                      for (final item in _history)
+                        _HistoryRow(
+                          item: item,
+                          onAddShare: item.isSavedAsExpense ? null : () => _addShareLater(item),
+                          onDelete: () => _delete(item),
+                        ),
                   ],
                 ),
               ),
@@ -305,31 +291,33 @@ class _PeopleStepper extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget button(IconData icon, int next, bool enabled) => Material(
-          color: enabled ? AppColors.green100 : AppColors.gray100,
-          borderRadius: BorderRadius.circular(12),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(12),
-            onTap: enabled && onChanged != null ? () => onChanged!(next) : null,
-            child: SizedBox(
-              width: 46,
-              height: 46,
-              child: Icon(icon, color: enabled ? AppColors.green800 : AppColors.gray300),
-            ),
-          ),
+    CircleButton button(IconData icon, String tooltip, int next, bool enabled) => CircleButton(
+          icon: icon,
+          tooltip: tooltip,
+          onPressed: enabled && onChanged != null ? () => onChanged!(next) : null,
         );
 
     return Row(
       children: [
-        button(Icons.remove, value - 1, value > minParticipants),
         Expanded(
-          child: Text(
-            context.s.peopleCount(value),
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.ink),
-          ),
+          child: Text(context.s.numberOfPeople,
+              style: const TextStyle(
+                  fontSize: AppText.body, fontWeight: FontWeight.w500, color: AppColors.ink, height: 1.3)),
         ),
-        button(Icons.add, value + 1, value < maxParticipants),
+        const SizedBox(width: 12),
+        button(Icons.remove, context.s.fewerPeople, value - 1, value > minParticipants),
+        Container(
+          constraints: const BoxConstraints(minWidth: 48),
+          alignment: Alignment.center,
+          child: Text('$value',
+              semanticsLabel: context.s.peopleCount(value),
+              style: const TextStyle(
+                  fontSize: AppText.title,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.ink,
+                  fontFeatures: AppText.tabular)),
+        ),
+        button(Icons.add, context.s.morePeople, value + 1, value < maxParticipants),
       ],
     );
   }
@@ -342,30 +330,24 @@ class _ResultCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = split;
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(colors: AppColors.primaryGradient),
-        borderRadius: BorderRadius.circular(20),
-      ),
+    return GlowCard(
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(context.s.eachPersonPaysCaps,
-              style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: AppColors.lime, letterSpacing: 0.6)),
-          const SizedBox(height: 6),
-          Text(
-            s == null ? 'RM —' : Money.format(s.baseShareCents),
-            style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: AppColors.white),
+          Figure(
+            label: context.s.eachPersonPays,
+            value: s == null ? 'RM —' : Money.format(s.baseShareCents),
+            size: AppText.figure,
           ),
           const SizedBox(height: 6),
           Text(
-            s == null
+            keepAmounts(s == null
                 ? context.s.enterTotalToCalculate
                 : s.isEven
                     ? context.s.splitEven(Money.format(s.totalCents), s.participants)
-                    : context.s.splitUneven(Money.format(s.totalCents), s.participants, s.extraCentPeople, Money.format(s.higherShareCents)),
-            style: const TextStyle(fontSize: 12, color: AppColors.heroMuted, height: 1.4),
+                    : context.s.splitUneven(
+                        Money.format(s.totalCents), s.participants, s.extraCentPeople, Money.format(s.higherShareCents))),
+            style: mutedText,
           ),
         ],
       ),
@@ -383,44 +365,32 @@ class _HistoryRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final type = sharedExpenseTypeFor(item.expenseType);
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(item.description,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.ink)),
-                Text(
-                  '${type.label} · ${Money.format(item.totalCents)} ÷ ${item.participants} = '
-                  '${Money.format(item.shareCents)} · ${AppDates.formatShort(item.createdAt)}',
-                  style: const TextStyle(fontSize: 11, color: AppColors.gray600),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  item.isSavedAsExpense ? context.s.savedAsExpenseTick : context.s.notRecordedAsExpense,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: item.isSavedAsExpense ? AppColors.green700 : AppColors.gray500,
-                  ),
-                ),
-              ],
+          NavRow(
+            icon: item.isSavedAsExpense ? Icons.check : Icons.call_split,
+            iconColor: item.isSavedAsExpense ? AppColors.teal : AppColors.gold,
+            title: item.description,
+            subtitle: '${type.label} · ${Money.format(item.totalCents)} ÷ ${item.participants} = '
+                '${Money.format(item.shareCents)} · ${AppDates.formatShort(item.createdAt)}\n'
+                '${item.isSavedAsExpense ? context.s.savedAsExpenseTick : context.s.notRecordedAsExpense}',
+            trailing: IconButton(
+              tooltip: context.s.delete,
+              icon: const Icon(Icons.delete_outline, size: 22, color: AppColors.red),
+              onPressed: onDelete,
             ),
           ),
           if (onAddShare != null)
-            TextButton(
-              onPressed: onAddShare,
-              child: Text(context.s.addShare, style: const TextStyle(color: AppColors.green700, fontWeight: FontWeight.w700)),
+            Padding(
+              // Lines up with the text beside the icon.
+              padding: const EdgeInsets.only(left: 48),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: QuietButton(icon: Icons.add, label: context.s.addShare, onPressed: onAddShare),
+              ),
             ),
-          IconButton(
-            tooltip: context.s.delete,
-            icon: const Icon(Icons.delete_outline, size: 19, color: AppColors.gray500),
-            onPressed: onDelete,
-          ),
         ],
       ),
     );

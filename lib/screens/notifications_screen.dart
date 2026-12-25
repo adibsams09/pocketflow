@@ -5,9 +5,10 @@ import '../l10n/app_strings.dart';
 import '../models/app_notification.dart';
 import '../providers/dashboard_provider.dart';
 import '../theme/app_colors.dart';
+import '../theme/app_theme.dart';
 import '../utils/date_utils.dart';
 import '../utils/error_messages.dart';
-import '../widgets/dashboard/dashboard_card.dart';
+import '../widgets/design_a.dart';
 import '../widgets/form_fields.dart';
 import 'notification_settings_screen.dart';
 
@@ -28,31 +29,14 @@ class NotificationsScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Expanded(child: ScreenHeader(context.s.notifications)),
-                IconButton(
-                  tooltip: context.s.notificationSettings,
-                  icon: const Icon(Icons.settings_outlined, color: AppColors.gray700),
-                  onPressed: () => Navigator.of(context)
-                      .push(MaterialPageRoute(builder: (_) => const NotificationSettingsScreen())),
-                ),
-                if (unread > 0)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 12, top: 8),
-                    child: TextButton(
-                      onPressed: () async {
-                        try {
-                          await provider.markAllNotificationsRead();
-                        } catch (e) {
-                          if (context.mounted) showAppSnackBar(context, friendlyErrorMessage(e), isError: true);
-                        }
-                      },
-                      child: Text(context.s.markAllRead,
-                          style: const TextStyle(color: AppColors.green700, fontWeight: FontWeight.w700)),
-                    ),
-                  ),
-              ],
+            ScreenHeader(
+              context.s.notifications,
+              trailing: CircleButton(
+                icon: Icons.settings_outlined,
+                tooltip: context.s.notificationSettings,
+                onPressed: () => Navigator.of(context)
+                    .push(MaterialPageRoute(builder: (_) => const NotificationSettingsScreen())),
+              ),
             ),
             Expanded(
               child: RefreshIndicator(
@@ -63,31 +47,46 @@ class NotificationsScreen extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(20, 6, 20, 32),
                   children: [
                     if (items.isEmpty)
-                      DashboardCard(
-                        title: context.s.allCaughtUp,
-                        icon: Icons.notifications_none,
-                        child: EmptyStateContent(
-                          icon: Icons.notifications_active_outlined,
-                          title: context.s.noNotificationsYet,
-                          message: context.s.notificationsAppearHere,
-                        ),
-                      )
-                    else
-                      for (final n in items)
+                      EmptyPage(
+                        icon: Icons.notifications_outlined,
+                        title: context.s.noNotificationsYet,
+                        message: context.s.notificationsAppearHere,
+                      ),
+                    if (unread > 0) ...[
+                      Row(
+                        children: [
+                          Expanded(child: Text(context.s.unreadCount(unread), style: mutedText)),
+                          QuietButton(
+                            label: context.s.markAllRead,
+                            onPressed: () async {
+                              try {
+                                await provider.markAllNotificationsRead();
+                              } catch (e) {
+                                if (context.mounted) showAppSnackBar(context, friendlyErrorMessage(e), isError: true);
+                              }
+                            },
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      for (final n in items.where((n) => !n.isRead))
                         _NotificationTile(
                           notification: n,
-                          onTap: n.isRead
-                              ? null
-                              : () async {
-                                  try {
-                                    await provider.markNotificationRead(n.id);
-                                  } catch (e) {
-                                    if (context.mounted) {
-                                      showAppSnackBar(context, friendlyErrorMessage(e), isError: true);
-                                    }
-                                  }
-                                },
+                          onTap: () async {
+                            try {
+                              await provider.markNotificationRead(n.id);
+                            } catch (e) {
+                              if (context.mounted) showAppSnackBar(context, friendlyErrorMessage(e), isError: true);
+                            }
+                          },
                         ),
+                      const SizedBox(height: 12),
+                    ],
+                    if (items.any((n) => n.isRead)) ...[
+                      SectionTitle(context.s.alreadyRead),
+                      const SizedBox(height: 8),
+                      for (final n in items.where((n) => n.isRead)) _NotificationTile(notification: n, onTap: null),
+                    ],
                   ],
                 ),
               ),
@@ -107,16 +106,16 @@ class _NotificationTile extends StatelessWidget {
   (IconData, Color) _style(String type) {
     switch (type) {
       case 'budget_80':
-        return (Icons.speed_outlined, AppColors.amber);
+        return (Icons.speed_outlined, AppColors.orange);
       case 'budget_100':
       case 'budget_exceeded':
         return (Icons.warning_amber_rounded, AppColors.red);
       case 'low_allowance':
         return (Icons.account_balance_wallet_outlined, AppColors.red);
       case 'savings_deadline':
-        return (Icons.savings_outlined, AppColors.green700);
+        return (Icons.savings_outlined, AppColors.gold);
       case 'semester_deadline':
-        return (Icons.calendar_month_outlined, AppColors.green700);
+        return (Icons.calendar_month_outlined, AppColors.gold);
       default:
         return (Icons.info_outline, AppColors.gray600);
     }
@@ -126,24 +125,21 @@ class _NotificationTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final n = notification;
     final (icon, color) = _style(n.type);
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
+    // Unread ones are cards; read ones sit quietly on the background.
+    return Padding(
+      padding: EdgeInsets.only(bottom: n.isRead ? 4 : 12),
       child: Material(
-        color: n.isRead ? AppColors.surface : AppColors.limeBg,
-        borderRadius: BorderRadius.circular(16),
+        color: n.isRead ? Colors.transparent : AppColors.surface,
+        borderRadius: BorderRadius.circular(24),
+        clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(16),
-          child: Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: n.isRead ? AppColors.gray200 : AppColors.green200),
-            ),
+          child: Padding(
+            padding: n.isRead ? const EdgeInsets.symmetric(vertical: 10) : const EdgeInsets.all(18),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(icon, size: 22, color: color),
+                RoundIcon(icon, color: n.isRead ? AppColors.gray600 : color),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -151,24 +147,25 @@ class _NotificationTile extends StatelessWidget {
                     children: [
                       Text(n.title,
                           style: TextStyle(
-                            fontSize: 13.5,
-                            fontWeight: n.isRead ? FontWeight.w600 : FontWeight.w800,
+                            fontSize: AppText.body,
+                            fontWeight: n.isRead ? FontWeight.w500 : FontWeight.w700,
                             color: AppColors.ink,
+                            height: 1.3,
                           )),
                       const SizedBox(height: 3),
-                      Text(n.message, style: const TextStyle(fontSize: 12.5, color: AppColors.gray700, height: 1.4)),
+                      Text(keepAmounts(n.message), style: mutedText),
                       const SizedBox(height: 6),
                       Text(AppDates.formatRelative(n.createdAt),
-                          style: const TextStyle(fontSize: 11, color: AppColors.gray500)),
+                          style: const TextStyle(fontSize: AppText.tiny, color: AppColors.gray600)),
                     ],
                   ),
                 ),
                 if (!n.isRead)
                   Container(
-                    width: 8,
-                    height: 8,
-                    margin: const EdgeInsets.only(top: 4, left: 6),
-                    decoration: const BoxDecoration(color: AppColors.green600, shape: BoxShape.circle),
+                    width: 9,
+                    height: 9,
+                    margin: const EdgeInsets.only(top: 6, left: 8),
+                    decoration: const BoxDecoration(color: AppColors.gold, shape: BoxShape.circle),
                   ),
               ],
             ),

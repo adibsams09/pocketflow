@@ -65,6 +65,8 @@ class _MainTabsState extends State<MainTabs> {
       title: context.s.turnOnRemindersTitle,
       message: context.s.turnOnRemindersMessage,
       confirmLabel: context.s.allow,
+      cancelLabel: context.s.notNow,
+      icon: Icons.notifications_outlined,
     );
     if (!mounted) return;
 

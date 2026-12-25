@@ -46,55 +46,38 @@ class HomeScreen extends StatelessWidget {
 
   /// The "+" button: one place to add anything.
   void _openAddMenu(BuildContext context) {
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: AppColors.surface,
-      isScrollControlled: true,
-      showDragHandle: true,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+    showAppSheet<void>(
+      context,
       builder: (sheetContext) {
         void go(VoidCallback action) {
           Navigator.of(sheetContext).pop();
           action();
         }
 
-        return SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
-                  child: Text(sheetContext.s.add,
-                      style: const TextStyle(
-                          fontSize: AppText.section, fontWeight: FontWeight.w700, color: AppColors.ink)),
-                ),
-                _AddOption(
-                  icon: Icons.remove,
-                  color: AppColors.gold,
-                  title: context.s.addExpense,
-                  subtitle: context.s.addExpenseHint,
-                  onTap: () => go(() => showQuickAddSheet(context)),
-                ),
-                _AddOption(
-                  icon: Icons.add,
-                  color: AppColors.teal,
-                  title: context.s.addIncome,
-                  subtitle: context.s.addIncomeHint,
-                  onTap: () => go(() => showQuickAddSheet(context, isExpense: false)),
-                ),
-                _AddOption(
-                  icon: Icons.call_split,
-                  color: const Color(0xFFB7A6FF),
-                  title: context.s.splitBill,
-                  subtitle: context.s.splitBillHint,
-                  onTap: () => go(() => _push(context, const SharedExpenseScreen())),
-                ),
-              ],
+        return AppSheet(
+          title: sheetContext.s.add,
+          children: [
+            NavRow(
+              icon: Icons.remove,
+              title: context.s.addExpense,
+              subtitle: context.s.addExpenseHint,
+              onTap: () => go(() => showQuickAddSheet(context)),
             ),
-          ),
+            NavRow(
+              icon: Icons.add,
+              iconColor: AppColors.teal,
+              title: context.s.addIncome,
+              subtitle: context.s.addIncomeHint,
+              onTap: () => go(() => showQuickAddSheet(context, isExpense: false)),
+            ),
+            NavRow(
+              icon: Icons.call_split,
+              iconColor: const Color(0xFFB7A6FF),
+              title: context.s.splitBill,
+              subtitle: context.s.splitBillHint,
+              onTap: () => go(() => _push(context, const SharedExpenseScreen())),
+            ),
+          ],
         );
       },
     );
@@ -328,36 +311,6 @@ class _SetupCard extends StatelessWidget {
   }
 }
 
-class _AddOption extends StatelessWidget {
-  final IconData icon;
-  final Color color;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-  const _AddOption({
-    required this.icon,
-    required this.color,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return ListTile(
-      onTap: onTap,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      leading: Container(
-        width: 44,
-        height: 44,
-        decoration: const BoxDecoration(color: AppColors.surfaceHigh, shape: BoxShape.circle),
-        child: Icon(icon, size: 22, color: color),
-      ),
-      title: Text(title, style: const TextStyle(fontSize: AppText.body, fontWeight: FontWeight.w500, color: AppColors.ink)),
-      subtitle: Text(subtitle, style: const TextStyle(fontSize: AppText.small, color: AppColors.gray600)),
-    );
-  }
-}
 
 class _Bell extends StatelessWidget {
   final int count;

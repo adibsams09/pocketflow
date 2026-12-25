@@ -96,7 +96,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const gap = SizedBox(height: 14);
+    const gap = SizedBox(height: 16);
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -121,7 +121,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       AppTextField(
                         label: context.s.fullName,
                         controller: _nameController,
-                        icon: Icons.person_outline,
                         textCapitalization: TextCapitalization.words,
                         textInputAction: TextInputAction.next,
                         maxLength: 100,
@@ -132,7 +131,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       AppTextField(
                         label: context.s.emailCannotChange,
                         controller: _emailController,
-                        icon: Icons.mail_outline,
                         enabled: false,
                       ),
                       const SizedBox(height: 22),
@@ -145,7 +143,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       AppTextField(
                         label: context.s.programme,
                         controller: _programmeController,
-                        icon: Icons.menu_book_outlined,
                         textCapitalization: TextCapitalization.words,
                         maxLength: 150,
                         validator: Validators.programme,
@@ -189,7 +186,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         label: context.s.mainFinancialSource,
                         value: _financialSource,
                         hint: context.s.select,
-                        icon: Icons.account_balance_wallet_outlined,
                         items: [
                           for (final s in financialSources)
                             DropdownMenuItem(value: s.key, child: Text(s.label)),

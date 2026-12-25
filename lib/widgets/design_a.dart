@@ -646,13 +646,14 @@ class ChartLegend extends StatelessWidget {
 class ChoicePill extends StatelessWidget {
   final String label;
   final bool selected;
+  final IconData? icon;
 
   /// Null when a parent (such as a menu button) handles the tap.
   final VoidCallback? onTap;
 
   /// Shows a small arrow, for a pill that opens a menu.
   final bool opensMenu;
-  const ChoicePill({super.key, required this.label, required this.selected, this.onTap, this.opensMenu = false});
+  const ChoicePill({super.key, required this.label, required this.selected, this.icon, this.onTap, this.opensMenu = false});
 
   @override
   Widget build(BuildContext context) {
@@ -672,11 +673,14 @@ class ChoicePill extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(label,
-                    style: TextStyle(
-                        fontSize: AppText.small,
-                        fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                        color: color)),
+                if (icon != null) ...[Icon(icon, size: 17, color: color), const SizedBox(width: 7)],
+                Flexible(
+                  child: Text(label,
+                      style: TextStyle(
+                          fontSize: AppText.small,
+                          fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                          color: color)),
+                ),
                 if (opensMenu) ...[
                   const SizedBox(width: 4),
                   Icon(Icons.keyboard_arrow_down, size: 18, color: color),
@@ -728,7 +732,7 @@ class EmptyPage extends StatelessWidget {
 /// Red text button for deleting, always at the bottom of a screen.
 class DangerTextButton extends StatelessWidget {
   final String label;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
   const DangerTextButton({super.key, required this.label, required this.onPressed});
 
   @override

@@ -4,6 +4,7 @@ import '../constants/student_options.dart';
 import '../l10n/app_strings.dart';
 import '../services/auth_service.dart';
 import '../theme/app_colors.dart';
+import '../theme/app_theme.dart';
 import '../utils/error_messages.dart';
 import '../utils/validators.dart';
 import '../widgets/form_fields.dart';
@@ -25,7 +26,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _confirmController = TextEditingController();
   final _universityController = TextEditingController();
   final _programmeController = TextEditingController();
-  final _authService = AuthService();
+  late final _authService = AuthService();
 
   int? _yearOfStudy;
   int? _semester;
@@ -77,19 +78,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
       final email = _emailController.text.trim();
       await showDialog<void>(
         context: context,
-        builder: (dialogContext) => AlertDialog(
-          backgroundColor: AppColors.surface,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-          title: Text(context.s.verifyEmailTitle, style: const TextStyle(fontWeight: FontWeight.w800)),
-          content: Text(
-            context.s.verifyEmailMessage(email),
-            style: const TextStyle(height: 1.4),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: Text(context.s.goToLogin, style: const TextStyle(color: AppColors.green700, fontWeight: FontWeight.w700)),
-            ),
+        builder: (dialogContext) => AppDialog(
+          icon: Icons.mail_outline,
+          color: AppColors.teal,
+          title: context.s.verifyEmailTitle,
+          buttons: [
+            PrimaryButton(label: context.s.goToLogin, onPressed: () => Navigator.of(dialogContext).pop()),
+          ],
+          children: [
+            Text(context.s.verifyEmailMessage(email),
+                style: const TextStyle(fontSize: AppText.body, color: AppColors.gray700, height: 1.45)),
           ],
         ),
       );
@@ -107,7 +105,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const gap = SizedBox(height: 14);
+    const gap = SizedBox(height: 16);
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -127,14 +125,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       children: [
                         if (_errorMessage != null) ...[
                           ErrorBanner(_errorMessage!),
-                          const SizedBox(height: 14),
+                          const SizedBox(height: 16),
                         ],
                         FormSectionTitle(context.s.accountDetails),
                         AppTextField(
                           label: context.s.fullName,
                           controller: _nameController,
                           hint: context.s.fullNameHint,
-                          icon: Icons.person_outline,
                           textCapitalization: TextCapitalization.words,
                           textInputAction: TextInputAction.next,
                           autofillHints: const [AutofillHints.name],
@@ -147,7 +144,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           label: context.s.email,
                           controller: _emailController,
                           hint: context.s.emailHint,
-                          icon: Icons.mail_outline,
                           keyboardType: TextInputType.emailAddress,
                           textInputAction: TextInputAction.next,
                           autofillHints: const [AutofillHints.email],
@@ -158,8 +154,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         AppTextField(
                           label: context.s.password,
                           controller: _passwordController,
-                          hint: context.s.newPasswordHint,
-                          icon: Icons.lock_outline,
+                          helper: context.s.newPasswordHint,
                           isPassword: true,
                           textInputAction: TextInputAction.next,
                           autofillHints: const [AutofillHints.newPassword],
@@ -171,7 +166,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           label: context.s.confirmPassword,
                           controller: _confirmController,
                           hint: context.s.confirmPasswordHint,
-                          icon: Icons.lock_outline,
                           isPassword: true,
                           textInputAction: TextInputAction.next,
                           validator: Validators.confirmPassword(() => _passwordController.text),
@@ -191,7 +185,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           label: context.s.programme,
                           controller: _programmeController,
                           hint: context.s.programmeHint,
-                          icon: Icons.menu_book_outlined,
                           textCapitalization: TextCapitalization.words,
                           textInputAction: TextInputAction.done,
                           maxLength: 150,
@@ -236,7 +229,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           label: context.s.mainFinancialSource,
                           value: _financialSource,
                           hint: context.s.mainFinancialSourceHint,
-                          icon: Icons.account_balance_wallet_outlined,
                           items: [
                             for (final s in financialSources)
                               DropdownMenuItem(value: s.key, child: Text(s.label)),
@@ -245,45 +237,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           validator: (v) => v == null ? context.s.chooseFinancialSource : null,
                         ),
                         const SizedBox(height: 16),
-                        Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: AppColors.limeBg,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Icon(Icons.verified_user_outlined, size: 18, color: AppColors.green800),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Text(
-                                  context.s.privacyPromise,
-                                  style: const TextStyle(fontSize: 11.5, color: AppColors.ink, height: 1.4),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 22),
+                        InfoBox(context.s.privacyPromise),
+                        const SizedBox(height: 24),
                         PrimaryButton(label: context.s.createAccount, onPressed: _submit, isLoading: _isLoading),
-                        const SizedBox(height: 18),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(context.s.alreadyHaveAccount, style: const TextStyle(fontSize: 13, color: AppColors.gray600)),
-                            GestureDetector(
-                              onTap: _isLoading
-                                  ? null
-                                  : () => Navigator.of(context).pushReplacement(
-                                        MaterialPageRoute(builder: (_) => const LoginScreen()),
-                                      ),
-                              child: Text(
-                                context.s.logIn,
-                                style: const TextStyle(fontSize: 13, color: AppColors.green700, fontWeight: FontWeight.w700),
-                              ),
-                            ),
-                          ],
+                        const SizedBox(height: 8),
+                        QuietButton(
+                          label: '${context.s.alreadyHaveAccount}${context.s.logIn}',
+                          onPressed: _isLoading
+                              ? null
+                              : () => Navigator.of(context).pushReplacement(
+                                    MaterialPageRoute(builder: (_) => const LoginScreen()),
+                                  ),
                         ),
                       ],
                     ),

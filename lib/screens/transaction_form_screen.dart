@@ -12,7 +12,7 @@ import '../utils/date_utils.dart';
 import '../utils/error_messages.dart';
 import '../utils/money.dart';
 import '../utils/quick_entry.dart';
-import '../utils/validators.dart';
+import '../widgets/design_a.dart';
 import '../widgets/form_fields.dart';
 import 'category_form_sheet.dart';
 
@@ -218,50 +218,52 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                     children: [
                       if (_errorMessage != null) ...[
                         ErrorBanner(_errorMessage!),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: 16),
                       ],
                       if (linkedToAllowance) ...[
                         InfoBox(
                           context.s.linkedToAllowanceInfo,
                         ),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: 16),
                       ],
                       if (fromRecurring) ...[
                         InfoBox(
                           context.s.fromRecurringInfo,
                         ),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: 16),
                       ],
-                      _TypeToggle(isExpense: _isExpense, onChanged: _isSaving ? null : _setType),
-                      const SizedBox(height: 22),
-                      _AmountInput(
+                      SegmentTrack(
+                        labels: [context.s.expense, context.s.income],
+                        selected: _isExpense ? 0 : 1,
+                        onChanged: (i) {
+                          if (!_isSaving) _setType(i == 0);
+                        },
+                      ),
+                      const SizedBox(height: 16),
+                      MoneyField(
+                        label: _isExpense ? context.s.howMuchSpend : context.s.howMuchReceive,
                         controller: _amountController,
                         enabled: !_isSaving,
-                        isExpense: _isExpense,
                         autofocus: !_isEditing,
                       ),
-                      const SizedBox(height: 18),
-                      Text(context.s.category,
-                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.gray700)),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 16),
+                      FieldLabel(context.s.category),
                       if (_loadingCategories && categories.isEmpty)
                         const Padding(
                           padding: EdgeInsets.symmetric(vertical: 20),
                           child: Center(child: CircularProgressIndicator(color: AppColors.green700)),
                         )
                       else if (categories.isEmpty)
-                        Text(
-                          context.s.noCategoriesFound,
-                          style: const TextStyle(fontSize: 12.5, color: AppColors.red),
-                        )
+                        FieldError(context.s.noCategoriesFound)
                       else
                         Wrap(
-                          spacing: 10,
-                          runSpacing: 14,
+                          spacing: 8,
+                          runSpacing: 8,
                           children: [
                             for (final c in categories)
-                              _CategoryChip(
-                                category: c,
+                              ChoicePill(
+                                icon: categoryIcon(c.icon),
+                                label: c.name,
                                 selected: _categoryId == c.id,
                                 onTap: _isSaving
                                     ? null
@@ -272,32 +274,32 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                                           _suggested = false;
                                         }),
                               ),
-                            _NewCategoryChip(onTap: _isSaving ? null : _addCategory),
+                            ChoicePill(
+                              icon: Icons.add,
+                              label: context.s.newWord,
+                              selected: false,
+                              onTap: _isSaving ? null : _addCategory,
+                            ),
                           ],
                         ),
                       if (_suggested)
                         Padding(
                           padding: const EdgeInsets.only(top: 8),
-                          child: Text(context.s.categorySuggested,
-                              style: const TextStyle(fontSize: 11, color: AppColors.green700)),
+                          child: Text(context.s.categorySuggested, style: mutedText.copyWith(color: AppColors.teal)),
                         ),
                       if (_categoryError != null)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 8),
-                          child: Text(_categoryError!, style: const TextStyle(fontSize: 11.5, color: AppColors.red)),
-                        ),
+                        Padding(padding: const EdgeInsets.only(top: 8), child: FieldError(_categoryError!)),
                       const SizedBox(height: 20),
                       AppTextField(
                         label: context.s.description,
                         controller: _titleController,
                         hint: context.s.descriptionExampleSuggests,
-                        icon: Icons.short_text,
                         maxLength: 100,
                         textCapitalization: TextCapitalization.sentences,
                         enabled: !_isSaving,
                         onChanged: _onTitleChanged,
                       ),
-                      const SizedBox(height: 14),
+                      const SizedBox(height: 16),
                       AppDateField(
                         label: _repeat == null ? context.s.date : context.s.firstDate,
                         value: _date,
@@ -309,80 +311,47 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                         onChanged: (d) => setState(() => _date = d),
                       ),
                       if (!_isEditing) ...[
-                        const SizedBox(height: 14),
+                        const SizedBox(height: 16),
                         FieldLabel(context.s.repeat),
-                        Wrap(
-                          spacing: 8,
-                          children: [
-                            _RepeatChip(
-                              label: context.s.once,
-                              selected: _repeat == null,
-                              onTap: _isSaving ? null : () => setState(() {
-                                _repeat = null;
-                                if (_date.isAfter(AppDates.today())) _date = AppDates.today();
-                              }),
-                            ),
-                            _RepeatChip(
-                              label: context.s.everyWeek,
-                              selected: _repeat == RecurringFrequency.weekly,
-                              onTap: _isSaving ? null : () => setState(() => _repeat = RecurringFrequency.weekly),
-                            ),
-                            _RepeatChip(
-                              label: context.s.everyMonth,
-                              selected: _repeat == RecurringFrequency.monthly,
-                              onTap: _isSaving ? null : () => setState(() => _repeat = RecurringFrequency.monthly),
-                            ),
-                          ],
+                        SegmentTrack(
+                          labels: [context.s.once, context.s.everyWeek, context.s.everyMonth],
+                          selected: switch (_repeat) {
+                            null => 0,
+                            RecurringFrequency.weekly => 1,
+                            RecurringFrequency.monthly => 2,
+                          },
+                          onChanged: (i) {
+                            if (_isSaving) return;
+                            setState(() {
+                              _repeat = [null, RecurringFrequency.weekly, RecurringFrequency.monthly][i];
+                              if (_repeat == null && _date.isAfter(AppDates.today())) _date = AppDates.today();
+                            });
+                          },
                         ),
                         if (_repeat != null)
                           Padding(
-                            padding: const EdgeInsets.only(top: 6),
-                            child: Text(
-                              context.s.recurringAutoInfo,
-                              style: const TextStyle(fontSize: 11.5, color: AppColors.gray600, height: 1.35),
-                            ),
+                            padding: const EdgeInsets.only(top: 8),
+                            child: Text(context.s.recurringAutoInfo, style: mutedText),
                           ),
                       ],
-                      const SizedBox(height: 6),
-                      Theme(
-                        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-                        child: ExpansionTile(
-                          tilePadding: EdgeInsets.zero,
-                          childrenPadding: EdgeInsets.zero,
-                          maintainState: true,
-                          initiallyExpanded: (widget.existing?.note ?? '').isNotEmpty,
-                          title: Text(context.s.moreDetails,
-                              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.green700)),
-                          children: [
-                            AppTextField(
-                              label: context.s.note,
-                              controller: _noteController,
-                              hint: context.s.addNoteOptional,
-                              icon: Icons.edit_note_outlined,
-                              maxLength: 500,
-                              textCapitalization: TextCapitalization.sentences,
-                              enabled: !_isSaving,
-                            ),
-                          ],
-                        ),
+                      const SizedBox(height: 16),
+                      AppTextField(
+                        label: context.s.note,
+                        controller: _noteController,
+                        hint: context.s.addNoteOptional,
+                        maxLength: 500,
+                        textCapitalization: TextCapitalization.sentences,
+                        enabled: !_isSaving,
                       ),
-                      const SizedBox(height: 26),
+                      const SizedBox(height: 24),
                       PrimaryButton(
                         label: _isEditing ? context.s.saveChanges : context.s.saveTransaction,
                         isLoading: _isSaving,
                         onPressed: categories.isEmpty ? null : () => _save(categories),
                       ),
                       if (_isEditing) ...[
-                        const SizedBox(height: 10),
-                        SizedBox(
-                          width: double.infinity,
-                          child: TextButton.icon(
-                            onPressed: _isSaving ? null : _delete,
-                            icon: const Icon(Icons.delete_outline, color: AppColors.red, size: 19),
-                            label: Text(context.s.deleteTransaction,
-                                style: const TextStyle(color: AppColors.red, fontWeight: FontWeight.w700)),
-                          ),
-                        ),
+                        const SizedBox(height: 8),
+                        DangerTextButton(label: context.s.deleteTransaction, onPressed: _isSaving ? null : _delete),
                       ],
                     ],
                   ),
@@ -392,210 +361,6 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
           ],
         ),
       ),
-    );
-  }
-}
-
-class _TypeToggle extends StatelessWidget {
-  final bool isExpense;
-  final ValueChanged<bool>? onChanged;
-  const _TypeToggle({required this.isExpense, required this.onChanged});
-
-  @override
-  Widget build(BuildContext context) {
-    Widget option(String label, bool expense, Color activeColor) {
-      final selected = isExpense == expense;
-      return Expanded(
-        child: GestureDetector(
-          onTap: onChanged == null ? null : () => onChanged!(expense),
-          child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 10),
-            decoration: BoxDecoration(
-              color: selected ? activeColor : Colors.transparent,
-              borderRadius: BorderRadius.circular(11),
-            ),
-            alignment: Alignment.center,
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: selected ? AppColors.onPrimary : AppColors.gray600,
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(color: AppColors.gray200, borderRadius: BorderRadius.circular(14)),
-      child: Row(
-        children: [
-          option(context.s.income, false, AppColors.green700),
-          option(context.s.expense, true, AppColors.red),
-        ],
-      ),
-    );
-  }
-}
-
-class _AmountInput extends StatelessWidget {
-  final TextEditingController controller;
-  final bool enabled;
-  final bool isExpense;
-  final bool autofocus;
-  const _AmountInput({
-    required this.controller,
-    required this.enabled,
-    required this.isExpense,
-    this.autofocus = true,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Column(
-        children: [
-          Text(
-            isExpense ? context.s.howMuchSpend : context.s.howMuchReceive,
-            style: const TextStyle(fontSize: 12, color: AppColors.gray600, fontWeight: FontWeight.w600),
-          ),
-          const SizedBox(height: 4),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              const Text('RM', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.gray500)),
-              const SizedBox(width: 6),
-              SizedBox(
-                width: 190,
-                child: TextFormField(
-                  controller: controller,
-                  enabled: enabled,
-                  autofocus: autofocus,
-                  textAlign: TextAlign.center,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  validator: (v) => Validators.amount(v),
-                  style: const TextStyle(fontSize: 38, fontWeight: FontWeight.w800, color: AppColors.ink),
-                  decoration: const InputDecoration(
-                    hintText: '0.00',
-                    hintStyle: TextStyle(color: AppColors.gray300),
-                    border: InputBorder.none,
-                    isDense: true,
-                    errorMaxLines: 2,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _CategoryChip extends StatelessWidget {
-  final TransactionCategory category;
-  final bool selected;
-  final VoidCallback? onTap;
-  const _CategoryChip({required this.category, required this.selected, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: 72,
-      child: GestureDetector(
-        onTap: onTap,
-        child: Column(
-          children: [
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                color: selected ? AppColors.green100 : AppColors.surface,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: selected ? AppColors.green600 : AppColors.gray200, width: 1.6),
-              ),
-              child: Icon(categoryIcon(category.icon), size: 19, color: selected ? AppColors.green700 : AppColors.gray600),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              category.name,
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 10,
-                height: 1.2,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-                color: selected ? AppColors.green800 : AppColors.gray600,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _NewCategoryChip extends StatelessWidget {
-  final VoidCallback? onTap;
-  const _NewCategoryChip({required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: 72,
-      child: GestureDetector(
-        onTap: onTap,
-        child: Column(
-          children: [
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                color: AppColors.limeBg,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: AppColors.green200, width: 1.6),
-              ),
-              child: const Icon(Icons.add, size: 20, color: AppColors.green700),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              context.s.newWord,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 10, height: 1.2, fontWeight: FontWeight.w700, color: AppColors.green800),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _RepeatChip extends StatelessWidget {
-  final String label;
-  final bool selected;
-  final VoidCallback? onTap;
-  const _RepeatChip({required this.label, required this.selected, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return ChoiceChip(
-      label: Text(label),
-      selected: selected,
-      showCheckmark: false,
-      selectedColor: AppColors.green700,
-      backgroundColor: AppColors.surface,
-      side: BorderSide(color: selected ? AppColors.green700 : AppColors.gray300),
-      labelStyle: TextStyle(
-        fontSize: 12,
-        fontWeight: FontWeight.w600,
-        color: selected ? AppColors.onPrimary : AppColors.ink,
-      ),
-      onSelected: onTap == null ? null : (_) => onTap!(),
     );
   }
 }

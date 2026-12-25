@@ -6,7 +6,9 @@ import '../l10n/app_strings.dart';
 import '../models/learn_topic.dart';
 import '../providers/dashboard_provider.dart';
 import '../theme/app_colors.dart';
+import '../theme/app_theme.dart';
 import '../utils/learn_progress.dart';
+import '../widgets/dashboard/dashboard_card.dart' show RoundedProgressBar;
 import '../widgets/dashboard/learn_card.dart';
 import '../widgets/design_a.dart';
 import '../widgets/form_fields.dart';
@@ -25,6 +27,7 @@ class LearnScreen extends StatelessWidget {
     final progress = topicProgress(data?.quizResults ?? const []);
     final done = completedTopicKeys(progress, learnTopics.map((t) => t.key)).length;
     final rec = data == null ? null : learnRecommendationFor(data);
+    final tip = rec == null ? null : learnTopicByKey(rec.topicKey);
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -32,38 +35,45 @@ class LearnScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            ScreenHeader(context.s.learn, large: true),
+            ScreenHeader(context.s.financialLiteracy),
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(20, 6, 20, 32),
                 children: [
-                  // Design A: ring = topics completed.
-                  Center(
-                    child: BigRing(
-                      size: 180,
-                      value: done / learnTopics.length,
-                      child: RingFigure(
-                        label: context.s.financialLiteracy,
-                        figure: '$done / ${learnTopics.length}',
-                        footer: context.s.topicsCompletedShort,
-                      ),
+                  GlowCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text.rich(
+                          TextSpan(
+                            text: '$done / ${learnTopics.length}',
+                            style: const TextStyle(
+                                fontSize: 28,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.ink,
+                                fontFeatures: AppText.tabular),
+                            children: [TextSpan(text: '  ${context.s.topicsCompletedShort}', style: mutedText)],
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        RoundedProgressBar(value: done / learnTopics.length, color: AppColors.teal, height: 14),
+                        const SizedBox(height: 12),
+                        Text(context.s.learnIntro((quizPassMark * 100).round()), style: mutedText),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  Text(
-                    context.s.learnIntro((quizPassMark * 100).round()),
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 12.5, color: AppColors.gray600, height: 1.4),
-                  ),
-                  if (rec != null) ...[
-                    const SizedBox(height: 14),
-                    InfoBox('${context.s.tipForYou}: ${learnTopicByKey(rec.topicKey)?.title ?? ''}. ${rec.reason}'),
+                  if (tip != null) ...[
+                    const SizedBox(height: 22),
+                    SectionTitle(context.s.tipForYou),
+                    const SizedBox(height: 6),
+                    Text(rec!.reason, style: mutedText),
+                    const SizedBox(height: 4),
+                    _TopicTile(topic: tip, progress: progress[tip.key], onTap: () => _open(context, tip.key)),
                   ],
                   for (final group in learnGroups) ...[
-                    const SizedBox(height: 20),
-                    Text(group.title,
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.ink)),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 22),
+                    SectionTitle(group.title),
+                    const SizedBox(height: 6),
                     for (final t in learnTopics.where((t) => t.groupKey == group.key))
                       _TopicTile(topic: t, progress: progress[t.key], onTap: () => _open(context, t.key)),
                   ],
@@ -86,54 +96,20 @@ class _TopicTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = progress;
-    final passed = p?.passed ?? false;
-    final status = p == null
-        ? context.s.notStarted
-        : passed
-            ? context.s.completedBest(p.bestScore, p.total)
-            : context.s.bestTryAgain(p.bestScore, p.total);
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 2),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 9),
-            child: Row(
-              children: [
-                RoundIcon(
-                  passed ? Icons.check_rounded : topic.icon,
-                  background: passed ? AppColors.green100 : AppColors.surfaceHigh,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(topic.title,
-                          style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: AppColors.ink)),
-                      const SizedBox(height: 2),
-                      Text(context.s.minReadQuestions(topic.minutes, topic.quiz.length),
-                          style: const TextStyle(fontSize: 11.5, color: AppColors.gray600)),
-                      const SizedBox(height: 2),
-                      Text(status,
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w700,
-                            color: passed ? AppColors.green700 : (p == null ? AppColors.gray500 : AppColors.amber),
-                          )),
-                    ],
-                  ),
-                ),
-                const Icon(Icons.chevron_right, color: AppColors.gray500),
-              ],
-            ),
-          ),
-        ),
-      ),
+    if (p == null) {
+      return NavRow(
+        icon: topic.icon,
+        title: topic.title,
+        subtitle: context.s.minReadQuestions(topic.minutes, topic.quiz.length),
+        onTap: onTap,
+      );
+    }
+    return NavRow(
+      icon: p.passed ? Icons.check_rounded : Icons.refresh,
+      iconColor: p.passed ? AppColors.teal : AppColors.orange,
+      title: topic.title,
+      subtitle: p.passed ? context.s.completedBest(p.bestScore, p.total) : context.s.bestTryAgain(p.bestScore, p.total),
+      onTap: onTap,
     );
   }
 }

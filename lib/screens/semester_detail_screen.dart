@@ -46,7 +46,7 @@ class SemesterDetailScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            ScreenHeader(context.s.semesterWord, large: true),
+            ScreenHeader(context.s.semesterWord),
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(20, 6, 20, 32),

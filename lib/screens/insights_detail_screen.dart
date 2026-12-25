@@ -168,7 +168,7 @@ class InsightsDetailScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            ScreenHeader(context.s.spendingInsights, large: true),
+            ScreenHeader(context.s.spendingInsights),
             Expanded(
               child: SingleChildScrollView(padding: const EdgeInsets.fromLTRB(20, 6, 20, 32), child: body),
             ),

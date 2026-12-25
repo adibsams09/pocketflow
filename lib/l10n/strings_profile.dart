@@ -10,7 +10,6 @@ mixin _ProfileStrings on _StringsBase {
   String get logOut => _t('Log out', 'Log keluar');
   String get couldNotLoadProfile => _t('Could not load your profile.', 'Tidak dapat memuatkan profil anda.');
   String get editStudentProfile => _t('Edit student profile', 'Edit profil pelajar');
-  String get editProfileSub => _t('Name, university, programme, semester', 'Nama, universiti, program, semester');
   String get monthlyBudget => _t('Monthly budget', 'Bajet bulanan');
   String get monthlyBudgetSub => _t('Set your monthly spending limits', 'Tetapkan had perbelanjaan bulanan anda');
   String get allowance => _t('Allowance', 'Elaun');
@@ -31,6 +30,9 @@ mixin _ProfileStrings on _StringsBase {
   String get privacySecuritySub => _t('Your data, change password, delete account', 'Data anda, tukar kata laluan, padam akaun');
   String get resetAllMyData => _t('Reset all my data', 'Set semula semua data saya');
   String get resetAllMyDataSub => _t('Delete all records and start again (account kept)', 'Padam semua rekod dan mula semula (akaun dikekalkan)');
+  String get sectionMoney => _t('Money', 'Kewangan');
+  String get sectionSettings => _t('Settings', 'Tetapan');
+  String get semesterSub => _t('Plan and semester balance', 'Pelan dan baki semester');
   String get completeAcademicProfile => _t('Complete your academic profile so PocketFlow can plan around your semester.', 'Lengkapkan profil akademik anda supaya PocketFlow boleh merancang mengikut semester anda.');
 
   // ---- edit_profile_screen.dart ----
@@ -44,13 +46,13 @@ mixin _ProfileStrings on _StringsBase {
   String get resetDeletesAll => _t('This permanently deletes all your transactions, allowances, semester plans, budgets, savings goals, recurring records, shared expenses, notifications, quiz results and your own categories.', 'Ini memadam secara kekal semua transaksi, elaun, pelan semester, bajet, matlamat simpanan, rekod berulang, perbelanjaan dikongsi, notifikasi, keputusan kuiz dan kategori anda sendiri.');
   String get resetKeepsAccount => _t('Your account and student profile are kept. This cannot be undone.', 'Akaun dan profil pelajar anda dikekalkan. Tindakan ini tidak boleh dibatalkan.');
   String typeToConfirm(String word) => _t('Type $word to confirm', 'Taip $word untuk mengesahkan');
+  String get buttonOnAfterWord => _t('The button turns on after the word is typed correctly.', 'Butang aktif selepas perkataan ditaip dengan betul.');
   String get deleteEverything => _t('Delete everything', 'Padam semuanya');
 
   // ---- notification_settings_screen.dart ----
   String get notificationsBlocked => _t('Notifications are blocked. Allow them in Android Settings → Apps → PocketFlow → Notifications.', 'Notifikasi disekat. Benarkan di Tetapan Android → Apl → PocketFlow → Pemberitahuan.');
   String get allowNotificationsFirst => _t('Allow notifications first (switch above).', 'Benarkan notifikasi dahulu (suis di atas).');
   String get androidBlocking => _t('Android is blocking PocketFlow notifications. Turn them on in Android Settings → Apps → PocketFlow → Notifications. In-app alerts (the bell on Home) still work.', 'Android menyekat notifikasi PocketFlow. Hidupkan di Tetapan Android → Apl → PocketFlow → Pemberitahuan. Amaran dalam app (loceng di Utama) masih berfungsi.');
-  String get phoneNotifications => _t('Phone notifications', 'Notifikasi telefon');
   String get showNotificationsOnPhone => _t('Show notifications on my phone', 'Tunjuk notifikasi pada telefon saya');
   String get showNotificationsSub => _t('Budget alerts, low allowance and upcoming payments', 'Amaran bajet, elaun rendah dan bayaran akan datang');
   String get dailyReminder => _t('Daily spending reminder', 'Peringatan belanja harian');
@@ -61,7 +63,8 @@ mixin _ProfileStrings on _StringsBase {
 
   // ---- notifications_screen.dart ----
   String get markAllRead => _t('Mark all read', 'Tanda semua dibaca');
-  String get allCaughtUp => _t('All caught up', 'Semua sudah dibaca');
+  String unreadCount(int n) => _t('$n unread', '$n belum dibaca');
+  String get alreadyRead => _t('Already read', 'Sudah dibaca');
   String get noNotificationsYet => _t('No notifications yet', 'Belum ada notifikasi');
   String get notificationsAppearHere => _t('Budget alerts, low-allowance warnings and reminders will appear here.', 'Amaran bajet, amaran elaun rendah dan peringatan akan dipaparkan di sini.');
 
@@ -172,7 +175,6 @@ mixin _ProfileStrings on _StringsBase {
   String topicsDoneSlash(int done, int total) => _t('$done / $total topics completed', '$done / $total topik selesai');
   String get topicsCompletedShort => _t('topics completed', 'topik selesai');
   String learnIntro(int pass) => _t('Read a short article, then answer the quiz. Score $pass% to complete the topic. Articles are in Bahasa Melayu.', 'Baca artikel pendek, kemudian jawab kuiz. Lulus $pass% untuk melengkapkan topik.');
-  String get notStarted => _t('Not started', 'Belum mula');
   String completedBest(int best, int total) => _t('Completed · best $best/$total', 'Selesai · terbaik $best/$total');
   String bestTryAgain(int best, int total) => _t('Best $best/$total · try again', 'Terbaik $best/$total · cuba lagi');
   String minReadQuestions(int minutes, int questions) => _t('$minutes min read · $questions questions', '$minutes min bacaan · $questions soalan');
@@ -192,7 +194,6 @@ mixin _ProfileStrings on _StringsBase {
 
   // ---- quiz_screen.dart ----
   String get quiz => _t('Quiz', 'Kuiz');
-  String quizTitle(String topic) => _t('Quiz · $topic', 'Kuiz · $topic');
   String questionOf(int n, int total) => _t('Question $n of $total', 'Soalan $n daripada $total');
   String get correct => _t('Correct!', 'Betul!');
   String get notQuite => _t('Not quite.', 'Kurang tepat.');

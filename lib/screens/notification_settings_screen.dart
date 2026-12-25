@@ -7,7 +7,7 @@ import '../providers/dashboard_provider.dart';
 import '../services/local_notification_service.dart';
 import '../theme/app_colors.dart';
 import '../utils/error_messages.dart';
-import '../widgets/dashboard/dashboard_card.dart';
+import '../widgets/design_a.dart';
 import '../widgets/form_fields.dart';
 
 /// Phone notification preferences (Android).
@@ -95,57 +95,46 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                 padding: const EdgeInsets.fromLTRB(20, 6, 20, 32),
                 children: [
                   if (_systemAllowed == false && settings.enabled) ...[
-                    InfoBox(
-                      context.s.androidBlocking,
-                    ),
-                    const SizedBox(height: 14),
+                    NoteBox(context.s.androidBlocking, kind: NoteKind.warning),
+                    const SizedBox(height: 18),
                   ],
-                  DashboardCard(
-                    title: context.s.phoneNotifications,
-                    icon: Icons.notifications_active_outlined,
+                  Container(
+                    padding: const EdgeInsets.fromLTRB(18, 12, 18, 18),
+                    decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(24)),
                     child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        SwitchListTile(
+                        SwitchRow(
+                          title: context.s.showNotificationsOnPhone,
+                          subtitle: context.s.showNotificationsSub,
                           value: settings.enabled,
                           onChanged: _isSaving ? null : (v) => _toggleEnabled(settings, v),
-                          contentPadding: EdgeInsets.zero,
-                          title: Text(context.s.showNotificationsOnPhone,
-                              style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AppColors.ink)),
-                          subtitle: Text(context.s.showNotificationsSub,
-                              style: const TextStyle(fontSize: 11.5, color: AppColors.gray600)),
                         ),
-                        SwitchListTile(
+                        const SizedBox(height: 8),
+                        SwitchRow(
+                          title: context.s.dailyReminder,
+                          subtitle: context.s.dailyReminderSub,
                           value: settings.dailyReminderEnabled,
                           onChanged: _isSaving || !settings.enabled
                               ? null
                               : (v) => _save(settings.copyWith(dailyReminderEnabled: v)),
-                          contentPadding: EdgeInsets.zero,
-                          title: Text(context.s.dailyReminder,
-                              style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AppColors.ink)),
-                          subtitle: Text(context.s.dailyReminderSub,
-                              style: const TextStyle(fontSize: 11.5, color: AppColors.gray600)),
                         ),
-                        ListTile(
-                          enabled: settings.enabled && settings.dailyReminderEnabled && !_isSaving,
-                          contentPadding: EdgeInsets.zero,
-                          leading: const Icon(Icons.schedule, color: AppColors.green700),
-                          title: Text(context.s.reminderTime,
-                              style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AppColors.ink)),
-                          trailing: Text(settings.timeLabel,
-                              style: const TextStyle(
-                                  fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.green700)),
-                          onTap: () => _pickTime(settings),
+                        const SizedBox(height: 12),
+                        FieldLabel(context.s.reminderTime),
+                        PickBox(
+                          text: settings.timeLabel,
+                          icon: Icons.schedule,
+                          onTap: settings.enabled && settings.dailyReminderEnabled && !_isSaving
+                              ? () => _pickTime(settings)
+                              : null,
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 18),
                   SecondaryButton(label: context.s.sendTestNotification, onPressed: settings.enabled ? _test : null),
                   const SizedBox(height: 14),
-                  Text(
-                    context.s.remindersScheduledInfo,
-                    style: const TextStyle(fontSize: 11.5, color: AppColors.gray500, height: 1.4),
-                  ),
+                  Text(context.s.remindersScheduledInfo, style: mutedText),
                 ],
               ),
             ),

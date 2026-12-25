@@ -103,7 +103,7 @@ class _SavingsGoalDetailScreenState extends State<SavingsGoalDetailScreen> {
           children: [
             Row(
               children: [
-                Expanded(child: ScreenHeader(goal?.name ?? context.s.savingsGoal, large: true)),
+                Expanded(child: ScreenHeader(goal?.name ?? context.s.savingsGoal)),
                 if (goal != null)
                   IconButton(
                     tooltip: context.s.editGoal,

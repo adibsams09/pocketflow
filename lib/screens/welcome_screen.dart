@@ -22,30 +22,28 @@ class WelcomeScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       body: DecoratedBox(
-        // A soft glow at the bottom, like the reference screen.
+        // A soft indigo light behind the logo.
         decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [AppColors.background, AppColors.background, AppColors.surface],
-            stops: [0, 0.55, 1],
+          gradient: RadialGradient(
+            center: Alignment(0, -0.3),
+            radius: 0.8,
+            colors: [AppColors.glow, AppColors.background],
           ),
         ),
         child: SafeArea(
           child: LayoutBuilder(
             builder: (context, box) => SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(24, 12, 24, 28),
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
               child: ConstrainedBox(
                 // Fill the screen on tall phones, scroll on short ones.
-                constraints: BoxConstraints(minHeight: (box.maxHeight - 40).clamp(0.0, double.infinity)),
+                constraints: BoxConstraints(minHeight: (box.maxHeight - 36).clamp(0.0, double.infinity)),
                 child: IntrinsicHeight(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const Align(alignment: Alignment.centerRight, child: LanguageButton()),
                       const Spacer(),
-                      const Center(child: PocketFlowLogo(size: 128)),
-                      const SizedBox(height: 18),
+                      const Center(child: PocketFlowLogo(size: 132)),
+                      const SizedBox(height: 20),
                       const Text.rich(
                         TextSpan(
                           text: 'Pocket',
@@ -53,18 +51,17 @@ class WelcomeScreen extends StatelessWidget {
                         ),
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          fontFamily: AppFonts.body,
-                          fontSize: 40,
+                          fontFamily: AppFonts.display,
+                          fontSize: AppText.figure,
                           fontWeight: FontWeight.w700,
                           color: AppColors.white,
-                          letterSpacing: -0.8,
                         ),
                       ),
                       const SizedBox(height: 8),
                       Text(
                         context.s.welcomeTagline,
                         textAlign: TextAlign.center,
-                        style: const TextStyle(fontSize: 15, color: AppColors.gray600),
+                        style: const TextStyle(fontSize: AppText.section, color: AppColors.gray600, height: 1.35),
                       ),
                       const SizedBox(height: 22),
                       Wrap(
@@ -73,8 +70,8 @@ class WelcomeScreen extends StatelessWidget {
                         runSpacing: 8,
                         children: [
                           _Point(icon: Icons.calendar_month_outlined, label: context.s.welcomePointPlan),
-                          _Point(icon: Icons.today_outlined, label: context.s.welcomePointDaily),
-                          _Point(icon: Icons.lightbulb_outline, label: context.s.welcomePointTips),
+                          _Point(icon: Icons.schedule, label: context.s.welcomePointDaily),
+                          _Point(icon: Icons.menu_book_outlined, label: context.s.welcomePointTips),
                         ],
                       ),
                       const Spacer(),
@@ -92,6 +89,8 @@ class WelcomeScreen extends StatelessWidget {
                           MaterialPageRoute(builder: (_) => const LoginScreen()),
                         ),
                       ),
+                      const SizedBox(height: 4),
+                      const LanguageButton(),
                     ],
                   ),
                 ),
@@ -113,7 +112,7 @@ class _Point extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
         color: AppColors.surfaceHigh,
         borderRadius: BorderRadius.circular(999),
@@ -121,9 +120,9 @@ class _Point extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 16, color: AppColors.gold),
-          const SizedBox(width: 6),
-          Text(label, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.ink)),
+          Icon(icon, size: 17, color: AppColors.gold),
+          const SizedBox(width: 7),
+          Text(label, style: const TextStyle(fontSize: AppText.small, color: AppColors.ink)),
         ],
       ),
     );

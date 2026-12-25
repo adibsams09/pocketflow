@@ -199,7 +199,7 @@ class SurvivalDetailScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            ScreenHeader(context.s.survivalMode, large: true),
+            ScreenHeader(context.s.survivalMode),
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(20, 6, 20, 32),

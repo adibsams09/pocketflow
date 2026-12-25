@@ -5,6 +5,7 @@ import '../services/auth_service.dart';
 import '../theme/app_colors.dart';
 import '../utils/error_messages.dart';
 import '../utils/validators.dart';
+import '../widgets/design_a.dart';
 import '../widgets/form_fields.dart';
 
 /// Password reset in two steps:
@@ -30,7 +31,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   final _codeController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmController = TextEditingController();
-  final _authService = AuthService();
+  late final _authService = AuthService();
 
   bool _codeSent = false;
   bool _isLoading = false;
@@ -113,12 +114,12 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                       _codeSent
                           ? context.s.enterCodeSentTo(_emailController.text.trim())
                           : context.s.enterRegisteredEmail,
-                      style: const TextStyle(fontSize: 13.5, color: AppColors.gray700, height: 1.45),
+                      style: mutedText,
                     ),
                     const SizedBox(height: 20),
                     if (_errorMessage != null) ...[
                       ErrorBanner(_errorMessage!),
-                      const SizedBox(height: 14),
+                      const SizedBox(height: 16),
                     ],
                     if (!_codeSent) _buildEmailStep() else _buildResetStep(),
                   ],
@@ -148,7 +149,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             enabled: !_isLoading,
             onFieldSubmitted: (_) => _sendCode(),
           ),
-          const SizedBox(height: 22),
+          const SizedBox(height: 24),
           PrimaryButton(label: context.s.sendResetCode, onPressed: () => _sendCode(), isLoading: _isLoading),
         ],
       ),
@@ -165,7 +166,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             label: context.s.resetCode,
             controller: _codeController,
             hint: context.s.codeFromEmail,
-            icon: Icons.pin_outlined,
             keyboardType: TextInputType.number,
             textInputAction: TextInputAction.next,
             autofillHints: const [AutofillHints.oneTimeCode],
@@ -173,37 +173,33 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             validator: Validators.resetCode,
             enabled: !_isLoading,
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
           AppTextField(
             label: context.s.newPassword,
             controller: _passwordController,
-            hint: context.s.newPasswordHint,
-            icon: Icons.lock_outline,
+            helper: context.s.newPasswordHint,
             isPassword: true,
             textInputAction: TextInputAction.next,
             autofillHints: const [AutofillHints.newPassword],
             validator: Validators.newPassword,
             enabled: !_isLoading,
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
           AppTextField(
             label: context.s.confirmNewPassword,
             controller: _confirmController,
             hint: context.s.typeNewPasswordAgain,
-            icon: Icons.lock_outline,
             isPassword: true,
             textInputAction: TextInputAction.done,
             validator: Validators.confirmPassword(() => _passwordController.text),
             enabled: !_isLoading,
             onFieldSubmitted: (_) => _resetPassword(),
           ),
-          const SizedBox(height: 22),
+          const SizedBox(height: 24),
           PrimaryButton(label: context.s.resetPassword, onPressed: _resetPassword, isLoading: _isLoading),
           const SizedBox(height: 8),
-          TextButton(
-            onPressed: _isLoading ? null : () => _sendCode(isResend: true),
-            child: Text(context.s.resendCode, style: const TextStyle(color: AppColors.green700, fontWeight: FontWeight.w700)),
-          ),
+          QuietButton(
+              label: context.s.resendCode, onPressed: _isLoading ? null : () => _sendCode(isResend: true)),
         ],
       ),
     );

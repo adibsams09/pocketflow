@@ -52,10 +52,10 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  // A2: Material 3 filter chips keep the original gold accent.
-  test('filter chip label turns gold when selected', () {
+  // C3: chips are solid gold with dark text when picked.
+  test('filter chip label turns dark on gold when selected', () {
     final color = buildAppTheme().chipTheme.labelStyle!.color! as WidgetStateColor;
-    expect(color.resolve({WidgetState.selected}), AppColors.gold);
+    expect(color.resolve({WidgetState.selected}), AppColors.onPrimary);
     expect(color.resolve(<WidgetState>{}), AppColors.ink);
   });
 }

@@ -5,10 +5,10 @@ import '../l10n/app_strings.dart';
 import '../models/monthly_budget.dart';
 import '../models/transaction_category.dart';
 import '../providers/dashboard_provider.dart';
-import '../theme/app_colors.dart';
 import '../utils/date_utils.dart';
 import '../utils/error_messages.dart';
 import '../utils/money.dart';
+import '../widgets/design_a.dart';
 import '../widgets/form_fields.dart';
 
 /// What the student asked for when the sheet closed without saving.
@@ -33,11 +33,8 @@ Future<BudgetSheetAction?> showBudgetFormSheet(
   bool autoOn = false,
   List<TransactionCategory> availableCategories = const [],
 }) {
-  return showModalBottomSheet<BudgetSheetAction>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: AppColors.background,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+  return showAppSheet<BudgetSheetAction>(
+    context,
     builder: (_) => _BudgetForm(
       month: month,
       existing: existing,
@@ -111,80 +108,58 @@ class _BudgetFormState extends State<_BudgetForm> {
 
   @override
   Widget build(BuildContext context) {
-    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
     final editing = widget.existing != null;
     final title = editing
         ? widget.existing!.displayName
         : (_isOverall ? context.s.overallMonthlyBudget : context.s.newCategoryBudget);
 
-    return Padding(
-      padding: EdgeInsets.fromLTRB(20, 16, 20, 20 + bottomInset),
-      child: Form(
-        key: _formKey,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(color: AppColors.gray300, borderRadius: BorderRadius.circular(2)),
-              ),
-            ),
+    return Form(
+      key: _formKey,
+      child: AppSheet(
+        title: title,
+        subtitle: AppDates.formatMonthLong(widget.month),
+        children: [
+          if (editing && widget.autoOn) ...[
+            InfoBox(widget.existing!.isAuto ? context.s.budgetIsAutoInfo : context.s.budgetIsManualInfo),
             const SizedBox(height: 16),
-            Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.ink)),
-            const SizedBox(height: 2),
-            Text(AppDates.formatMonth(widget.month),
-                style: const TextStyle(fontSize: 12.5, color: AppColors.gray600)),
-            const SizedBox(height: 14),
-            if (editing && widget.autoOn) ...[
-              InfoBox(widget.existing!.isAuto
-                  ? context.s.budgetIsAutoInfo
-                  : context.s.budgetIsManualInfo),
-              const SizedBox(height: 12),
-            ],
-            if (_errorMessage != null) ...[
-              ErrorBanner(_errorMessage!),
-              const SizedBox(height: 12),
-            ],
-            if (!editing && !_isOverall) ...[
-              AppDropdownField<String>(
-                label: context.s.category,
-                value: _categoryId,
-                hint: widget.availableCategories.isEmpty ? context.s.allCategoriesHaveBudget : context.s.selectCategory,
-                icon: Icons.category_outlined,
-                items: [
-                  for (final c in widget.availableCategories)
-                    DropdownMenuItem(value: c.id, child: Text(c.name)),
-                ],
-                onChanged: _isSaving ? null : (v) => setState(() => _categoryId = v),
-                validator: (v) => v == null ? context.s.chooseCategory : null,
-              ),
-              const SizedBox(height: 14),
-            ],
-            MoneyField(label: context.s.monthlyLimit, controller: _amountController, enabled: !_isSaving),
-            const SizedBox(height: 20),
-            PrimaryButton(label: editing ? context.s.saveLimit : context.s.addBudget, onPressed: _save, isLoading: _isSaving),
-            if (editing && widget.autoOn && !widget.existing!.isAuto) ...[
-              const SizedBox(height: 8),
-              TextButton.icon(
-                onPressed: _isSaving ? null : () => Navigator.of(context).pop(BudgetSheetAction.resetToAuto),
-                icon: const Icon(Icons.autorenew, color: AppColors.green700, size: 19),
-                label: Text(context.s.resetToAuto,
-                    style: const TextStyle(color: AppColors.green700, fontWeight: FontWeight.w700)),
-              ),
-            ],
-            if (editing && !(widget.autoOn && widget.existing!.isAuto)) ...[
-              const SizedBox(height: 4),
-              TextButton.icon(
-                onPressed: _isSaving ? null : () => Navigator.of(context).pop(BudgetSheetAction.delete),
-                icon: const Icon(Icons.delete_outline, color: AppColors.red, size: 19),
-                label: Text(context.s.deleteBudget, style: const TextStyle(color: AppColors.red, fontWeight: FontWeight.w700)),
-              ),
-            ],
           ],
-        ),
+          if (_errorMessage != null) ...[
+            ErrorBanner(_errorMessage!),
+            const SizedBox(height: 12),
+          ],
+          if (!editing && !_isOverall) ...[
+            AppDropdownField<String>(
+              label: context.s.category,
+              value: _categoryId,
+              hint: widget.availableCategories.isEmpty ? context.s.allCategoriesHaveBudget : context.s.selectCategory,
+              items: [
+                for (final c in widget.availableCategories) DropdownMenuItem(value: c.id, child: Text(c.name)),
+              ],
+              onChanged: _isSaving ? null : (v) => setState(() => _categoryId = v),
+              validator: (v) => v == null ? context.s.chooseCategory : null,
+            ),
+            const SizedBox(height: 14),
+          ],
+          MoneyField(label: context.s.monthlyLimit, controller: _amountController, enabled: !_isSaving),
+          const SizedBox(height: 20),
+          PrimaryButton(
+              label: editing ? context.s.saveLimit : context.s.addBudget, onPressed: _save, isLoading: _isSaving),
+          if (editing && widget.autoOn && !widget.existing!.isAuto) ...[
+            const SizedBox(height: 12),
+            SecondaryButton(
+              label: context.s.resetToAuto,
+              icon: Icons.autorenew,
+              onPressed: _isSaving ? null : () => Navigator.of(context).pop(BudgetSheetAction.resetToAuto),
+            ),
+          ],
+          if (editing && !(widget.autoOn && widget.existing!.isAuto)) ...[
+            const SizedBox(height: 4),
+            DangerTextButton(
+              label: context.s.deleteBudget,
+              onPressed: _isSaving ? null : () => Navigator.of(context).pop(BudgetSheetAction.delete),
+            ),
+          ],
+        ],
       ),
     );
   }

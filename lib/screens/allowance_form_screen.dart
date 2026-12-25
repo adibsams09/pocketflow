@@ -9,6 +9,7 @@ import '../theme/app_colors.dart';
 import '../utils/date_utils.dart';
 import '../utils/error_messages.dart';
 import '../utils/money.dart';
+import '../widgets/design_a.dart';
 import '../widgets/form_fields.dart';
 
 /// Set up or edit the student's current allowance (Smart Allowance Tracker).
@@ -119,7 +120,7 @@ class _AllowanceFormScreenState extends State<AllowanceFormScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const gap = SizedBox(height: 14);
+    const gap = SizedBox(height: 16);
     final today = AppDates.today();
 
     return Scaffold(
@@ -137,19 +138,16 @@ class _AllowanceFormScreenState extends State<AllowanceFormScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      InfoBox(
-                        context.s.allowanceFormInfo,
-                      ),
+                      Text(context.s.allowanceFormInfo, style: mutedText),
                       const SizedBox(height: 16),
                       if (_errorMessage != null) ...[
                         ErrorBanner(_errorMessage!),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: 16),
                       ],
                       AppDropdownField<String>(
                         label: context.s.allowanceSource,
                         value: _source,
                         hint: context.s.selectSource,
-                        icon: Icons.account_balance_wallet_outlined,
                         items: [
                           for (final s in financialSources)
                             DropdownMenuItem(value: s.key, child: Text(s.label)),
@@ -188,80 +186,58 @@ class _AllowanceFormScreenState extends State<AllowanceFormScreen> {
                       ),
                       if (_dateError != null)
                         Padding(
-                          padding: const EdgeInsets.only(top: 6, left: 12),
-                          child: Text(_dateError!, style: const TextStyle(fontSize: 11.5, color: AppColors.red)),
+                          padding: const EdgeInsets.only(top: 6),
+                          child: FieldError(_dateError!),
                         ),
-                      const SizedBox(height: 8),
-                      SwitchListTile(
+                      const SizedBox(height: 10),
+                      SwitchRow(
+                        title: context.s.repeatAutomatically,
+                        subtitle: context.s.repeatAutomaticallySub,
                         value: _autoRenew,
                         onChanged: _isSaving ? null : (v) => setState(() => _autoRenew = v),
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(context.s.repeatAutomatically,
-                            style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AppColors.ink)),
-                        subtitle: Text(
-                          context.s.repeatAutomaticallySub,
-                          style: const TextStyle(fontSize: 11.5, color: AppColors.gray600),
-                        ),
                       ),
-                      Theme(
-                        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-                        child: ExpansionTile(
-                          tilePadding: EdgeInsets.zero,
-                          childrenPadding: EdgeInsets.zero,
-                          maintainState: true,
-                          initiallyExpanded: (widget.existing?.commitmentsCents ?? 0) > 0 ||
-                              (widget.existing?.reservedSavingsCents ?? 0) > 0 ||
-                              (widget.existing?.note ?? '').isNotEmpty,
-                          title: Text(context.s.moreOptionsAllowance,
-                              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.green700)),
-                          children: [
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 10),
-                              child: Text(context.s.moneyNotForDaily,
-                                  style: const TextStyle(fontSize: 12, color: AppColors.gray600)),
-                            ),
-                            MoneyField(
-                              label: context.s.compulsoryCommitments,
-                              controller: _commitmentsController,
-                              required: false,
-                              enabled: !_isSaving,
-                            ),
-                            gap,
-                            MoneyField(
-                              label: context.s.reservedSavings,
-                              controller: _reservedController,
-                              required: false,
-                              enabled: !_isSaving,
-                            ),
-                            gap,
-                            AppTextField(
-                              label: context.s.note,
-                              controller: _noteController,
-                              hint: context.s.optional,
-                              icon: Icons.edit_note_outlined,
-                              maxLength: 300,
-                              enabled: !_isSaving,
-                            ),
-                          ],
-                        ),
+                      const SizedBox(height: 10),
+                      MoreOptions(
+                        label: context.s.moreOptionsAllowance,
+                        initiallyOpen: (widget.existing?.commitmentsCents ?? 0) > 0 ||
+                            (widget.existing?.reservedSavingsCents ?? 0) > 0 ||
+                            (widget.existing?.note ?? '').isNotEmpty,
+                        children: [
+                          Text(context.s.moneyNotForDaily, style: mutedText),
+                          const SizedBox(height: 12),
+                          MoneyField(
+                            label: context.s.compulsoryCommitments,
+                            controller: _commitmentsController,
+                            required: false,
+                            enabled: !_isSaving,
+                          ),
+                          gap,
+                          MoneyField(
+                            label: context.s.reservedSavings,
+                            controller: _reservedController,
+                            required: false,
+                            enabled: !_isSaving,
+                          ),
+                          gap,
+                          AppTextField(
+                            label: context.s.note,
+                            controller: _noteController,
+                            hint: context.s.optional,
+                            maxLength: 300,
+                            enabled: !_isSaving,
+                          ),
+                        ],
                       ),
                       if (!_isEditing) ...[
                         const SizedBox(height: 10),
-                        SwitchListTile(
+                        SwitchRow(
+                          title: context.s.alsoRecordAsIncome,
+                          subtitle: context.s.alsoRecordAsIncomeSub,
                           value: _recordAsIncome,
                           onChanged: _isSaving ? null : (v) => setState(() => _recordAsIncome = v),
-                          contentPadding: EdgeInsets.zero,
-                          title: Text(
-                            context.s.alsoRecordAsIncome,
-                            style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AppColors.ink),
-                          ),
-                          subtitle: Text(
-                            context.s.alsoRecordAsIncomeSub,
-                            style: const TextStyle(fontSize: 11.5, color: AppColors.gray600),
-                          ),
                         ),
                       ],
-                      const SizedBox(height: 22),
+                      const SizedBox(height: 24),
                       PrimaryButton(label: context.s.saveAllowance, onPressed: _save, isLoading: _isSaving),
                     ],
                   ),

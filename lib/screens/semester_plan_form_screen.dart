@@ -7,12 +7,14 @@ import '../models/semester_plan.dart';
 import '../providers/dashboard_provider.dart';
 import '../providers/profile_provider.dart';
 import '../theme/app_colors.dart';
+import '../theme/app_theme.dart';
 import '../utils/allowance_renewal.dart';
 import '../utils/date_utils.dart';
 import '../utils/error_messages.dart';
 import '../utils/finance_calculator.dart';
 import '../utils/money.dart';
 import '../utils/validators.dart';
+import '../widgets/design_a.dart';
 import '../widgets/form_fields.dart';
 
 /// Create or edit the active semester plan (Semester Financial Planner).
@@ -156,7 +158,7 @@ class _SemesterPlanFormScreenState extends State<SemesterPlanFormScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const gap = SizedBox(height: 14);
+    const gap = SizedBox(height: 16);
     final today = AppDates.today();
     final plan = _currentPlan();
     final allowance = context.watch<DashboardProvider>().data?.allowance;
@@ -187,9 +189,7 @@ class _SemesterPlanFormScreenState extends State<SemesterPlanFormScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       if (!_isEditing) ...[
-                        InfoBox(
-                          context.s.semesterFormInfo,
-                        ),
+                        Text(context.s.semesterFormInfo, style: mutedText),
                         const SizedBox(height: 16),
                       ],
                       if (_errorMessage != null) ...[
@@ -199,7 +199,6 @@ class _SemesterPlanFormScreenState extends State<SemesterPlanFormScreen> {
                       AppTextField(
                         label: context.s.planName,
                         controller: _nameController,
-                        icon: Icons.school_outlined,
                         maxLength: 60,
                         enabled: !_isSaving,
                         validator: (v) => Validators.requiredField(v, 'a name', max: 60),
@@ -233,8 +232,8 @@ class _SemesterPlanFormScreenState extends State<SemesterPlanFormScreen> {
                       ),
                       if (_dateError != null)
                         Padding(
-                          padding: const EdgeInsets.only(top: 6, left: 12),
-                          child: Text(_dateError!, style: const TextStyle(fontSize: 11.5, color: AppColors.red)),
+                          padding: const EdgeInsets.only(top: 6),
+                          child: FieldError(_dateError!),
                         ),
                       if (_showLegacyMoney) ...[
                         const SizedBox(height: 22),
@@ -268,19 +267,11 @@ class _SemesterPlanFormScreenState extends State<SemesterPlanFormScreen> {
                       money(context.s.phoneData, _phoneController),
                       gap,
                       money(context.s.otherMonthlyCosts, _otherMonthlyController),
-                      Theme(
-                        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-                        child: ExpansionTile(
-                          tilePadding: EdgeInsets.zero,
-                          childrenPadding: EdgeInsets.zero,
-                          maintainState: true,
-                          initiallyExpanded: (widget.existing?.emergencySavingsCents ?? 0) > 0,
-                          title: Text(context.s.moreOptionsEmergency,
-                              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.green700)),
-                          children: [
-                            money(context.s.emergencySavingsSemester, _emergencyController),
-                          ],
-                        ),
+                      gap,
+                      MoreOptions(
+                        label: context.s.moreOptionsEmergency,
+                        initiallyOpen: (widget.existing?.emergencySavingsCents ?? 0) > 0,
+                        children: [money(context.s.emergencySavingsSemester, _emergencyController)],
                       ),
                       const SizedBox(height: 20),
                       _PlanPreview(plan: plan, allowance: allowance),
@@ -329,57 +320,35 @@ class _PlanPreview extends StatelessWidget {
     final daily = s.plannedDailyCents;
     final negative = spendable < 0;
 
-    Widget line(String label, String value, {bool bold = false, Color? color}) {
-      return Padding(
-        padding: const EdgeInsets.only(bottom: 6),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(label, style: const TextStyle(fontSize: 12.5, color: AppColors.heroMuted)),
-            ),
-            Text(
-              value,
-              style: TextStyle(
-                fontSize: bold ? 15 : 12.5,
-                fontWeight: bold ? FontWeight.w800 : FontWeight.w600,
-                color: color ?? AppColors.white,
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(colors: AppColors.primaryGradient),
-        borderRadius: BorderRadius.circular(18),
-      ),
+    return GlowCard(
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(context.s.yourSemesterBudgetCaps,
-              style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: AppColors.lime, letterSpacing: 0.6)),
+          Figure(
+            label: context.s.recommendedPerDay,
+            value: Money.format(daily),
+            size: AppText.figure,
+            color: negative ? AppColors.red : AppColors.ink,
+          ),
           const SizedBox(height: 12),
-          line(a != null ? context.s.allowanceForDays(s.totalDays) : context.s.moneyInPlan, Money.format(s.totalFundsCents)),
-          line(context.s.fixedCosts, '-${Money.format(p.tuitionCents + p.accommodationCents + p.otherCommitmentsCents)}'),
-          if (p.monthlyBillsCents > 0) line(context.s.monthlyBillsTimesSemester, '-${Money.format(p.billsForSemesterCents)}'),
-          if (p.emergencySavingsCents > 0) line(context.s.emergencySavings, '-${Money.format(p.emergencySavingsCents)}'),
-          const Divider(color: AppColors.white20, height: 16),
-          line(context.s.spendableForDays(s.totalDays), Money.format(spendable),
-              bold: true, color: negative ? const Color(0xFFFFB4B2) : AppColors.lime),
-          line(context.s.recommendedPerMonth, Money.format(daily * 30)),
-          line(context.s.recommendedPerWeek, Money.format(daily * 7)),
-          line(context.s.recommendedPerDay, Money.format(daily), bold: true),
-          if (negative)
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: Text(
-                context.s.costsMoreThanMoney,
-                style: const TextStyle(fontSize: 11.5, color: Color(0xFFFFB4B2), fontWeight: FontWeight.w600),
-              ),
-            ),
+          LineItem(context.s.recommendedPerWeek, Money.format(daily * 7)),
+          LineItem(context.s.recommendedPerMonth, Money.format(daily * 30)),
+          const Divider(height: 24, color: AppColors.fieldBorder),
+          LineItem(
+              a != null ? context.s.allowanceForDays(s.totalDays) : context.s.moneyInPlan, Money.format(s.totalFundsCents)),
+          LineItem(context.s.fixedCosts,
+              '−${Money.format(p.tuitionCents + p.accommodationCents + p.otherCommitmentsCents)}'),
+          if (p.monthlyBillsCents > 0)
+            LineItem(context.s.monthlyBillsTimesSemester, '−${Money.format(p.billsForSemesterCents)}'),
+          if (p.emergencySavingsCents > 0)
+            LineItem(context.s.emergencySavings, '−${Money.format(p.emergencySavingsCents)}'),
+          const Divider(height: 24, color: AppColors.fieldBorder),
+          LineItem(context.s.spendableForDays(s.totalDays), Money.format(spendable),
+              strong: true, valueColor: negative ? AppColors.red : AppColors.gold),
+          if (negative) ...[
+            const SizedBox(height: 10),
+            NoteBox(context.s.costsMoreThanMoney, kind: NoteKind.error),
+          ],
         ],
       ),
     );

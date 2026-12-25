@@ -49,7 +49,7 @@ class SavingsGoalsScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            ScreenHeader(context.s.savingsGoalsTitle, large: true),
+            ScreenHeader(context.s.savingsGoalsTitle),
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(20, 6, 20, 96),

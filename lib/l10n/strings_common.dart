@@ -11,6 +11,7 @@ mixin _CommonStrings on _StringsBase {
 
   // ---- Buttons and small words ----
   String get cancel => _t('Cancel', 'Batal');
+  String get notNow => _t('Not now', 'Bukan sekarang');
   String get back => _t('Back', 'Kembali');
   String get edit => _t('Edit', 'Edit');
   String get add => _t('Add', 'Tambah');

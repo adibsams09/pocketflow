@@ -7,7 +7,7 @@ import '../models/transaction_category.dart';
 import '../providers/dashboard_provider.dart';
 import '../theme/app_colors.dart';
 import '../utils/error_messages.dart';
-import '../widgets/dashboard/dashboard_card.dart';
+import '../widgets/design_a.dart';
 import '../widgets/form_fields.dart';
 import 'category_form_sheet.dart';
 
@@ -69,47 +69,39 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
     final expense = all.where((c) => c.isCustom && c.isExpense).toList();
     final income = all.where((c) => c.isCustom && c.isIncome).toList();
 
-    Widget section(String title, String type, List<TransactionCategory> items) => DashboardCard(
-          title: title,
-          icon: type == 'expense' ? Icons.remove_circle_outline : Icons.add_circle_outline,
-          actionLabel: context.s.add,
-          onAction: () => _add(type),
-          child: items.isEmpty
-              ? Text(context.s.noneYetSystemAvailable,
-                  style: const TextStyle(fontSize: 12.5, color: AppColors.gray600))
-              : Column(
-                  children: [
-                    for (final c in items)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 2),
-                        child: Row(
-                          children: [
-                            Icon(categoryIcon(c.icon), size: 18, color: AppColors.green700),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Text(c.name,
-                                  style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: AppColors.ink)),
-                            ),
-                            if (_busyId == c.id)
-                              const Padding(
-                                padding: EdgeInsets.all(12),
-                                child: SizedBox(
-                                  width: 18,
-                                  height: 18,
-                                  child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.red),
-                                ),
-                              )
-                            else
-                              IconButton(
-                                tooltip: context.s.delete,
-                                onPressed: _busyId == null ? () => _delete(c) : null,
-                                icon: const Icon(Icons.delete_outline, color: AppColors.red),
-                              ),
-                          ],
+    Widget section(String title, String type, List<TransactionCategory> items) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SectionTitle(title, actionLabel: context.s.add, onAction: () => _add(type)),
+            const SizedBox(height: 4),
+            if (items.isEmpty)
+              Container(
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(24)),
+                child: Text(context.s.noneYetSystemAvailable, style: mutedText),
+              )
+            else
+              for (final c in items)
+                NavRow(
+                  icon: categoryIcon(c.icon),
+                  iconColor: c.isIncome ? AppColors.teal : AppColors.gold,
+                  title: c.name,
+                  subtitle: c.isIncome ? null : (c.isEssential ? context.s.needs : context.s.wants),
+                  trailing: _busyId == c.id
+                      ? const Padding(
+                          padding: EdgeInsets.all(14),
+                          child: SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.red)),
+                        )
+                      : IconButton(
+                          tooltip: context.s.delete,
+                          onPressed: _busyId == null ? () => _delete(c) : null,
+                          icon: const Icon(Icons.delete_outline, size: 22, color: AppColors.red),
                         ),
-                      ),
-                  ],
                 ),
+          ],
         );
 
     return Scaffold(
@@ -123,13 +115,11 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(20, 6, 20, 32),
                 children: [
+                  Text(context.s.onlyYourCategories, style: mutedText),
+                  const SizedBox(height: 14),
                   section(context.s.expenseCategories, 'expense', expense),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 18),
                   section(context.s.incomeCategories, 'income', income),
-                  const SizedBox(height: 14),
-                  InfoBox(
-                    context.s.onlyYourCategories,
-                  ),
                 ],
               ),
             ),

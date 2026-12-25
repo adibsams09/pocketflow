@@ -4,7 +4,10 @@ import 'package:provider/provider.dart';
 import '../l10n/app_strings.dart';
 import '../providers/dashboard_provider.dart';
 import '../theme/app_colors.dart';
+import '../theme/app_theme.dart';
 import '../utils/error_messages.dart';
+import '../widgets/design_a.dart';
+import '../widgets/form_fields.dart';
 
 const String resetConfirmWord = 'RESET';
 
@@ -62,64 +65,31 @@ class _ResetDataDialogState extends State<_ResetDataDialog> {
   @override
   Widget build(BuildContext context) {
     final confirmed = isResetConfirmed(_controller.text);
-    return AlertDialog(
-      backgroundColor: AppColors.surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-      title: Text(context.s.resetAllMyDataQ,
-          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.red)),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              context.s.resetDeletesAll,
-              style: const TextStyle(fontSize: 13, color: AppColors.gray700, height: 1.4),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              context.s.resetKeepsAccount,
-              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.ink, height: 1.4),
-            ),
-            const SizedBox(height: 14),
-            Text(context.s.typeToConfirm(resetConfirmWord),
-                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.gray700)),
-            const SizedBox(height: 6),
-            TextField(
-              controller: _controller,
-              enabled: !_busy,
-              autocorrect: false,
-              textCapitalization: TextCapitalization.characters,
-              onChanged: (_) => setState(() {}),
-              decoration: InputDecoration(
-                hintText: resetConfirmWord,
-                isDense: true,
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-              ),
-            ),
-            if (_error != null) ...[
-              const SizedBox(height: 10),
-              Text(_error!, style: const TextStyle(fontSize: 12.5, color: AppColors.red)),
-            ],
-          ],
+    return AppDialog(
+      icon: Icons.warning_amber_rounded,
+      color: AppColors.red,
+      title: context.s.resetAllMyDataQ,
+      buttons: [
+        DangerButton(label: context.s.deleteEverything, onPressed: confirmed ? _reset : null, isLoading: _busy),
+        QuietButton(label: context.s.cancel, onPressed: _busy ? null : () => Navigator.of(context).pop(false)),
+      ],
+      children: [
+        Text(context.s.resetDeletesAll, style: mutedText),
+        const SizedBox(height: 8),
+        Text(context.s.resetKeepsAccount,
+            style: const TextStyle(
+                fontSize: AppText.small, fontWeight: FontWeight.w700, color: AppColors.ink, height: 1.4)),
+        const SizedBox(height: 16),
+        AppTextField(
+          label: context.s.typeToConfirm(resetConfirmWord),
+          controller: _controller,
+          enabled: !_busy,
+          hint: resetConfirmWord,
+          helper: context.s.buttonOnAfterWord,
+          textCapitalization: TextCapitalization.characters,
+          onChanged: (_) => setState(() {}),
         ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: _busy ? null : () => Navigator.of(context).pop(false),
-          child: Text(context.s.cancel, style: const TextStyle(color: AppColors.gray700, fontWeight: FontWeight.w600)),
-        ),
-        TextButton(
-          onPressed: confirmed && !_busy ? _reset : null,
-          child: _busy
-              ? const SizedBox(
-                  width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.red))
-              : Text(context.s.deleteEverything,
-                  style: TextStyle(
-                    color: confirmed ? AppColors.red : AppColors.gray300,
-                    fontWeight: FontWeight.w700,
-                  )),
-        ),
+        if (_error != null) ...[const SizedBox(height: 10), FieldError(_error!)],
       ],
     );
   }

@@ -44,21 +44,18 @@ mixin _AllowanceStrings on _StringsBase {
   String get expensesNotDeleted => _t('Your expenses in this period will not be deleted.', 'Perbelanjaan anda dalam tempoh ini tidak akan dipadam.');
 
   // ---- allowance_tracker_card.dart ----
-  String get allowanceTrackerCaps => _t('STUDENT ALLOWANCE TRACKER', 'PENJEJAK ELAUN PELAJAR');
   String get howLongAllowance => _t('How long will your allowance last?', 'Berapa lama elaun anda akan bertahan?');
   String get recordAllowanceHint => _t('Record your PTPTN, scholarship or family allowance to get a safe daily spending limit.', 'Rekod PTPTN, biasiswa atau elaun keluarga untuk mendapat had belanja harian yang selamat.');
   String get overspentBy => _t('Overspent by', 'Terlebih belanja');
   String get allowanceLeft => _t('Allowance left', 'Baki elaun');
   String percentMoneyUsed(int percent) => _t('$percent% of available money used', '$percent% daripada wang tersedia telah digunakan');
-  String includesOtherIncome(String amount) => _t('Includes $amount other income received this period', 'Termasuk $amount pendapatan lain yang diterima dalam tempoh ini');
+  String get otherIncome => _t('Other income', 'Pendapatan lain');
   String get spent => _t('Spent', 'Dibelanja');
   String get setAside => _t('Set aside', 'Diasingkan');
   String get nextAllowancePassed => _t('Your next allowance date has passed. Record the new allowance to keep tracking.', 'Tarikh elaun seterusnya sudah berlalu. Rekod elaun baharu untuk terus menjejak.');
-  String get record => _t('Record', 'Rekod');
   String safeToSpendPerDay(String amount) => _t('Safe to spend: $amount / day', 'Selamat dibelanjakan: $amount / hari');
   String daysUntilNextAllowance(int days) => _t('$days ${days == 1 ? 'day' : 'days'} until your next allowance', '$days hari lagi sebelum elaun seterusnya');
   String get survivalModeLink => _t('Survival Mode ›', 'Mod Survival ›');
-  String get historyDetailsLink => _t('History & details ›', 'Sejarah & butiran ›');
 
   // ---- savings_goals_screen.dart ----
   String get newGoal => _t('New goal', 'Matlamat baharu');
@@ -146,7 +143,9 @@ mixin _AllowanceStrings on _StringsBase {
   String get noSplitsYet => _t('No splits yet', 'Belum ada pembahagian');
   String get savedCalculationsHere => _t('Your saved calculations will appear here.', 'Pengiraan yang disimpan akan dipaparkan di sini.');
   String peopleCount(int n) => _t('$n ${n == 1 ? 'person' : 'people'}', '$n orang');
-  String get eachPersonPaysCaps => _t('EACH PERSON PAYS', 'SETIAP ORANG BAYAR');
+  String get fewerPeople => _t('Fewer people', 'Kurangkan orang');
+  String get morePeople => _t('More people', 'Tambah orang');
+  String get eachPersonPays => _t('Each person pays', 'Setiap orang bayar');
   String get enterTotalToCalculate => _t('Enter the total amount to calculate.', 'Masukkan jumlah keseluruhan untuk mengira.');
   String splitEven(String total, int people) => _t('$total ÷ $people people', '$total ÷ $people orang');
   String splitUneven(String total, int people, int extra, String higher) => _t('$total ÷ $people people. $extra ${extra == 1 ? 'person pays' : 'people pay'} $higher so the total adds up exactly.', '$total ÷ $people orang. $extra orang membayar $higher supaya jumlahnya tepat.');

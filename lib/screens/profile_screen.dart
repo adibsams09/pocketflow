@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../constants/student_options.dart';
 import '../l10n/app_language.dart';
 import '../l10n/app_strings.dart';
 import '../models/student_profile.dart';
@@ -24,6 +23,7 @@ import 'privacy_security_screen.dart';
 import 'recurring_list_screen.dart';
 import 'reset_data_dialog.dart';
 import 'savings_goals_screen.dart';
+import 'semester_detail_screen.dart';
 import 'shared_expense_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -45,7 +45,7 @@ class ProfileScreen extends StatelessWidget {
       title: context.s.logOutQ,
       message: context.s.logOutMessage,
       confirmLabel: context.s.logOut,
-      isDestructive: true,
+      icon: Icons.logout,
     );
     if (!confirmed || !context.mounted) return;
 
@@ -71,8 +71,8 @@ class ProfileScreen extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 6),
-              child: Text(context.s.navProfile, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: AppColors.ink)),
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 14),
+              child: ScreenTitle(context.s.navProfile),
             ),
             Expanded(
               child: RefreshIndicator(
@@ -85,7 +85,7 @@ class ProfileScreen extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       if (profile != null)
-                        _ProfileHeader(profile: profile)
+                        _ProfileHeader(profile: profile, onEdit: () => _openEdit(context, profile))
                       else if (provider.isLoading)
                         const _HeaderPlaceholder()
                       else
@@ -95,122 +95,103 @@ class ProfileScreen extends StatelessWidget {
                         ),
                       if (profile != null && !profile.isAcademicInfoComplete) ...[
                         const SizedBox(height: 12),
-                        _CompleteProfileBanner(
-                          onTap: () => _openEdit(context, profile),
-                        ),
+                        NoteBox(context.s.completeAcademicProfile,
+                            kind: NoteKind.warning, onTap: () => _openEdit(context, profile)),
                       ],
-                      const SizedBox(height: 12),
-                      Material(
-                        color: Colors.transparent,
-                        child: Column(
-                          children: [
-                            _MenuTile(
-                              icon: Icons.translate,
-                              title: context.s.language,
-                              sub: context.watch<LanguageProvider>().language.nativeName,
-                              onTap: () => showLanguagePicker(context),
-                            ),
-                            _MenuTile(
-                              icon: Icons.school_outlined,
-                              title: context.s.editStudentProfile,
-                              sub: context.s.editProfileSub,
-                              onTap: profile == null ? null : () => _openEdit(context, profile),
-                            ),
-                            _MenuTile(
-                              icon: Icons.track_changes_outlined,
-                              title: context.s.monthlyBudget,
-                              sub: context.s.monthlyBudgetSub,
-                              onTap: onGoToTab == null ? null : () => onGoToTab!(2),
-                            ),
-                            _MenuTile(
-                              icon: Icons.account_balance_wallet_outlined,
-                              title: context.s.allowance,
-                              sub: context.s.allowanceSub,
-                              onTap: () => Navigator.of(context)
-                                  .push(MaterialPageRoute(builder: (_) => const AllowanceDetailScreen())),
-                            ),
-                            _MenuTile(
-                              icon: Icons.savings_outlined,
-                              title: context.s.savingsGoals,
-                              sub: context.s.savingsGoalsSub,
-                              onTap: () => Navigator.of(context)
-                                  .push(MaterialPageRoute(builder: (_) => const SavingsGoalsScreen())),
-                            ),
-                            _MenuTile(
-                              icon: Icons.repeat,
-                              title: context.s.recurringTransactions,
-                              sub: context.s.recurringSub,
-                              onTap: () => Navigator.of(context)
-                                  .push(MaterialPageRoute(builder: (_) => const RecurringListScreen())),
-                            ),
-                            _MenuTile(
-                              icon: Icons.school_outlined,
-                              title: context.s.learn,
-                              sub: context.s.learnSub,
-                              onTap: () => Navigator.of(context)
-                                  .push(MaterialPageRoute(builder: (_) => const LearnScreen())),
-                            ),
-                            _MenuTile(
-                              icon: Icons.category_outlined,
-                              title: context.s.myCategories,
-                              sub: context.s.myCategoriesSub,
-                              onTap: () => Navigator.of(context)
-                                  .push(MaterialPageRoute(builder: (_) => const CategoriesScreen())),
-                            ),
-                            _MenuTile(
-                              icon: Icons.call_split,
-                              title: context.s.sharedExpenses,
-                              sub: context.s.sharedExpensesSub,
-                              onTap: () => Navigator.of(context)
-                                  .push(MaterialPageRoute(builder: (_) => const SharedExpenseScreen())),
-                            ),
-                            _MenuTile(
-                              icon: Icons.notifications_outlined,
-                              title: context.s.notifications,
-                              sub: context.s.notificationsSub,
-                              onTap: () => Navigator.of(context)
-                                  .push(MaterialPageRoute(builder: (_) => const NotificationsScreen())),
-                            ),
-                            _MenuTile(
-                              icon: Icons.settings_outlined,
-                              title: context.s.notificationSettings,
-                              sub: context.s.notificationSettingsSub,
-                              onTap: () => Navigator.of(context)
-                                  .push(MaterialPageRoute(builder: (_) => const NotificationSettingsScreen())),
-                            ),
-                            _MenuTile(
-                              icon: Icons.shield_outlined,
-                              title: context.s.privacySecurity,
-                              sub: context.s.privacySecuritySub,
-                              onTap: () => Navigator.of(context)
-                                  .push(MaterialPageRoute(builder: (_) => const PrivacySecurityScreen())),
-                            ),
-                          ],
-                        ),
+                      const SizedBox(height: 22),
+                      SectionTitle(context.s.sectionMoney),
+                      const SizedBox(height: 6),
+                      NavRow(
+                        icon: Icons.account_balance_wallet_outlined,
+                        title: context.s.allowance,
+                        subtitle: context.s.allowanceSub,
+                        onTap: () => _open(context, const AllowanceDetailScreen()),
                       ),
-                      const Divider(height: 24),
-                      Material(
-                        color: Colors.transparent,
-                        child: Column(
-                          children: [
-                            _MenuTile(
-                              icon: Icons.delete_forever_outlined,
-                              title: context.s.resetAllMyData,
-                              sub: context.s.resetAllMyDataSub,
-                              danger: true,
-                              showChevron: false,
-                              onTap: () => _reset(context),
-                            ),
-                            _MenuTile(
-                              icon: Icons.logout_outlined,
-                              title: context.s.logOut,
-                              sub: '',
-                              danger: true,
-                              showChevron: false,
-                              onTap: () => _logout(context),
-                            ),
-                          ],
-                        ),
+                      NavRow(
+                        icon: Icons.calendar_month_outlined,
+                        title: context.s.semesterWord,
+                        subtitle: context.s.semesterSub,
+                        onTap: () => _open(context, const SemesterDetailScreen()),
+                      ),
+                      NavRow(
+                        icon: Icons.track_changes_outlined,
+                        title: context.s.monthlyBudget,
+                        subtitle: context.s.monthlyBudgetSub,
+                        onTap: onGoToTab == null ? null : () => onGoToTab!(2),
+                      ),
+                      NavRow(
+                        icon: Icons.savings_outlined,
+                        title: context.s.savingsGoals,
+                        subtitle: context.s.savingsGoalsSub,
+                        onTap: () => _open(context, const SavingsGoalsScreen()),
+                      ),
+                      NavRow(
+                        icon: Icons.repeat,
+                        title: context.s.recurringTransactions,
+                        subtitle: context.s.recurringSub,
+                        onTap: () => _open(context, const RecurringListScreen()),
+                      ),
+                      NavRow(
+                        icon: Icons.call_split,
+                        title: context.s.sharedExpenses,
+                        subtitle: context.s.sharedExpensesSub,
+                        onTap: () => _open(context, const SharedExpenseScreen()),
+                      ),
+                      NavRow(
+                        icon: Icons.sell_outlined,
+                        title: context.s.myCategories,
+                        subtitle: context.s.myCategoriesSub,
+                        onTap: () => _open(context, const CategoriesScreen()),
+                      ),
+                      const SizedBox(height: 22),
+                      SectionTitle(context.s.learn),
+                      const SizedBox(height: 6),
+                      NavRow(
+                        icon: Icons.menu_book_outlined,
+                        title: context.s.financialLiteracy,
+                        subtitle: context.s.learnSub,
+                        onTap: () => _open(context, const LearnScreen()),
+                      ),
+                      const SizedBox(height: 22),
+                      SectionTitle(context.s.sectionSettings),
+                      const SizedBox(height: 6),
+                      NavRow(
+                        icon: Icons.language,
+                        title: context.s.language,
+                        subtitle: context.watch<LanguageProvider>().language.nativeName,
+                        onTap: () => showLanguagePicker(context),
+                      ),
+                      NavRow(
+                        icon: Icons.notifications_outlined,
+                        title: context.s.notifications,
+                        subtitle: context.s.notificationsSub,
+                        onTap: () => _open(context, const NotificationsScreen()),
+                      ),
+                      NavRow(
+                        icon: Icons.settings_outlined,
+                        title: context.s.notificationSettings,
+                        subtitle: context.s.notificationSettingsSub,
+                        onTap: () => _open(context, const NotificationSettingsScreen()),
+                      ),
+                      NavRow(
+                        icon: Icons.lock_outline,
+                        title: context.s.privacySecurity,
+                        subtitle: context.s.privacySecuritySub,
+                        onTap: () => _open(context, const PrivacySecurityScreen()),
+                      ),
+                      NavRow(
+                        icon: Icons.delete_forever_outlined,
+                        title: context.s.resetAllMyData,
+                        subtitle: context.s.resetAllMyDataSub,
+                        danger: true,
+                        onTap: () => _reset(context),
+                      ),
+                      const SizedBox(height: 18),
+                      DangerButton(
+                        label: context.s.logOut,
+                        icon: Icons.logout,
+                        outlined: true,
+                        onPressed: () => _logout(context),
                       ),
                     ],
                   ),
@@ -223,6 +204,9 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
+  void _open(BuildContext context, Widget screen) =>
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
+
   void _openEdit(BuildContext context, StudentProfile profile) {
     Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => EditProfileScreen(profile: profile)),
@@ -230,81 +214,76 @@ class ProfileScreen extends StatelessWidget {
   }
 }
 
-/// Design A: large avatar in the middle, name, email and study details
-/// directly on the background (no card).
+/// Avatar, name, study year and email, with the edit button.
 class _ProfileHeader extends StatelessWidget {
   final StudentProfile profile;
-  const _ProfileHeader({required this.profile});
+  final VoidCallback onEdit;
+  const _ProfileHeader({required this.profile, required this.onEdit});
 
   @override
   Widget build(BuildContext context) {
-    final source = financialSourceFor(profile.mainFinancialSource);
-
-    return SizedBox(
-      width: double.infinity,
+    return GlowCard(
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const SizedBox(height: 6),
-          // Tap the avatar to choose a cat (24/12/2026).
-          Semantics(
-            button: true,
-            label: context.s.changeAvatar,
-            child: InkWell(
-              onTap: () => showAvatarPicker(context),
-              customBorder: const CircleBorder(),
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  ProfileAvatar(profile: profile, size: 96),
-                  Positioned(
-                    right: 0,
-                    bottom: 0,
-                    child: Container(
-                      width: 30,
-                      height: 30,
-                      decoration: BoxDecoration(
-                        color: AppColors.gold,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: AppColors.background, width: 3),
-                      ),
-                      child: const Icon(Icons.edit_rounded, size: 14, color: AppColors.onPrimary),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            profile.fullName,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-                fontFamily: AppFonts.display, fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.white),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            profile.email,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 13, color: AppColors.gray600),
-          ),
-          const SizedBox(height: 12),
-          Wrap(
-            alignment: WrapAlignment.center,
-            spacing: 8,
-            runSpacing: 8,
+          Row(
             children: [
-              _Chip(context.s.yearN(profile.yearOfStudy)),
-              _Chip(context.s.semesterN(profile.currentSemester)),
-              _Chip(source.label, icon: source.icon),
+              // Tap the avatar to choose a cat (24/12/2026).
+              Semantics(
+                button: true,
+                label: context.s.changeAvatar,
+                child: InkWell(
+                  onTap: () => showAvatarPicker(context),
+                  customBorder: const CircleBorder(),
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      ProfileAvatar(profile: profile, size: 72),
+                      Positioned(
+                        right: -2,
+                        bottom: -2,
+                        child: Container(
+                          width: 26,
+                          height: 26,
+                          decoration: BoxDecoration(
+                            color: AppColors.gold,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: AppColors.surface, width: 3),
+                          ),
+                          child: const Icon(Icons.edit_rounded, size: 12, color: AppColors.onPrimary),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      profile.fullName,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          fontSize: AppText.section, fontWeight: FontWeight.w700, color: AppColors.ink, height: 1.25),
+                    ),
+                    const SizedBox(height: 4),
+                    Text('${context.s.yearN(profile.yearOfStudy)} · ${context.s.semesterN(profile.currentSemester)}',
+                        style: mutedText),
+                    Text(profile.email, maxLines: 1, overflow: TextOverflow.ellipsis, style: mutedText),
+                  ],
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 14),
           _HeaderLine(icon: Icons.account_balance_outlined, text: profile.university),
           const SizedBox(height: 6),
           _HeaderLine(icon: Icons.menu_book_outlined, text: profile.programme),
+          const SizedBox(height: 16),
+          SecondaryButton(label: context.s.editStudentProfile, icon: Icons.edit_outlined, onPressed: onEdit),
         ],
       ),
     );
@@ -319,41 +298,12 @@ class _HeaderLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 15, color: AppColors.heroMuted),
-        const SizedBox(width: 7),
-        Flexible(
-          child: Text(
-            text,
-            style: const TextStyle(fontSize: 12.5, color: AppColors.heroMuted, fontWeight: FontWeight.w600, height: 1.3),
-          ),
-        ),
+        Padding(padding: const EdgeInsets.only(top: 1), child: Icon(icon, size: 16, color: AppColors.gray600)),
+        const SizedBox(width: 8),
+        Expanded(child: Text(text, style: mutedText)),
       ],
-    );
-  }
-}
-
-class _Chip extends StatelessWidget {
-  final String label;
-  final IconData? icon;
-  const _Chip(this.label, {this.icon});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(color: AppColors.white14, borderRadius: BorderRadius.circular(100)),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (icon != null) ...[
-            Icon(icon, size: 12, color: AppColors.lime),
-            const SizedBox(width: 5),
-          ],
-          Text(label, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.white)),
-        ],
-      ),
     );
   }
 }
@@ -366,9 +316,9 @@ class _HeaderPlaceholder extends StatelessWidget {
     return Container(
       height: 150,
       width: double.infinity,
-      decoration: BoxDecoration(color: AppColors.green100, borderRadius: BorderRadius.circular(18)),
+      decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(24)),
       alignment: Alignment.center,
-      child: const CircularProgressIndicator(color: AppColors.green700),
+      child: const CircularProgressIndicator(color: AppColors.gold),
     );
   }
 }
@@ -387,101 +337,9 @@ class _ProfileError extends StatelessWidget {
         const SizedBox(height: 8),
         Align(
           alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            onPressed: onRetry,
-            icon: const Icon(Icons.refresh, size: 18, color: AppColors.green700),
-            label: Text(context.s.tryAgain, style: const TextStyle(color: AppColors.green700, fontWeight: FontWeight.w700)),
-          ),
+          child: QuietButton(label: context.s.tryAgain, icon: Icons.refresh, onPressed: onRetry),
         ),
       ],
-    );
-  }
-}
-
-class _CompleteProfileBanner extends StatelessWidget {
-  final VoidCallback onTap;
-  const _CompleteProfileBanner({required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.amberBg,
-      borderRadius: BorderRadius.circular(14),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Row(
-            children: [
-              const Icon(Icons.info_outline, size: 18, color: AppColors.amber),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  context.s.completeAcademicProfile,
-                  style: const TextStyle(fontSize: 12, color: AppColors.goldLight, fontWeight: FontWeight.w600, height: 1.35),
-                ),
-              ),
-              const Icon(Icons.chevron_right, size: 18, color: AppColors.amber),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _MenuTile extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String sub;
-  final bool danger;
-  final bool showChevron;
-  final VoidCallback? onTap;
-
-  const _MenuTile({
-    required this.icon,
-    required this.title,
-    required this.sub,
-    this.danger = false,
-    this.showChevron = true,
-    this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 10),
-        child: Row(
-          children: [
-            RoundIcon(
-              icon,
-              color: danger ? AppColors.red : AppColors.gold,
-              background: danger ? AppColors.redBg : AppColors.surfaceHigh,
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: danger ? AppColors.red : AppColors.ink),
-                  ),
-                  if (sub.isNotEmpty) ...[
-                    const SizedBox(height: 2),
-                    Text(sub, style: const TextStyle(fontSize: 12, color: AppColors.gray600)),
-                  ],
-                ],
-              ),
-            ),
-            if (showChevron) const Icon(Icons.chevron_right, size: 18, color: AppColors.gray500),
-          ],
-        ),
-      ),
     );
   }
 }

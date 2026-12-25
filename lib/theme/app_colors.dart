@@ -39,6 +39,7 @@ class AppColors {
   static const disabledText = Color(0xFFA8A4C4);
   static const outline = Color(0xFF8A86B8); // secondary button border
   static const fieldBorder = Color(0xFF625E94);
+  static const switchOff = Color(0xFF4A4775);
 
   // ---- Chart / ring colours ----
   static const purple = Color(0xFF8B6CF6);

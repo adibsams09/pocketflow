@@ -8,10 +8,12 @@ import '../models/semester_plan.dart';
 import '../providers/dashboard_provider.dart';
 import '../providers/profile_provider.dart';
 import '../theme/app_colors.dart';
+import '../theme/app_theme.dart';
 import '../utils/auto_budget.dart';
 import '../utils/date_utils.dart';
 import '../utils/error_messages.dart';
 import '../utils/money.dart';
+import '../widgets/design_a.dart';
 import '../widgets/form_fields.dart';
 
 /// Three-step setup: allowance -> semester (optional) -> suggested budgets.
@@ -199,10 +201,10 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
                     if (i > 0) const SizedBox(width: 6),
                     Expanded(
                       child: Container(
-                        height: 5,
+                        height: 6,
                         decoration: BoxDecoration(
-                          color: i <= _step ? AppColors.green600 : AppColors.gray200,
-                          borderRadius: BorderRadius.circular(5),
+                          color: i <= _step ? AppColors.gold : AppColors.surfaceHigh,
+                          borderRadius: BorderRadius.circular(6),
                         ),
                       ),
                     ),
@@ -216,9 +218,8 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(titles[_step],
-                        style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.ink)),
-                    const SizedBox(height: 14),
+                    ScreenTitle(titles[_step]),
+                    const SizedBox(height: 6),
                     if (_error != null) ...[
                       ErrorBanner(_error!),
                       const SizedBox(height: 12),
@@ -241,20 +242,17 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        InfoBox(
-          context.s.wizardAllowanceInfo,
-        ),
-        const SizedBox(height: 14),
+        Text(context.s.wizardAllowanceInfo, style: mutedText),
+        const SizedBox(height: 16),
         AppDropdownField<String>(
           label: context.s.mainSource,
           value: _source,
-          icon: Icons.account_balance_wallet_outlined,
           items: [for (final s in financialSources) DropdownMenuItem(value: s.key, child: Text(s.label))],
           onChanged: (v) => setState(() => _source = v ?? _source),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 16),
         MoneyField(label: context.s.amount, controller: _allowanceController, required: false),
-        const SizedBox(height: 14),
+        const SizedBox(height: 16),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -279,26 +277,25 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
             ),
           ],
         ),
-        SwitchListTile(
+        const SizedBox(height: 10),
+        SwitchRow(
+          title: context.s.repeatAutomatically,
+          subtitle: context.s.createNextAllowance,
           value: _autoRenew,
           onChanged: (v) => setState(() => _autoRenew = v),
-          contentPadding: EdgeInsets.zero,
-          title: Text(context.s.repeatAutomatically,
-              style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AppColors.ink)),
-          subtitle: Text(context.s.createNextAllowance,
-              style: const TextStyle(fontSize: 11.5, color: AppColors.gray600)),
         ),
         const SizedBox(height: 12),
         PrimaryButton(label: context.s.next, onPressed: () {
           _skipAllowance = false;
           _next1();
         }),
-        TextButton(
+        const SizedBox(height: 4),
+        QuietButton(
+          label: context.s.noAllowance,
           onPressed: () {
             _skipAllowance = true;
             _next1();
           },
-          child: Text(context.s.noAllowance, style: const TextStyle(color: AppColors.gray700)),
         ),
       ],
     );
@@ -309,8 +306,8 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        InfoBox(context.s.wizardSemesterInfo),
-        const SizedBox(height: 14),
+        Text(context.s.wizardSemesterInfo, style: mutedText),
+        const SizedBox(height: 16),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -335,7 +332,7 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
             ),
           ],
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 16),
         FormSectionTitle(context.s.fixedCosts, subtitle: context.s.fixedCostsSub),
         MoneyField(
           label: context.s.tuitionFees,
@@ -343,7 +340,7 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
           allowZero: true,
           hint: context.s.enterZeroIfNone,
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 16),
         MoneyField(
           label: context.s.accommodationFees,
           controller: _accommodationController,
@@ -351,32 +348,48 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
           hint: context.s.enterZeroIfNone,
         ),
         const SizedBox(height: 18),
-        FormSectionTitle(context.s.monthlyBills, subtitle: context.s.optionalPerMonth),
-        MoneyField(label: context.s.internetWifi, controller: _internetController, required: false),
-        const SizedBox(height: 14),
-        MoneyField(label: context.s.waterElectricity, controller: _utilitiesController, required: false),
-        const SizedBox(height: 14),
-        MoneyField(label: context.s.phoneData, controller: _phoneController, required: false),
-        const SizedBox(height: 14),
-        MoneyField(label: context.s.otherMonthlyCosts, controller: _otherMonthlyController, required: false),
-        const SizedBox(height: 18),
+        MoreOptions(
+          label: context.s.monthlyBills,
+          children: [
+            Text(context.s.optionalPerMonth, style: mutedText),
+            const SizedBox(height: 16),
+            MoneyField(label: context.s.internetWifi, controller: _internetController, required: false),
+            const SizedBox(height: 16),
+            MoneyField(label: context.s.waterElectricity, controller: _utilitiesController, required: false),
+            const SizedBox(height: 16),
+            MoneyField(label: context.s.phoneData, controller: _phoneController, required: false),
+            const SizedBox(height: 16),
+            MoneyField(label: context.s.otherMonthlyCosts, controller: _otherMonthlyController, required: false),
+          ],
+        ),
+        const SizedBox(height: 24),
         PrimaryButton(label: context.s.next, onPressed: () {
           _skipSemester = false;
           _next2();
         }),
-        TextButton(
-          onPressed: () {
-            _skipSemester = true;
-            _next2();
-          },
-          child: Text(context.s.skipForNow, style: const TextStyle(color: AppColors.gray700)),
-        ),
-        TextButton(
-          onPressed: () => setState(() {
-            _error = null;
-            _step = 0;
-          }),
-          child: Text(context.s.back, style: const TextStyle(color: AppColors.gray600)),
+        const SizedBox(height: 4),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Flexible(
+              child: QuietButton(
+                label: context.s.back,
+                onPressed: () => setState(() {
+                  _error = null;
+                  _step = 0;
+                }),
+              ),
+            ),
+            Flexible(
+              child: QuietButton(
+                label: context.s.skipForNow,
+                onPressed: () {
+                  _skipSemester = true;
+                  _next2();
+                },
+              ),
+            ),
+          ],
         ),
       ],
     );
@@ -389,43 +402,61 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SwitchListTile(
-          value: _useSuggested,
-          onChanged: (v) => setState(() => _useSuggested = v),
-          contentPadding: EdgeInsets.zero,
-          title: Text(context.s.setBudgetAutomatically,
-              style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AppColors.ink)),
-          subtitle: Text(
-              context.s.autoBudgetRecommended,
-              style: const TextStyle(fontSize: 11.5, color: AppColors.gray600)),
+        if (_useSuggested && autoAmount > 0) ...[
+          GlowCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Figure(
+                  label: context.s.budgetThisMonth,
+                  value: Money.format(autoAmount),
+                  size: AppText.figure,
+                ),
+                const SizedBox(height: 4),
+                Text(keepAmounts(context.s.afterSaving(Money.format(preview!.savingsCents))), style: mutedText),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+          decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(24)),
+          child: SwitchRow(
+            title: context.s.setBudgetAutomatically,
+            subtitle: context.s.autoBudgetRecommended,
+            value: _useSuggested,
+            onChanged: (v) => setState(() => _useSuggested = v),
+          ),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 16),
         if (_useSuggested)
-          InfoBox(autoAmount > 0
-              ? context.s.wizardBudgetPreview(Money.format(autoAmount, withDecimals: false),
-                  Money.format(preview!.savingsCents, withDecimals: false))
-              : context.s.wizardBudgetNeedsData)
-        else
+          autoAmount > 0
+              ? Text(context.s.changeTargetLater, style: mutedText)
+              : InfoBox(context.s.wizardBudgetNeedsData)
+        else ...[
           MoneyField(
             label: context.s.spendingMoneyPerMonth,
             controller: _monthlyController,
             required: false,
             onChanged: (_) => setState(() => _monthlyEdited = true),
           ),
-        const SizedBox(height: 10),
-        if (!_useSuggested && monthly == 0)
-          Text(context.s.enterSpendingOrLater,
-              style: const TextStyle(fontSize: 12, color: AppColors.gray600)),
-        const SizedBox(height: 18),
+          if (monthly == 0) ...[
+            const SizedBox(height: 8),
+            Text(context.s.enterSpendingOrLater, style: mutedText),
+          ],
+        ],
+        const SizedBox(height: 24),
         PrimaryButton(label: context.s.finish, onPressed: _finish, isLoading: _isSaving),
-        TextButton(
+        const SizedBox(height: 4),
+        QuietButton(
+          label: context.s.back,
           onPressed: _isSaving
               ? null
               : () => setState(() {
                     _error = null;
                     _step = 1;
                   }),
-          child: Text(context.s.back, style: const TextStyle(color: AppColors.gray600)),
         ),
       ],
     );

@@ -72,19 +72,19 @@ ThemeData buildAppTheme() {
     ),
     popupMenuTheme: const PopupMenuThemeData(color: AppColors.surfaceHigh, surfaceTintColor: Colors.transparent),
     dividerTheme: const DividerThemeData(color: AppColors.gray200),
-    // Design A: Material 3 filter chips — gold tint and check mark when picked.
+    // Chips: solid gold with dark text when picked, outlined otherwise.
     chipTheme: ChipThemeData(
-      backgroundColor: AppColors.surfaceHigh,
-      selectedColor: AppColors.green100,
-      checkmarkColor: AppColors.gold,
+      backgroundColor: Colors.transparent,
+      selectedColor: AppColors.gold,
+      checkmarkColor: AppColors.onPrimary,
       side: WidgetStateBorderSide.resolveWith((s) => BorderSide(
-          color: s.contains(WidgetState.selected) ? AppColors.green100 : AppColors.gray300)),
+          color: s.contains(WidgetState.selected) ? AppColors.gold : AppColors.fieldBorder)),
       labelStyle: TextStyle(
         fontFamily: AppFonts.body,
         fontSize: 13,
-        fontWeight: FontWeight.w600,
+        fontWeight: FontWeight.w500,
         color: WidgetStateColor.resolveWith(
-            (s) => s.contains(WidgetState.selected) ? AppColors.gold : AppColors.ink),
+            (s) => s.contains(WidgetState.selected) ? AppColors.onPrimary : AppColors.ink),
       ),
     ),
     floatingActionButtonTheme: const FloatingActionButtonThemeData(
@@ -133,9 +133,10 @@ ThemeData buildAppTheme() {
     progressIndicatorTheme: const ProgressIndicatorThemeData(color: AppColors.gold),
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected) ? AppColors.onPrimary : AppColors.gray500),
+          (s) => s.contains(WidgetState.selected) ? AppColors.onPrimary : AppColors.ink),
+      trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
       trackColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected) ? AppColors.gold : AppColors.gray200),
+          (s) => s.contains(WidgetState.selected) ? AppColors.gold : AppColors.switchOff),
     ),
   );
 }

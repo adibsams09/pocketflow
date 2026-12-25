@@ -26,6 +26,7 @@ import 'package:mybudget_flutter/utils/money.dart';
 import 'package:mybudget_flutter/utils/pattern_detector.dart';
 import 'package:mybudget_flutter/widgets/dashboard/dashboard_card.dart';
 import 'package:mybudget_flutter/widgets/design_a.dart';
+import 'package:mybudget_flutter/widgets/form_fields.dart';
 import 'package:provider/provider.dart';
 
 import 'design_c1_test.dart' show loadAppFonts;
@@ -312,7 +313,7 @@ void main() {
     await tester.tap(find.byTooltip('Remove').first);
     await tester.pumpAndSettle();
     expect(fake.removed, 0); // asks first
-    await tester.tap(find.widgetWithText(TextButton, 'Remove'));
+    await tester.tap(find.widgetWithText(DangerButton, 'Remove'));
     await tester.pumpAndSettle();
     expect(fake.removed, 1);
   });

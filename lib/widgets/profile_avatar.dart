@@ -5,6 +5,7 @@ import '../l10n/app_strings.dart';
 import '../models/student_profile.dart';
 import '../providers/profile_provider.dart';
 import '../theme/app_colors.dart';
+import '../theme/app_theme.dart';
 import '../utils/error_messages.dart';
 import 'cat_avatar.dart';
 import 'form_fields.dart';
@@ -27,7 +28,7 @@ class ProfileAvatar extends StatelessWidget {
       alignment: Alignment.center,
       child: Text(
         profile?.initials ?? '?',
-        style: TextStyle(fontSize: size * 0.31, fontWeight: FontWeight.w800, color: AppColors.onPrimary),
+        style: TextStyle(fontSize: size * 0.31, fontWeight: FontWeight.w700, color: AppColors.onPrimary),
       ),
     );
   }
@@ -35,15 +36,7 @@ class ProfileAvatar extends StatelessWidget {
 
 /// Bottom sheet with the 6 cats and "use my initials". Saves the choice.
 Future<void> showAvatarPicker(BuildContext context) {
-  return showModalBottomSheet<void>(
-    context: context,
-    backgroundColor: AppColors.surface,
-    showDragHandle: true,
-    // Let the sheet grow to fit all six cats (fix 25/12/2026: the default
-    // height cut off "Use my initials" with a bottom overflow).
-    isScrollControlled: true,
-    builder: (_) => const _AvatarPicker(),
-  );
+  return showAppSheet<void>(context, builder: (_) => const _AvatarPicker());
 }
 
 class _AvatarPicker extends StatelessWidget {
@@ -64,45 +57,29 @@ class _AvatarPicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final current = context.watch<ProfileProvider>().profile?.avatarKey;
-    return SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
+    return AppSheet(
+      title: context.s.chooseAvatar,
+      subtitle: context.s.chooseAvatarSub,
+      children: [
+        GridView.count(
+          crossAxisCount: 3,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          mainAxisSpacing: 14,
+          crossAxisSpacing: 12,
+          childAspectRatio: 0.82,
           children: [
-            Text(context.s.chooseAvatar,
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.ink)),
-            const SizedBox(height: 4),
-            Text(context.s.chooseAvatarSub, style: const TextStyle(fontSize: 13, color: AppColors.gray600)),
-            const SizedBox(height: 16),
-            GridView.count(
-              crossAxisCount: 3,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              mainAxisSpacing: 14,
-              crossAxisSpacing: 12,
-              childAspectRatio: 0.9,
-              children: [
-                for (final breed in CatBreed.values)
-                  _Choice(
-                    breed: breed,
-                    selected: breed.key == current,
-                    onTap: () => _pick(context, breed.key),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Center(
-              child: TextButton.icon(
-                onPressed: current == null ? null : () => _pick(context, null),
-                icon: const Icon(Icons.text_fields_rounded, size: 18),
-                label: Text(context.s.useInitials),
+            for (final breed in CatBreed.values)
+              _Choice(
+                breed: breed,
+                selected: breed.key == current,
+                onTap: () => _pick(context, breed.key),
               ),
-            ),
           ],
         ),
-      ),
+        const SizedBox(height: 16),
+        SecondaryButton(label: context.s.useInitials, onPressed: current == null ? null : () => _pick(context, null)),
+      ],
     );
   }
 }
@@ -124,7 +101,7 @@ class _Choice extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(16),
         child: Column(
-          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
               padding: const EdgeInsets.all(3),
@@ -141,8 +118,8 @@ class _Choice extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 12.5,
-                fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                fontSize: AppText.small,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                 color: selected ? AppColors.gold : AppColors.gray700,
               ),
             ),

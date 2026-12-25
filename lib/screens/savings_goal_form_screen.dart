@@ -10,6 +10,7 @@ import '../utils/date_utils.dart';
 import '../utils/error_messages.dart';
 import '../utils/money.dart';
 import '../utils/validators.dart';
+import '../widgets/design_a.dart';
 import '../widgets/form_fields.dart';
 
 /// Create a savings goal (optionally from a student template), or edit one.
@@ -130,37 +131,26 @@ class _SavingsGoalFormScreenState extends State<SavingsGoalFormScreen> {
                         const SizedBox(height: 14),
                       ],
                       if (!_isEditing) ...[
-                      FormSectionTitle(context.s.popularGoals, subtitle: context.s.popularGoalsSub),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          for (final t in savingsTemplates)
-                            ChoiceChip(
-                              avatar: Icon(t.icon, size: 16,
-                                  color: _templateKey == t.key ? AppColors.onPrimary : AppColors.green700),
-                              label: Text(t.name),
-                              selected: _templateKey == t.key,
-                              showCheckmark: false,
-                              selectedColor: AppColors.green700,
-                              backgroundColor: AppColors.surface,
-                              side: BorderSide(color: _templateKey == t.key ? AppColors.green700 : AppColors.gray300),
-                              labelStyle: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: _templateKey == t.key ? AppColors.onPrimary : AppColors.ink,
+                        FormSectionTitle(context.s.popularGoals, subtitle: context.s.popularGoalsSub),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            for (final t in savingsTemplates)
+                              ChoicePill(
+                                icon: t.icon,
+                                label: t.name,
+                                selected: _templateKey == t.key,
+                                onTap: _isSaving ? null : () => setState(() => _applyTemplate(t.key)),
                               ),
-                              onSelected: _isSaving ? null : (_) => setState(() => _applyTemplate(t.key)),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 22),
+                          ],
+                        ),
+                        const SizedBox(height: 22),
                       ],
                       AppTextField(
                         label: context.s.goalName,
                         controller: _nameController,
                         hint: context.s.goalNameExample,
-                        icon: Icons.flag_outlined,
                         maxLength: 60,
                         textCapitalization: TextCapitalization.words,
                         enabled: !_isSaving,
@@ -181,14 +171,16 @@ class _SavingsGoalFormScreenState extends State<SavingsGoalFormScreen> {
                       if (_targetDate != null)
                         Align(
                           alignment: Alignment.centerLeft,
-                          child: TextButton(
+                          child: QuietButton(
+                            label: context.s.removeTargetDate,
                             onPressed: _isSaving ? null : () => setState(() => _targetDate = null),
-                            child: Text(context.s.removeTargetDate, style: const TextStyle(color: AppColors.green700)),
                           ),
                         ),
                       const SizedBox(height: 22),
                       PrimaryButton(
-                          label: _isEditing ? context.s.saveChanges : context.s.createGoal, onPressed: _save, isLoading: _isSaving),
+                          label: _isEditing ? context.s.saveChanges : context.s.createGoal,
+                          onPressed: _save,
+                          isLoading: _isSaving),
                     ],
                   ),
                 ),

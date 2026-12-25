@@ -3,20 +3,17 @@ import 'package:provider/provider.dart';
 
 import '../l10n/app_strings.dart';
 import '../providers/dashboard_provider.dart';
-import '../theme/app_colors.dart';
 import '../utils/auto_budget.dart';
 import '../utils/error_messages.dart';
 import '../utils/money.dart';
+import '../widgets/design_a.dart';
 import '../widgets/form_fields.dart';
 
 /// Lets the student choose how much to save each month, with PocketFlow's
 /// suggestion and a warning when the amount is not reasonable.
 Future<void> showSavingsTargetSheet(BuildContext context, AutoBudgetResult result) {
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: AppColors.background,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+  return showAppSheet<void>(
+    context,
     builder: (_) => _SavingsTargetForm(result: result),
   );
 }
@@ -72,82 +69,56 @@ class _SavingsTargetFormState extends State<_SavingsTargetForm> {
     final amount = Money.parseInput(_controller.text);
     final reasonable = amount == null || a.isReasonable(amount);
     final leftForSpending = amount == null ? null : r.moneyMonthlyCents - amount;
-    const small = TextStyle(fontSize: 12.5, color: AppColors.gray700, height: 1.4);
+    String rm(int cents) => Money.format(cents, withDecimals: false);
 
-    return Padding(
-      padding: EdgeInsets.fromLTRB(20, 16, 20, 20 + MediaQuery.of(context).viewInsets.bottom),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(color: AppColors.gray300, borderRadius: BorderRadius.circular(2)),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Text(context.s.monthlySavingsTarget,
-                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.ink)),
-            const SizedBox(height: 8),
-            Text(context.s.moneyPerMonth(Money.format(r.moneyMonthlyCents, withDecimals: false)), style: small),
-            Text(
-              context.s.essentialsAbout(Money.format(a.essentialsCents, withDecimals: false), a.essentialsFromRecords),
-              style: small,
-            ),
-            const SizedBox(height: 10),
-            InfoBox(
-              context.s.suggestedAndReasonable(Money.format(a.suggestedCents, withDecimals: false), Money.format(a.maxReasonableCents, withDecimals: false)),
-            ),
-            const SizedBox(height: 14),
-            if (_error != null) ...[
-              ErrorBanner(_error!),
-              const SizedBox(height: 12),
-            ],
-            MoneyField(
-              label: context.s.iWantToSave,
-              controller: _controller,
-              enabled: !_isSaving,
-              onChanged: (_) => setState(() {}),
-            ),
-            const SizedBox(height: 8),
-            if (amount != null && !reasonable) ...[
-              Text(
-                context.s.leavesTooLittle(Money.format(leftForSpending! < 0 ? 0 : leftForSpending, withDecimals: false),
-                    Money.format(a.essentialsCents, withDecimals: false), Money.format(a.maxReasonableCents, withDecimals: false)),
-                style: const TextStyle(fontSize: 12.5, color: AppColors.amber, height: 1.4),
-              ),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton(
-                  onPressed: _isSaving
-                      ? null
-                      : () => setState(() => _controller.text = Money.toInputText(a.maxReasonableCents)),
-                  child: Text(context.s.useInstead(Money.format(a.maxReasonableCents, withDecimals: false)),
-                      style: const TextStyle(color: AppColors.green700, fontWeight: FontWeight.w700)),
-                ),
-              ),
-            ] else if (amount != null)
-              Text(
-                context.s.goodLeftForSpending(Money.format(leftForSpending!, withDecimals: false)),
-                style: const TextStyle(fontSize: 12.5, color: AppColors.green700, height: 1.4),
-              ),
-            const SizedBox(height: 14),
-            PrimaryButton(
-              label: reasonable ? context.s.saveMyTarget : context.s.saveAnyway,
-              isLoading: _isSaving,
-              onPressed: amount == null ? null : () => _save(amount),
-            ),
-            const SizedBox(height: 8),
-            SecondaryButton(
-              label: context.s.followSuggestion(Money.format(a.suggestedCents, withDecimals: false)),
-              onPressed: _isSaving ? null : () => _save(null),
-            ),
-          ],
+    return AppSheet(
+      title: context.s.monthlySavingsTarget,
+      subtitle: context.s.suggestedAndReasonable(rm(a.suggestedCents), rm(a.maxReasonableCents)),
+      children: [
+        Text(keepAmounts(context.s.moneyPerMonth(rm(r.moneyMonthlyCents))), style: mutedText),
+        const SizedBox(height: 4),
+        Text(keepAmounts(context.s.essentialsAbout(rm(a.essentialsCents), a.essentialsFromRecords)), style: mutedText),
+        const SizedBox(height: 14),
+        if (_error != null) ...[
+          ErrorBanner(_error!),
+          const SizedBox(height: 16),
+        ],
+        MoneyField(
+          label: context.s.iWantToSave,
+          controller: _controller,
+          enabled: !_isSaving,
+          onChanged: (_) => setState(() {}),
         ),
-      ),
+        const SizedBox(height: 12),
+        if (amount != null)
+          reasonable
+              ? NoteBox(context.s.goodLeftForSpending(rm(leftForSpending!)), kind: NoteKind.good)
+              : NoteBox(
+                  context.s.leavesTooLittle(rm(leftForSpending! < 0 ? 0 : leftForSpending), rm(a.essentialsCents),
+                      rm(a.maxReasonableCents)),
+                  kind: NoteKind.warning),
+        const SizedBox(height: 20),
+        if (reasonable)
+          PrimaryButton(
+            label: context.s.saveMyTarget,
+            isLoading: _isSaving,
+            onPressed: amount == null ? null : () => _save(amount),
+          )
+        else ...[
+          PrimaryButton(
+            label: context.s.useInstead(rm(a.maxReasonableCents)),
+            isLoading: _isSaving,
+            onPressed: () => setState(() => _controller.text = Money.toInputText(a.maxReasonableCents)),
+          ),
+          const SizedBox(height: 12),
+          SecondaryButton(label: context.s.saveAnyway, onPressed: _isSaving ? null : () => _save(amount)),
+        ],
+        const SizedBox(height: 4),
+        QuietButton(
+          label: context.s.followSuggestion(rm(a.suggestedCents)),
+          onPressed: _isSaving ? null : () => _save(null),
+        ),
+      ],
     );
   }
 }

@@ -28,8 +28,8 @@ import 'package:mybudget_flutter/theme/app_theme.dart';
 import 'package:mybudget_flutter/utils/date_utils.dart';
 import 'package:mybudget_flutter/utils/finance_calculator.dart';
 import 'package:mybudget_flutter/utils/money.dart';
+import 'package:mybudget_flutter/widgets/dashboard/dashboard_card.dart';
 import 'package:mybudget_flutter/widgets/dashboard/semester_ring_hero.dart';
-import 'package:mybudget_flutter/widgets/design_a.dart';
 import 'package:provider/provider.dart';
 
 // Design A3: Profile, Semester, Survival, Savings, Learn and Quiz.
@@ -195,9 +195,6 @@ final Map<String, Widget Function()> a3Screens = {
   'quiz': () => QuizScreen(topicKey: learnTopics.first.key),
 };
 
-/// The value of the first (big) ring on the screen.
-double ringValue(WidgetTester tester) => tester.widget<BigRing>(find.byType(BigRing).first).value;
-
 /// The real fonts, so text widths match the phone.
 Future<void> loadAppFonts() async {
   for (final (family, files) in [
@@ -253,13 +250,14 @@ void main() {
     expect(find.byType(SavingsGoalDetailScreen), findsOneWidget);
   });
 
-  testWidgets('learn ring counts completed topics', (tester) async {
+  testWidgets('learn shows how many topics are completed', (tester) async {
     await pumpScreen(tester, const LearnScreen());
-    expect(find.text('1 / ${learnTopics.length}'), findsOneWidget);
-    expect(ringValue(tester), closeTo(1 / learnTopics.length, 0.001));
+    expect(find.textContaining('1 / ${learnTopics.length}', findRichText: true), findsOneWidget);
+    final bar = tester.widget<RoundedProgressBar>(find.byType(RoundedProgressBar).first);
+    expect(bar.value, closeTo(1 / learnTopics.length, 0.001));
   });
 
-  testWidgets('quiz: all correct answers end with a full ring and a saved score', (tester) async {
+  testWidgets('quiz: all correct answers end with full marks and a saved score', (tester) async {
     final topic = learnTopics.first;
     final dashboard = await pumpScreen(tester, QuizScreen(topicKey: topic.key), size: const Size(360, 1600));
     for (var i = 0; i < topic.quiz.length; i++) {
@@ -272,7 +270,6 @@ void main() {
       await tester.pumpAndSettle();
     }
     expect(find.text('${topic.quiz.length} / ${topic.quiz.length}'), findsOneWidget);
-    expect(ringValue(tester), 1);
     expect(dashboard.savedScores, 1);
   });
 }
