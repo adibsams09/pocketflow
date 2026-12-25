@@ -4,11 +4,11 @@ import 'package:provider/provider.dart';
 import '../l10n/app_strings.dart';
 import '../providers/dashboard_provider.dart';
 import '../theme/app_colors.dart';
+import '../theme/app_theme.dart';
 import '../utils/date_utils.dart';
 import '../utils/finance_calculator.dart';
 import '../utils/money.dart';
 import '../utils/projection.dart';
-import '../widgets/dashboard/dashboard_card.dart';
 import '../widgets/design_a.dart';
 import '../widgets/form_fields.dart';
 
@@ -20,11 +20,11 @@ class SurvivalDetailScreen extends StatelessWidget {
   static (String, Color, IconData) _levelStyle(SurvivalLevel level) {
     switch (level) {
       case SurvivalLevel.healthy:
-        return (S.current.onTrack, AppColors.green700, Icons.check_circle_outline);
+        return (S.current.onTrack, AppColors.teal, Icons.check_circle_outline);
       case SurvivalLevel.caution:
-        return (S.current.spendingABitFast, AppColors.amber, Icons.speed_outlined);
+        return (S.current.spendingABitFast, AppColors.orange, Icons.speed_outlined);
       case SurvivalLevel.survival:
-        return (S.current.survivalMode, const Color(0xFFFF8A5C), Icons.warning_amber_rounded);
+        return (S.current.survivalMode, AppColors.orange, Icons.warning_amber_rounded);
       case SurvivalLevel.critical:
         return (S.current.budgetUsedUp, AppColors.red, Icons.error_outline);
     }
@@ -38,14 +38,10 @@ class SurvivalDetailScreen extends StatelessWidget {
 
     Widget body;
     if (data == null || survival == null || source == null) {
-      body = DashboardCard(
-        title: context.s.survivalMode,
+      body = EmptyPage(
         icon: Icons.shield_outlined,
-        child: EmptyStateContent(
-          icon: Icons.account_balance_wallet_outlined,
-          title: context.s.nothingToCheck,
-          message: context.s.survivalNeedsSetup,
-        ),
+        title: context.s.nothingToCheck,
+        message: context.s.survivalNeedsSetup,
       );
     } else {
       final today = AppDates.today();
@@ -85,173 +81,114 @@ class SurvivalDetailScreen extends StatelessWidget {
         shortfallCents: projection.shortfallCents,
       );
       final (label, color, icon) = _levelStyle(survival.level);
+      final overspent = survival.remainingCents < 0;
+      final nothingSpent = projection.averageDailyCents == 0 && !projection.willRunOut;
 
       body = Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // ---- Status (design A) ----
-          // The ring shows the safe daily amount now against the plan:
-          // full = on plan, shorter = less than planned, red = overspent.
-          Center(
-            child: BigRing(
-              value: survival.remainingCents < 0 ? 1 : survival.ratio,
-              color: color,
-              child: RingFigure(
-                label: survival.remainingCents < 0 ? context.s.overspent : context.s.moneyLeft,
-                figure: Money.format(survival.remainingCents.abs()),
-                footer: context.s.daysLeftCount(survival.daysRemaining),
-                color: survival.remainingCents < 0 ? AppColors.red : AppColors.white,
-              ),
-            ),
-          ),
-          const SizedBox(height: 14),
-          Center(child: RingChip(label, icon: icon, color: color, background: color.withAlpha(36))),
-          const SizedBox(height: 10),
-          Text(
-            context.s.basedOnPeriod(source == SurvivalSource.allowance, periodLabel),
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 12.5, color: AppColors.gray600, height: 1.35),
-          ),
-          const SizedBox(height: 14),
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
-                  child: FlatTile(
-                    label: context.s.safePerDayNow,
-                    value: Money.format(survival.dailyLimitCents),
-                    valueColor: AppColors.gold,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: FlatTile(label: context.s.plannedPerDay, value: Money.format(survival.plannedDailyCents)),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-
-          // ---- Projection ----
-          DashboardCard(
-            title: context.s.whereSpendingHeading,
-            icon: Icons.trending_up,
+          // ---- Status: what is safe to spend per day (or how much over) ----
+          _StatusCard(
+            level: survival.level,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
+                    Icon(icon, size: 20, color: color),
+                    const SizedBox(width: 8),
                     Expanded(
-                        child: StatItem(
-                            label: context.s.averagePerDayLabel, value: Money.format(projection.averageDailyCents))),
-                    Expanded(
-                        child: StatItem(
-                            label: context.s.projectedSpend, value: Money.format(projection.projectedSpendCents))),
+                      child: Text(label,
+                          style: TextStyle(fontSize: AppText.body, fontWeight: FontWeight.w700, color: color)),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 12),
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: projection.willRunOut ? AppColors.redBg : AppColors.limeBg,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text(
-                    projection.averageDailyCents == 0 && !projection.willRunOut
-                        ? context.s.noSpendingThisPeriod
-                        : projection.willRunOut
-                            ? (projection.runOutDate == today
-                                ? context.s.noMoneyForNextDays(projection.shortDays)
-                                : context.s.runsOutOn(AppDates.format(projection.runOutDate!), projection.shortDays,
-                                    Money.format(projection.shortfallCents)))
-                            : context.s.moneyWillLast,
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      height: 1.4,
-                      fontWeight: FontWeight.w600,
-                      color: projection.willRunOut ? const Color(0xFFFFB4B4) : AppColors.ink,
-                    ),
-                  ),
+                Figure(
+                  label: overspent ? context.s.overspent : context.s.safePerDayNow,
+                  value: Money.format(overspent ? survival.remainingCents.abs() : survival.dailyLimitCents),
+                  size: AppText.figure,
+                  color: overspent ? AppColors.red : AppColors.ink,
                 ),
+                const SizedBox(height: 6),
+                Text(context.s.basedOnPeriod(source == SurvivalSource.allowance, periodLabel), style: mutedText),
               ],
             ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
+
+          // ---- Projection ----
+          NoteBox(
+            nothingSpent
+                ? context.s.noSpendingThisPeriod
+                : projection.willRunOut
+                    ? (projection.runOutDate == today
+                        ? context.s.noMoneyForNextDays(projection.shortDays)
+                        : context.s.runsOutOn(AppDates.format(projection.runOutDate!), projection.shortDays,
+                            Money.format(projection.shortfallCents)))
+                    : context.s.moneyWillLast,
+            kind: nothingSpent
+                ? NoteKind.info
+                : !projection.willRunOut
+                    ? NoteKind.good
+                    : (survival.level == SurvivalLevel.critical ? NoteKind.error : NoteKind.warning),
+          ),
+          const SizedBox(height: 18),
+          SectionCard(
+            title: context.s.whereSpendingHeading,
+            child: Column(
+              children: [
+                if (overspent)
+                  LineItem(context.s.safePerDayNow, Money.format(survival.dailyLimitCents))
+                else
+                  LineItem(context.s.moneyLeft, Money.format(survival.remainingCents)),
+                LineItem(context.s.periodLeft, context.s.daysLeftCount(survival.daysRemaining)),
+                LineItem(context.s.plannedPerDay, Money.format(survival.plannedDailyCents)),
+                LineItem(
+                  context.s.averagePerDayLabel,
+                  Money.format(projection.averageDailyCents),
+                  valueColor:
+                      projection.averageDailyCents > survival.plannedDailyCents ? AppColors.orange : AppColors.ink,
+                ),
+                LineItem(context.s.projectedSpend, Money.format(projection.projectedSpendCents)),
+              ],
+            ),
+          ),
+          const SizedBox(height: 18),
 
           // ---- Essentials ----
-          DashboardCard(
+          SectionCard(
             title: context.s.needsVsWants,
-            icon: Icons.balance_outlined,
             child: essentials.totalCents == 0
-                ? Text(context.s.noExpensesThisPeriod, style: const TextStyle(fontSize: 12.5, color: AppColors.gray600))
-                : Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: SizedBox(
-                          height: 12,
-                          child: Row(
-                            children: [
-                              // Only parts with spending are drawn (flex must be > 0).
-                              if (essentials.essentialCents > 0)
-                                Expanded(
-                                  flex: essentials.essentialCents,
-                                  child: Container(color: AppColors.green600),
-                                ),
-                              if (essentials.nonEssentialCents > 0)
-                                Expanded(
-                                  flex: essentials.nonEssentialCents,
-                                  child: Container(color: AppColors.amber),
-                                ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      _Legend(
-                        color: AppColors.green600,
-                        label: context.s.needsLabel,
-                        value: '${Money.format(essentials.essentialCents)} · ${essentials.essentialPercent.round()}%',
-                      ),
-                      _Legend(
-                        color: AppColors.amber,
-                        label: context.s.wantsLabel,
-                        value:
-                            '${Money.format(essentials.nonEssentialCents)} · ${essentials.nonEssentialPercent.round()}%',
-                      ),
-                    ],
+                ? Text(context.s.noExpensesThisPeriod, style: mutedText)
+                : SplitBar(
+                    needsCents: essentials.essentialCents,
+                    wantsCents: essentials.nonEssentialCents,
+                    needsText:
+                        '${context.s.needsLabel}: ${Money.format(essentials.essentialCents)} · ${essentials.essentialPercent.round()}%',
+                    wantsText:
+                        '${context.s.wantsLabel}: ${Money.format(essentials.nonEssentialCents)} · ${essentials.nonEssentialPercent.round()}%',
                   ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 24),
 
           // ---- Suggestions ----
-          DashboardCard(
-            title: context.s.whatYouCanDo,
-            icon: Icons.lightbulb_outline,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (cuts.isNotEmpty) ...[
-                  Text(context.s.spendLessOnWants, style: const TextStyle(fontSize: 12.5, color: AppColors.gray700)),
-                  const SizedBox(height: 6),
-                  for (final c in cuts)
-                    _Tip(context.s.cutAbout(c.categoryName, Money.format(c.cutCents), Money.format(c.spentCents))),
-                ],
-                if (projection.willRunOut && cuts.isEmpty) _Tip(context.s.mostlyNeeds),
-                _Tip(context.s.payNeedsFirst),
-                _Tip(context.s.keepEachDayUnder(Money.format(survival.dailyLimitCents))),
-                _Tip(context.s.recordEveryExpense),
-              ],
-            ),
-          ),
-          const SizedBox(height: 10),
-          Text(
-            context.s.guidanceOnly,
-            style: const TextStyle(fontSize: 11, color: AppColors.gray500, height: 1.4),
-          ),
+          SectionTitle(context.s.whatYouCanDo),
+          const SizedBox(height: 8),
+          if (cuts.isNotEmpty) ...[
+            Text(context.s.spendLessOnWants, style: mutedText),
+            const SizedBox(height: 4),
+            for (final c in cuts)
+              _Tip(Icons.content_cut,
+                  context.s.cutAbout(c.categoryName, Money.format(c.cutCents), Money.format(c.spentCents))),
+          ],
+          if (projection.willRunOut && cuts.isEmpty) _Tip(Icons.restaurant_outlined, context.s.mostlyNeeds),
+          _Tip(Icons.priority_high_rounded, context.s.payNeedsFirst),
+          if (survival.dailyLimitCents > 0)
+            _Tip(Icons.today_outlined, context.s.keepEachDayUnder(Money.format(survival.dailyLimitCents))),
+          _Tip(Icons.edit_note_outlined, context.s.recordEveryExpense),
+          const SizedBox(height: 14),
+          Text(context.s.guidanceOnly, style: mutedText.copyWith(fontSize: AppText.tiny)),
         ],
       );
     }
@@ -276,41 +213,42 @@ class SurvivalDetailScreen extends StatelessWidget {
   }
 }
 
-class _Legend extends StatelessWidget {
-  final Color color;
-  final String label;
-  final String value;
-  const _Legend({required this.color, required this.label, required this.value});
+/// Glowing card when all is well; tinted orange or red when it is not.
+class _StatusCard extends StatelessWidget {
+  final SurvivalLevel level;
+  final Widget child;
+  const _StatusCard({required this.level, required this.child});
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
-      child: Row(
-        children: [
-          Container(width: 10, height: 10, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
-          const SizedBox(width: 8),
-          Expanded(child: Text(label, style: const TextStyle(fontSize: 12, color: AppColors.gray700))),
-          Text(value, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.ink)),
-        ],
+    if (level == SurvivalLevel.healthy) return GlowCard(child: child);
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: level == SurvivalLevel.critical ? AppColors.redBg : AppColors.amberBg,
+        borderRadius: BorderRadius.circular(24),
       ),
+      child: child,
     );
   }
 }
 
 class _Tip extends StatelessWidget {
+  final IconData icon;
   final String text;
-  const _Tip(this.text);
+  const _Tip(this.icon, this.text);
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
+      padding: const EdgeInsets.symmetric(vertical: 7),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('•  ', style: TextStyle(fontSize: 12.5, color: AppColors.green700)),
-          Expanded(child: Text(text, style: const TextStyle(fontSize: 12.5, color: AppColors.gray700, height: 1.4))),
+          RoundIcon(icon),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(keepAmounts(text), style: const TextStyle(fontSize: AppText.body, color: AppColors.ink, height: 1.35)),
+          ),
         ],
       ),
     );

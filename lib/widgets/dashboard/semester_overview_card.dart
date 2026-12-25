@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../l10n/app_strings.dart';
 import '../../models/semester_plan.dart';
 import '../../theme/app_colors.dart';
+import '../../theme/app_theme.dart';
 import '../../utils/date_utils.dart';
 import '../../utils/finance_calculator.dart';
 import '../../utils/money.dart';
@@ -80,11 +81,11 @@ class SemesterOverviewCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(p.name, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.ink)),
+          Text(p.name, style: const TextStyle(fontSize: AppText.body, fontWeight: FontWeight.w700, color: AppColors.ink)),
           const SizedBox(height: 2),
           Text(
             '${AppDates.format(p.startDate)} – ${AppDates.format(p.endDate)}',
-            style: const TextStyle(fontSize: 11.5, color: AppColors.gray600),
+            style: const TextStyle(fontSize: AppText.small, color: AppColors.gray600),
           ),
           const SizedBox(height: 14),
           Row(
@@ -92,20 +93,20 @@ class SemesterOverviewCard extends StatelessWidget {
             children: [
               Text(
                 notStarted ? '$startsIn' : '${s.daysRemaining}',
-                style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: AppColors.ink, height: 1),
+                style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w700, color: AppColors.ink, height: 1),
               ),
               const SizedBox(width: 6),
               Padding(
                 padding: const EdgeInsets.only(bottom: 3),
                 child: Text(
                   notStarted ? context.s.daysUntilStarts(startsIn) : context.s.daysLeftLabel(s.daysRemaining),
-                  style: const TextStyle(fontSize: 12.5, color: AppColors.gray600, fontWeight: FontWeight.w600),
+                  style: const TextStyle(fontSize: AppText.small, color: AppColors.gray600, fontWeight: FontWeight.w600),
                 ),
               ),
               const Spacer(),
               Text(
                 context.s.percentPassed((s.elapsedFraction * 100).round()),
-                style: const TextStyle(fontSize: 11.5, color: AppColors.gray600, fontWeight: FontWeight.w600),
+                style: const TextStyle(fontSize: AppText.small, color: AppColors.gray600, fontWeight: FontWeight.w600),
               ),
             ],
           ),
@@ -136,7 +137,7 @@ class SemesterOverviewCard extends StatelessWidget {
           const SizedBox(height: 10),
           Text(
             context.s.spentOfSpendable(Money.format(s.spentCents), Money.format(s.spendableCents)),
-            style: const TextStyle(fontSize: 11, color: AppColors.gray500, height: 1.35),
+            style: const TextStyle(fontSize: AppText.tiny, color: AppColors.gray600, height: 1.4),
           ),
           if (projectedSavingsCents != null) ...[
             const SizedBox(height: 10),
@@ -148,7 +149,7 @@ class SemesterOverviewCard extends StatelessWidget {
                   child: Text(
                     context.s.projectedSavingsEndOfSemester(
                         Money.format(projectedSavingsCents! < 0 ? 0 : projectedSavingsCents!, withDecimals: false)),
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.green800),
+                    style: const TextStyle(fontSize: AppText.tiny, fontWeight: FontWeight.w700, color: AppColors.green800),
                   ),
                 ),
               ],

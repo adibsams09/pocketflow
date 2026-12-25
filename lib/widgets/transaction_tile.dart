@@ -93,33 +93,27 @@ class MonthSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.gray200),
-      ),
-      child: Row(
-        children: [
-          IconButton(
-            tooltip: context.s.previousMonth,
-            icon: const Icon(Icons.chevron_left, color: AppColors.gray700),
-            onPressed: () => onChanged(DateTime(month.year, month.month - 1, 1)),
+    // Refined design C2: arrows on the background, without a box.
+    return Row(
+      children: [
+        IconButton(
+          tooltip: context.s.previousMonth,
+          icon: const Icon(Icons.chevron_left, color: AppColors.ink),
+          onPressed: () => onChanged(DateTime(month.year, month.month - 1, 1)),
+        ),
+        Expanded(
+          child: Text(
+            AppDates.formatMonthLong(month),
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: AppText.body, fontWeight: FontWeight.w700, color: AppColors.ink),
           ),
-          Expanded(
-            child: Text(
-              AppDates.formatMonthLong(month),
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.ink),
-            ),
-          ),
-          IconButton(
-            tooltip: context.s.nextMonth,
-            icon: Icon(Icons.chevron_right, color: canGoForward ? AppColors.gray700 : AppColors.gray300),
-            onPressed: canGoForward ? () => onChanged(DateTime(month.year, month.month + 1, 1)) : null,
-          ),
-        ],
-      ),
+        ),
+        IconButton(
+          tooltip: context.s.nextMonth,
+          icon: Icon(Icons.chevron_right, color: canGoForward ? AppColors.ink : AppColors.gray300),
+          onPressed: canGoForward ? () => onChanged(DateTime(month.year, month.month + 1, 1)) : null,
+        ),
+      ],
     );
   }
 }

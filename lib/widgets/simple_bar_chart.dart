@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../l10n/app_strings.dart';
 import '../theme/app_colors.dart';
+import '../theme/app_theme.dart';
 import '../utils/report_calculator.dart';
 
 /// A small vertical bar chart drawn with plain widgets (no extra package).
@@ -18,15 +19,19 @@ class SimpleBarChart extends StatelessWidget {
   /// Show only every n-th label when there are many bars.
   final int labelEvery;
 
+  /// Draws a thin line across the chart at this amount (e.g. the average).
+  final int? lineAt;
+
   const SimpleBarChart({
     super.key,
     required this.values,
     required this.labels,
     this.secondValues,
-    this.color = AppColors.green600,
-    this.secondColor = AppColors.amber,
+    this.color = AppColors.teal,
+    this.secondColor = AppColors.gold,
     this.height = 140,
     this.labelEvery = 1,
+    this.lineAt,
   });
 
   @override
@@ -37,7 +42,7 @@ class SimpleBarChart extends StatelessWidget {
       return SizedBox(
         height: height * 0.6,
         child: Center(
-          child: Text(context.s.noDataForPeriod, style: const TextStyle(fontSize: 12, color: AppColors.gray600)),
+          child: Text(context.s.noDataForPeriod, style: const TextStyle(fontSize: AppText.small, color: AppColors.gray600)),
         ),
       );
     }
@@ -46,7 +51,7 @@ class SimpleBarChart extends StatelessWidget {
           height: v <= 0 ? 2 : (v / max * barHeight).clamp(2.0, barHeight).toDouble(),
           decoration: BoxDecoration(
             color: v <= 0 ? AppColors.gray200 : c,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
+            borderRadius: const BorderRadius.all(Radius.circular(6)),
           ),
         );
 
@@ -55,15 +60,15 @@ class SimpleBarChart extends StatelessWidget {
       children: [
         Align(
           alignment: Alignment.centerLeft,
-          child: Text(context.s.maxRm(compactRinggit(max)), style: const TextStyle(fontSize: 10, color: AppColors.gray500)),
+          child: Text(context.s.maxRm(compactRinggit(max)), style: const TextStyle(fontSize: AppText.tiny, color: AppColors.gray600)),
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: 6),
         SizedBox(
           height: height,
           child: LayoutBuilder(
             builder: (context, constraints) {
               final barHeight = constraints.maxHeight;
-              return Row(
+              final bars = Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   for (var i = 0; i < values.length; i++)
@@ -84,20 +89,36 @@ class SimpleBarChart extends StatelessWidget {
                     ),
                 ],
               );
+              final line = lineAt ?? 0;
+              if (line <= 0) return bars;
+              return Stack(
+                children: [
+                  Positioned.fill(child: bars),
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: (line / max * barHeight).clamp(0.0, barHeight - 1).toDouble(),
+                    child: Container(height: 1.5, color: AppColors.outline),
+                  ),
+                ],
+              );
             },
           ),
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: 6),
         Row(
           children: [
-            for (var i = 0; i < labels.length; i++)
+            // Each label gets the width of the bars up to the next label.
+            for (var i = 0; i < labels.length; i += labelEvery)
               Expanded(
+                flex: labels.length - i < labelEvery ? labels.length - i : labelEvery,
                 child: Text(
-                  i % labelEvery == 0 ? labels[i] : '',
-                  textAlign: TextAlign.center,
+                  labels[i],
+                  textAlign: labelEvery == 1 ? TextAlign.center : TextAlign.start,
                   maxLines: 1,
-                  overflow: TextOverflow.clip,
-                  style: const TextStyle(fontSize: 9.5, color: AppColors.gray600),
+                  softWrap: false,
+                  overflow: TextOverflow.visible,
+                  style: const TextStyle(fontSize: AppText.tiny, color: AppColors.gray600),
                 ),
               ),
           ],

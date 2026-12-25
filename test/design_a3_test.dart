@@ -23,6 +23,7 @@ import 'package:mybudget_flutter/screens/savings_goal_detail_screen.dart';
 import 'package:mybudget_flutter/screens/savings_goals_screen.dart';
 import 'package:mybudget_flutter/screens/semester_detail_screen.dart';
 import 'package:mybudget_flutter/screens/survival_detail_screen.dart';
+import 'package:mybudget_flutter/theme/app_colors.dart';
 import 'package:mybudget_flutter/theme/app_theme.dart';
 import 'package:mybudget_flutter/utils/date_utils.dart';
 import 'package:mybudget_flutter/utils/finance_calculator.dart';
@@ -232,24 +233,24 @@ void main() {
     expect(find.text('Delete semester plan'), findsOneWidget);
   });
 
-  testWidgets('survival ring: healthy, and full red with the amount when overspent', (tester) async {
+  testWidgets('survival: healthy, and the amount in red when overspent', (tester) async {
     await pumpScreen(tester, const SurvivalDetailScreen());
     expect(find.text(Money.format(60000)), findsOneWidget); // 900 − 300
     expect(find.text('On track'), findsOneWidget);
 
     await pumpScreen(tester, const SurvivalDetailScreen(), data: sampleData(spent: 95000));
-    expect(ringValue(tester), 1);
     expect(find.text('Overspent'), findsOneWidget);
-    expect(find.text(Money.format(5000)), findsOneWidget);
+    final amount = tester.widget<Text>(find.text(Money.format(5000)));
+    expect(amount.style!.color, AppColors.red);
   });
 
-  testWidgets('savings ring shows active goals only; the total counts all', (tester) async {
+  testWidgets('savings: the total counts all goals; a goal opens its details', (tester) async {
     await pumpScreen(tester, const SavingsGoalsScreen());
-    expect(ringValue(tester), closeTo(0.4, 0.001));
     expect(find.text(Money.format(120000)), findsOneWidget);
     await tester.tap(find.text('Laptop baharu'));
     await tester.pumpAndSettle();
-    expect(find.text('40% saved'), findsOneWidget);
+    expect(find.text('40%'), findsOneWidget);
+    expect(find.byType(SavingsGoalDetailScreen), findsOneWidget);
   });
 
   testWidgets('learn ring counts completed topics', (tester) async {

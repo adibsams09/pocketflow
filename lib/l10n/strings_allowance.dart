@@ -104,6 +104,7 @@ mixin _AllowanceStrings on _StringsBase {
   String get targetDate => _t('Target date', 'Tarikh sasaran');
   String get none => _t('None', 'Tiada');
   String get goalReachedWellDone => _t('You reached this goal. Well done!', 'Anda telah mencapai matlamat ini. Syabas!');
+  String savePerWeek(String amount) => _t('Save $amount a week', 'Simpan $amount seminggu');
   String saveAboutWeekly(String amount, int days) => _t('Save about $amount a week to reach it in $days days.', 'Simpan lebih kurang $amount seminggu untuk mencapainya dalam $days hari.');
   String get addTargetDateHint => _t('Add a target date to get a weekly saving suggestion.', 'Tambah tarikh sasaran untuk mendapat cadangan simpanan mingguan.');
   String get targetDatePassed => _t('The target date has passed. Edit the goal to set a new date.', 'Tarikh sasaran sudah berlalu. Edit matlamat untuk tetapkan tarikh baharu.');
@@ -164,6 +165,7 @@ mixin _AllowanceStrings on _StringsBase {
   String basedOnPeriod(bool allowance, String period) => _t('Based on your ${allowance ? 'allowance' : 'semester plan'}, $period.', 'Berdasarkan ${allowance ? 'elaun' : 'pelan semester'} anda, $period.');
   String get moneyLeft => _t('Money left', 'Baki wang');
   String get safePerDayNow => _t('Safe per day now', 'Selamat sehari sekarang');
+  String get periodLeft => _t('Time left', 'Tempoh');
   String get plannedPerDay => _t('Planned per day', 'Dirancang sehari');
   String daysLeftCount(int days) => _t('$days ${days == 1 ? 'day' : 'days'} left', '$days hari lagi');
   String get whereSpendingHeading => _t('Where your spending is heading', 'Ke mana arah perbelanjaan anda');

@@ -401,7 +401,7 @@ Rupa asal PocketFlow dikekalkan dan dihaluskan mengikut mockup 62 paparan yang d
 | C1 | Logo "Mengintai" (makhluk kecil keluar dari poket, gelap atas emas; menggantikan logo A pada hari yang sama) dan ikon Android. Ikon dijana daripada logo: `flutter test tool/generate_app_icons.dart`. Skrin pembukaan Android gelap, bukan putih | 🟡 |
 | C1 | Home: gelang berganda (wang tinggal + masa tinggal), satu panel "Boleh belanja" Hari/Minggu/Bulan, amaran dengan butang "Lihat butiran", kad persediaan dengan logo. Skrin Semester guna gelang yang sama | 🟡 |
 | C2 | Budget: kad baki dengan bar dan garis "hari ini" (menggantikan gelang), bajet kategori jadi senarai rata, bajet automatik menunjukkan pecahan belanja/simpan dengan "Cara pengiraan" yang boleh dibuka, kad simpanan bulanan dengan bar dan cip bulan. Komponen: `lib/widgets/budget_cards.dart`; ujian: `test/design_c2_budget_test.dart` | 🟡 |
-| C2 | Transactions, Reports, Savings, Semester, Survival | ⏳ |
+| C2 | Transactions, Reports, Insights, Savings, Semester, Survival: kad dan bar menggantikan donut dan gelang (gelang Semester kekal), penapis berbentuk pil, suis Ikut hari / Ikut minggu, susunan Semester ikut mockup. Pengiraan tidak berubah. Borang dan helaian masukan ditangguh ke C3. Komponen kongsi: `lib/widgets/design_a.dart`; ujian: `test/design_c2_screens_test.dart`. Analyze bersih, 264 ujian lulus; belum disemak pada telefon | 🟡 |
 | C3 | Learn, Quiz, Profile, Welcome, Login, Wizard, borang | ⏳ |
 
 - Gelang wang: merah jika terlebih belanja, oren jika peraturan amaran sedia ada (`assessSurvival`) aktif untuk pelan semester, selain itu emas.

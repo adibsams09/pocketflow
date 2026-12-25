@@ -12,7 +12,7 @@ import '../utils/date_utils.dart';
 import '../utils/error_messages.dart';
 import '../utils/money.dart';
 import '../utils/report_calculator.dart';
-import '../widgets/dashboard/dashboard_card.dart';
+import '../widgets/dashboard/dashboard_card.dart' show RoundedProgressBar;
 import '../widgets/design_a.dart';
 import '../widgets/form_fields.dart';
 import 'savings_contribution_sheet.dart';
@@ -125,7 +125,7 @@ class _SavingsGoalDetailScreenState extends State<SavingsGoalDetailScreen> {
   }
 
   Widget _content(SavingsGoal goal) {
-    final percent = goal.progress * 100;
+    final color = goal.isCompleted ? AppColors.teal : AppColors.gold;
     final today = AppDates.today();
     final weekly = weeklySavingNeeded(remainingCents: goal.remainingCents, targetDate: goal.targetDate, today: today);
     final daysLeft = goal.targetDate == null ? null : AppDates.daysBetween(today, goal.targetDate!);
@@ -133,54 +133,44 @@ class _SavingsGoalDetailScreenState extends State<SavingsGoalDetailScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 6, 20, 32),
       children: [
-        // Design A: the ring on the background, percentage in a chip below.
-        Center(
-          child: BigRing(
-            value: goal.progress,
-            color: goal.isCompleted ? AppColors.teal : AppColors.gold,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(savingsIconFor(goal.templateKey),
-                    size: 26, color: goal.isCompleted ? AppColors.teal : AppColors.gold),
-                const SizedBox(height: 4),
-                Text(Money.format(goal.savedCents),
-                    style: const TextStyle(
-                        fontFamily: AppFonts.display, fontSize: 28, fontWeight: FontWeight.w700, color: AppColors.white)),
-                Text(context.s.ofAmount(Money.format(goal.targetCents)),
-                    style: const TextStyle(fontSize: 13, color: AppColors.gray600)),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 14),
-        Center(
-          child: RingChip(
-            '${percent.round()}% ${goal.isCompleted ? context.s.completedLabel.toLowerCase() : context.s.savedLower}',
-            icon: goal.isCompleted ? Icons.check_circle_outline : null,
-            color: goal.isCompleted ? AppColors.teal : AppColors.gold,
-            background: goal.isCompleted ? AppColors.surfaceHigh : AppColors.green100,
-          ),
-        ),
-        const SizedBox(height: 14),
-        DashboardCard(
-          title: context.s.yourPlan,
-          icon: Icons.event_note_outlined,
+        GlowCard(
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Row(
                 children: [
-                  Expanded(child: StatItem(label: context.s.stillToSave, value: Money.format(goal.remainingCents))),
+                  RoundIcon(goal.isCompleted ? Icons.check_rounded : savingsIconFor(goal.templateKey), color: color),
+                  const SizedBox(width: 12),
                   Expanded(
-                    child: StatItem(
-                      label: context.s.targetDate,
-                      value: goal.targetDate == null ? context.s.none : AppDates.format(goal.targetDate!),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(Money.format(goal.savedCents),
+                          style: const TextStyle(
+                              fontSize: 28,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.ink,
+                              fontFeatures: AppText.tabular)),
                     ),
                   ),
+                  const SizedBox(width: 10),
+                  Text('${(goal.progress * 100).round()}%',
+                      style: TextStyle(
+                          fontSize: AppText.title,
+                          fontWeight: FontWeight.w700,
+                          color: color,
+                          fontFeatures: AppText.tabular)),
                 ],
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 14),
+              RoundedProgressBar(value: goal.progress, color: color, height: 16),
+              const SizedBox(height: 10),
+              Text('${context.s.savedLower} ${context.s.ofAmount(Money.format(goal.targetCents))}', style: mutedText),
+              const Divider(height: 28),
+              LineItem(context.s.stillToSave, Money.format(goal.remainingCents)),
+              LineItem(context.s.targetDate,
+                  goal.targetDate == null ? context.s.none : AppDates.format(goal.targetDate!)),
+              const SizedBox(height: 8),
               Text(
                 goal.isReached
                     ? context.s.goalReachedWellDone
@@ -189,86 +179,67 @@ class _SavingsGoalDetailScreenState extends State<SavingsGoalDetailScreen> {
                         : goal.targetDate == null
                             ? context.s.addTargetDateHint
                             : context.s.targetDatePassed,
-                style: const TextStyle(fontSize: 12.5, color: AppColors.gray700, height: 1.4),
+                style: const TextStyle(fontSize: AppText.small, color: AppColors.ink, height: 1.45),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 14),
-        Row(
-          children: [
-            Expanded(
-              child: PrimaryButton(
-                label: context.s.addSavings,
-                onPressed: () => showSavingsContributionSheet(context, goal),
-              ),
-            ),
-          ],
+        const SizedBox(height: 18),
+        PrimaryButton(
+          label: context.s.addSavings,
+          onPressed: () => showSavingsContributionSheet(context, goal),
         ),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            Expanded(
-              child: TextButton.icon(
-                onPressed: () => _run(
-                  () => context.read<DashboardProvider>().setSavingsGoalCompleted(goal, !goal.isCompleted),
-                  goal.isCompleted ? context.s.goalReopened : context.s.goalMarkedCompleted,
-                ),
-                icon: Icon(goal.isCompleted ? Icons.replay : Icons.check_circle_outline, color: AppColors.green700),
-                label: Text(goal.isCompleted ? context.s.reopenGoal : context.s.markAsCompleted,
-                    style: const TextStyle(color: AppColors.green700, fontWeight: FontWeight.w700)),
-              ),
-            ),
-            Expanded(
-              child: TextButton.icon(
-                onPressed: () => _deleteGoal(goal),
-                icon: const Icon(Icons.delete_outline, color: AppColors.red),
-                label: Text(context.s.deleteGoal, style: const TextStyle(color: AppColors.red, fontWeight: FontWeight.w700)),
-              ),
-            ),
-          ],
+        const SizedBox(height: 12),
+        SecondaryButton(
+          label: goal.isCompleted ? context.s.reopenGoal : context.s.markAsCompleted,
+          onPressed: () => _run(
+            () => context.read<DashboardProvider>().setSavingsGoalCompleted(goal, !goal.isCompleted),
+            goal.isCompleted ? context.s.goalReopened : context.s.goalMarkedCompleted,
+          ),
         ),
-        const SizedBox(height: 8),
-        DashboardCard(
-          title: context.s.savingsHistory,
-          icon: Icons.history,
-          child: _loading
-              ? const Padding(
-                  padding: EdgeInsets.all(12),
-                  child: Center(child: CircularProgressIndicator(color: AppColors.green700)),
-                )
-              : _history.isEmpty
-                  ? Text(context.s.noSavingsAddedYet,
-                      style: const TextStyle(fontSize: 12.5, color: AppColors.gray600))
-                  : Column(
+        const SizedBox(height: 24),
+        SectionTitle(context.s.savingsHistory),
+        const SizedBox(height: 6),
+        if (_loading)
+          const Padding(
+            padding: EdgeInsets.all(12),
+            child: Center(child: CircularProgressIndicator(color: AppColors.gold)),
+          )
+        else if (_history.isEmpty)
+          Text(context.s.noSavingsAddedYet, style: mutedText)
+        else
+          for (final c in _history)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Row(
+                children: [
+                  const RoundIcon(Icons.savings_outlined, color: AppColors.teal),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        for (final c in _history)
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 4),
-                            child: Row(
-                              children: [
-                                const Icon(Icons.add_circle_outline, size: 18, color: AppColors.green600),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: Text(
-                                    '${AppDates.format(c.date)}${c.note == null ? '' : ' · ${c.note}'}',
-                                    style: const TextStyle(fontSize: 12.5, color: AppColors.gray700),
-                                  ),
-                                ),
-                                Text(Money.format(c.amountCents),
-                                    style: const TextStyle(
-                                        fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.ink)),
-                                IconButton(
-                                  tooltip: context.s.remove,
-                                  icon: const Icon(Icons.close, size: 17, color: AppColors.gray500),
-                                  onPressed: () => _deleteContribution(goal, c),
-                                ),
-                              ],
-                            ),
-                          ),
+                        Text(Money.format(c.amountCents),
+                            style: const TextStyle(
+                                fontSize: AppText.body,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.ink,
+                                fontFeatures: AppText.tabular)),
+                        const SizedBox(height: 2),
+                        Text('${AppDates.format(c.date)}${c.note == null ? '' : ' · ${c.note}'}', style: mutedText),
                       ],
                     ),
-        ),
+                  ),
+                  IconButton(
+                    tooltip: context.s.remove,
+                    icon: const Icon(Icons.delete_outline, size: 20, color: AppColors.gray600),
+                    onPressed: () => _deleteContribution(goal, c),
+                  ),
+                ],
+              ),
+            ),
+        const SizedBox(height: 18),
+        DangerTextButton(label: context.s.deleteGoal, onPressed: () => _deleteGoal(goal)),
       ],
     );
   }

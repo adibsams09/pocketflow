@@ -4,13 +4,16 @@ import 'package:provider/provider.dart';
 import '../l10n/app_strings.dart';
 import '../providers/dashboard_provider.dart';
 import '../theme/app_colors.dart';
+import '../theme/app_theme.dart';
 import '../utils/date_utils.dart';
 import '../utils/finance_calculator.dart';
 import '../utils/insights_calculator.dart';
 import '../utils/money.dart';
 import '../utils/projection.dart';
-import '../widgets/dashboard/dashboard_card.dart';
+import '../widgets/dashboard/dashboard_card.dart' show RoundedProgressBar;
+import '../widgets/design_a.dart';
 import '../widgets/form_fields.dart';
+import '../widgets/period_bar_chart.dart';
 
 /// Student Spending Insights in detail, from the student's own records.
 class InsightsDetailScreen extends StatelessWidget {
@@ -42,7 +45,6 @@ class InsightsDetailScreen extends StatelessWidget {
       final trend = plan == null
           ? const <MonthTotal>[]
           : monthlyTrend(txs, plan.startDate, today.isAfter(plan.endDate) ? plan.endDate : today);
-      final trendMax = trend.fold<int>(0, (m, t) => t.expenseCents > m ? t.expenseCents : m);
 
       String comparison;
       if (lastMonthToDate.expenseCount < minExpensesForInsight || lastMonthToDate.expenseCents == 0) {
@@ -59,26 +61,21 @@ class InsightsDetailScreen extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (!enoughData) ...[
-            InfoBox(
-              context.s.recordAtLeast(minExpensesForInsight, thisMonth.expenseCount),
-            ),
+            NoteBox(context.s.recordAtLeast(minExpensesForInsight, thisMonth.expenseCount)),
             const SizedBox(height: 14),
           ],
-          DashboardCard(
-            title: AppDates.formatMonth(today),
-            icon: Icons.insights_outlined,
+          GlowCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Expanded(child: StatItem(label: context.s.spentSoFar, value: Money.format(thisMonth.expenseCents))),
-                    Expanded(
-                        child: StatItem(
-                            label: context.s.averagePerDayLabel, value: Money.format(average), valueColor: AppColors.green700)),
-                  ],
+                Figure(
+                  label: '${context.s.spentSoFar} · ${AppDates.formatMonth(today)}',
+                  value: Money.format(thisMonth.expenseCents),
+                  size: AppText.figure,
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 4),
+                Text('${context.s.averagePerDayLabel} ${Money.format(average)}', style: mutedText),
+                const Divider(height: 32),
                 if (data.spendingGroups.isNotEmpty)
                   _Line(Icons.emoji_events_outlined,
                       context.s.highestGroup(data.spendingGroups.first.group.label, data.spendingGroups.first.percent.round(),
@@ -88,83 +85,79 @@ class InsightsDetailScreen extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 14),
-          DashboardCard(
+          const SizedBox(height: 18),
+          SectionCard(
             title: context.s.needsVsWantsThisMonth,
-            icon: Icons.balance_outlined,
             child: essentials.totalCents == 0
-                ? Text(context.s.noExpensesThisMonthYet, style: const TextStyle(fontSize: 12.5, color: AppColors.gray600))
-                : Column(
-                    children: [
-                      _Bar(label: context.s.needs, cents: essentials.essentialCents, percent: essentials.essentialPercent,
-                          color: AppColors.green600),
-                      _Bar(label: context.s.wants, cents: essentials.nonEssentialCents, percent: essentials.nonEssentialPercent,
-                          color: AppColors.amber),
-                    ],
+                ? Text(context.s.noExpensesThisMonthYet, style: mutedText)
+                : SplitBar(
+                    needsCents: essentials.essentialCents,
+                    wantsCents: essentials.nonEssentialCents,
+                    needsText:
+                        '${context.s.needs} ${Money.format(essentials.essentialCents)} · ${essentials.essentialPercent.round()}%',
+                    wantsText:
+                        '${context.s.wants} ${Money.format(essentials.nonEssentialCents)} · ${essentials.nonEssentialPercent.round()}%',
                   ),
           ),
-          const SizedBox(height: 14),
-          DashboardCard(
+          const SizedBox(height: 18),
+          SectionCard(
             title: context.s.budgetPerformance,
-            icon: Icons.track_changes_outlined,
             child: performance.total == 0
-                ? Text(context.s.setBudgetsToSee,
-                    style: const TextStyle(fontSize: 12.5, color: AppColors.gray600))
+                ? Text(context.s.setBudgetsToSee, style: mutedText)
                 : Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Text(
                         context.s.withinLimit(performance.withinLimit, performance.total),
-                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.ink),
+                        style: const TextStyle(fontSize: AppText.body, color: AppColors.ink),
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 10),
                       RoundedProgressBar(
                         value: performance.withinLimit / performance.total,
-                        color: performance.overLimit == 0 ? AppColors.green600 : AppColors.amber,
+                        color: performance.overLimit == 0 ? AppColors.teal : AppColors.orange,
+                        height: 10,
                       ),
                       if (performance.overLimit > 0) ...[
-                        const SizedBox(height: 6),
-                        Text(context.s.overTheLimit(performance.overLimit),
-                            style: const TextStyle(fontSize: 12, color: AppColors.gray600)),
+                        const SizedBox(height: 14),
+                        NoteBox(context.s.overTheLimit(performance.overLimit), kind: NoteKind.error),
                       ],
                     ],
                   ),
           ),
-          const SizedBox(height: 14),
-          DashboardCard(
+          const SizedBox(height: 18),
+          SectionCard(
             title: context.s.semesterSpendingTrend,
-            icon: Icons.show_chart,
             child: plan == null
-                ? Text(context.s.createPlanForTrend,
-                    style: const TextStyle(fontSize: 12.5, color: AppColors.gray600))
+                ? Text(context.s.createPlanForTrend, style: mutedText)
                 : trend.isEmpty
-                    ? Text(context.s.semesterNotStarted,
-                        style: const TextStyle(fontSize: 12.5, color: AppColors.gray600))
-                    : Column(
-                        children: [
-                          for (final m in trend)
-                            _Bar(
-                              label: AppDates.formatMonth(m.month),
-                              cents: m.expenseCents,
-                              percent: trendMax == 0 ? 0.0 : m.expenseCents / trendMax * 100,
-                              color: AppColors.green700,
-                              showPercent: false,
-                            ),
-                        ],
+                    ? Text(context.s.semesterNotStarted, style: mutedText)
+                    : PeriodBarChart(
+                        values: [for (final m in trend) m.expenseCents],
+                        labels: [for (final m in trend) AppDates.formatMonth(m.month).substring(0, 3)],
+                        color: AppColors.gold,
+                        showValues: true,
+                        minBarWidth: 34,
+                        height: 160,
                       ),
           ),
-          const SizedBox(height: 14),
-          if (data.spendingGroups.isNotEmpty)
-            DashboardCard(
+          if (data.spendingGroups.isNotEmpty) ...[
+            const SizedBox(height: 18),
+            SectionCard(
               title: context.s.byStudentCategory,
-              icon: Icons.pie_chart_outline,
               child: Column(
                 children: [
                   for (final g in data.spendingGroups)
-                    _Bar(label: g.group.label, cents: g.cents, percent: g.percent, color: g.group.color),
+                    BarRow(
+                      label: g.group.label,
+                      amount: Money.format(g.cents),
+                      value: g.percent / 100,
+                      color: g.group.color,
+                      trailing: '${g.percent.round()}%',
+                    ),
                 ],
               ),
             ),
+          ],
         ],
       );
     }
@@ -175,7 +168,7 @@ class InsightsDetailScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            ScreenHeader(context.s.spendingInsights),
+            ScreenHeader(context.s.spendingInsights, large: true),
             Expanded(
               child: SingleChildScrollView(padding: const EdgeInsets.fromLTRB(20, 6, 20, 32), child: body),
             ),
@@ -198,47 +191,9 @@ class _Line extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 16, color: AppColors.green700),
-          const SizedBox(width: 8),
-          Expanded(child: Text(text, style: const TextStyle(fontSize: 12.5, color: AppColors.gray700, height: 1.4))),
-        ],
-      ),
-    );
-  }
-}
-
-class _Bar extends StatelessWidget {
-  final String label;
-  final int cents;
-  final double percent;
-  final Color color;
-  final bool showPercent;
-  const _Bar({
-    required this.label,
-    required this.cents,
-    required this.percent,
-    required this.color,
-    this.showPercent = true,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 5),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(child: Text(label, style: const TextStyle(fontSize: 12.5, color: AppColors.gray700))),
-              Text(
-                showPercent ? '${Money.format(cents)} · ${percent.round()}%' : Money.format(cents),
-                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.ink),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          RoundedProgressBar(value: percent / 100, color: color, height: 7),
+          Icon(icon, size: 20, color: AppColors.gold),
+          const SizedBox(width: 10),
+          Expanded(child: Text(text, style: const TextStyle(fontSize: AppText.small, color: AppColors.gray700, height: 1.45))),
         ],
       ),
     );

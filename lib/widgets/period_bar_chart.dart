@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import '../theme/app_theme.dart';
 import '../utils/report_calculator.dart';
 
 /// Bar chart for spending per day or per week (plain widgets, no package).
@@ -28,6 +29,9 @@ class PeriodBarChart extends StatefulWidget {
   final bool showValues;
   final double height;
 
+  /// Colour of bars within the plan.
+  final Color color;
+
   const PeriodBarChart({
     super.key,
     required this.values,
@@ -39,6 +43,7 @@ class PeriodBarChart extends StatefulWidget {
     this.minBarWidth = 14,
     this.showValues = false,
     this.height = 150,
+    this.color = AppColors.teal,
   });
 
   @override
@@ -49,8 +54,8 @@ class _PeriodBarChartState extends State<PeriodBarChart> {
   final _scroll = ScrollController();
   static const _maxBar = 40.0;
   static const _gap = 6.0;
-  static const _valueSpace = 16.0;
-  static const _labelSpace = 20.0;
+  static const _valueSpace = 20.0;
+  static const _labelSpace = 24.0;
 
   @override
   void initState() {
@@ -118,6 +123,17 @@ class _PeriodBarChartState extends State<PeriodBarChart> {
                   child: CustomPaint(painter: _DashedLinePainter(), size: Size(double.infinity, 1.5)),
                 ),
               ),
+            // Amounts go on top, so the plan line never crosses a number.
+            if (widget.showValues)
+              for (var i = 0; i < values.length; i++)
+                if (values[i] > 0)
+                  Positioned(
+                    left: i * (barWidth + _gap) + _gap / 2,
+                    width: barWidth,
+                    bottom: _labelSpace + _barHeight(values[i], top, barArea) + 1,
+                    height: _valueSpace - 2,
+                    child: IgnorePointer(child: _amount(values[i])),
+                  ),
           ],
         ),
       );
@@ -126,6 +142,19 @@ class _PeriodBarChartState extends State<PeriodBarChart> {
       return SingleChildScrollView(controller: _scroll, scrollDirection: Axis.horizontal, child: chart);
     });
   }
+
+  double _barHeight(int value, int top, double barArea) =>
+      value <= 0 ? 3 : (value / top * barArea).clamp(3.0, barArea).toDouble();
+
+  Widget _amount(int value) => FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Container(
+          color: AppColors.surface,
+          padding: const EdgeInsets.symmetric(horizontal: 3),
+          child: Text(compactRinggit(value),
+              style: const TextStyle(fontSize: AppText.tiny, fontWeight: FontWeight.w500, color: AppColors.gray700)),
+        ),
+      );
 
   Widget _bar(int i, double barWidth, int top, double barArea, int planned) {
     final value = widget.values[i];
@@ -141,23 +170,14 @@ class _PeriodBarChartState extends State<PeriodBarChart> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
-              SizedBox(
-                height: _valueSpace,
-                child: widget.showValues && value > 0
-                    ? FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(compactRinggit(value),
-                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.gray700)),
-                      )
-                    : null,
-              ),
+              const SizedBox(height: _valueSpace),
               Container(
-                height: value <= 0 ? 3 : (value / top * barArea).clamp(3.0, barArea).toDouble(),
+                height: _barHeight(value, top, barArea),
                 decoration: BoxDecoration(
                   color: value <= 0
                       ? AppColors.gray200
-                      : (planned > 0 && value > planned ? AppColors.amber : AppColors.green600),
-                  borderRadius: BorderRadius.circular(4),
+                      : (planned > 0 && value > planned ? AppColors.orange : widget.color),
+                  borderRadius: BorderRadius.circular(8),
                   border: selected ? Border.all(color: AppColors.ink, width: 2) : null,
                 ),
               ),
@@ -172,8 +192,8 @@ class _PeriodBarChartState extends State<PeriodBarChart> {
                             label,
                             maxLines: 1,
                             style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
+                              fontSize: AppText.tiny,
+                              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                               color: selected ? AppColors.ink : AppColors.gray600,
                             ),
                           ),

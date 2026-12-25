@@ -8,7 +8,7 @@ import '../theme/app_theme.dart';
 import '../utils/date_utils.dart';
 import '../utils/money.dart';
 import '../utils/spending_series.dart';
-import 'dashboard/dashboard_card.dart';
+import 'design_a.dart';
 import 'period_bar_chart.dart';
 
 /// Semester spending by day or by week, compared with the plan.
@@ -33,7 +33,6 @@ class SemesterSpendingCard extends StatefulWidget {
 }
 
 class _SemesterSpendingCardState extends State<SemesterSpendingCard> {
-
   SpendingPeriod _period = SpendingPeriod.week;
   int? _selected;
 
@@ -68,39 +67,22 @@ class _SemesterSpendingCardState extends State<SemesterSpendingCard> {
     final week = _period == SpendingPeriod.week;
     final selected = (_selected != null && _selected! < series.values.length) ? _selected : series.currentIndex;
 
-    return DashboardCard(
+    return SectionCard(
       title: context.s.spendingTitle,
-      icon: Icons.bar_chart,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Wrap(
-            spacing: 8,
-            children: [
-              _PeriodChip(
-                label: context.s.byDay,
-                selected: _period == SpendingPeriod.day,
-                onTap: () => setState(() {
-                  _period = SpendingPeriod.day;
-                  _selected = null;
-                }),
-              ),
-              _PeriodChip(
-                label: context.s.byWeek,
-                selected: _period == SpendingPeriod.week,
-                onTap: () => setState(() {
-                  _period = SpendingPeriod.week;
-                  _selected = null;
-                }),
-              ),
-            ],
+          SegmentTrack(
+            labels: [context.s.byDay, context.s.byWeek],
+            selected: week ? 1 : 0,
+            onChanged: (i) => setState(() {
+              _period = i == 1 ? SpendingPeriod.week : SpendingPeriod.day;
+              _selected = null;
+            }),
           ),
           const SizedBox(height: 12),
           if (series.isEmpty || series.currentIndex == null)
-            Text(
-              context.s.semesterStartsOn(AppDates.format(widget.plan.startDate)),
-              style: const TextStyle(fontSize: 13, color: AppColors.gray600, height: 1.4),
-            )
+            Text(context.s.semesterStartsOn(AppDates.format(widget.plan.startDate)), style: mutedText)
           else ...[
             if (selected != null) _SelectedPeriod(
               title: _periodTitle(series, selected),
@@ -121,10 +103,11 @@ class _SemesterSpendingCardState extends State<SemesterSpendingCard> {
               minBarWidth: _period == SpendingPeriod.week ? 30 : 22,
               height: 170,
             ),
-            const SizedBox(height: 10),
-            const _Legend(),
             const SizedBox(height: 12),
+            const _Legend(),
+            const Divider(height: 32),
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
                   child: _MiniStat(
@@ -137,60 +120,32 @@ class _SemesterSpendingCardState extends State<SemesterSpendingCard> {
                             : AppDates.formatShort(series.starts[series.highestIndex!])),
                   ),
                 ),
+                const SizedBox(width: 10),
                 Expanded(
                   child: _MiniStat(label: context.s.average, value: Money.format(series.averageCents), hint: context.s.perUnitSoFar(week)),
                 ),
+                const SizedBox(width: 10),
                 Expanded(
                   child: _MiniStat(
                     label: context.s.planLabel,
                     value: Money.format(series.plannedCents),
                     hint: context.s.perUnit(week),
-                    valueColor: AppColors.green700,
                   ),
                 ),
               ],
             ),
             if (series.overPlanCount > 0) ...[
-              const SizedBox(height: 10),
-              Text(
-                context.s.aboveThePlan(series.overPlanCount, week),
-                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.amber),
-              ),
+              const SizedBox(height: 14),
+              NoteBox(context.s.aboveThePlan(series.overPlanCount, week), kind: NoteKind.warning),
             ],
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             Text(
               context.s.planFormula(Money.format(widget.plannedDailyCents)),
-              style: const TextStyle(fontSize: 11.5, color: AppColors.gray600, height: 1.4),
+              style: mutedText.copyWith(fontSize: AppText.tiny),
             ),
           ],
         ],
       ),
-    );
-  }
-}
-
-class _PeriodChip extends StatelessWidget {
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-  const _PeriodChip({required this.label, required this.selected, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return ChoiceChip(
-      label: Text(label),
-      selected: selected,
-      showCheckmark: false,
-      selectedColor: AppColors.green700,
-      backgroundColor: AppColors.surface,
-      side: BorderSide(color: selected ? AppColors.green700 : AppColors.gray300),
-      labelStyle: TextStyle(
-        fontFamily: AppFonts.body,
-        fontSize: 13,
-        fontWeight: FontWeight.w700,
-        color: selected ? AppColors.onPrimary : AppColors.ink,
-      ),
-      onSelected: (_) => onTap(),
     );
   }
 }
@@ -218,37 +173,37 @@ class _SelectedPeriod extends StatelessWidget {
       statusColor = AppColors.gray600;
     } else if (over) {
       status = context.s.abovePlanBy(Money.format(cents - plannedCents));
-      statusColor = AppColors.amber;
+      statusColor = AppColors.orange;
     } else {
       status = context.s.withinPlan;
-      statusColor = AppColors.green700;
+      statusColor = AppColors.teal;
     }
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: over ? AppColors.amberBg : AppColors.green50,
-        borderRadius: BorderRadius.circular(14),
+        color: over ? AppColors.amberBg : AppColors.surfaceHigh,
+        borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.gray700)),
+          Text(title, style: mutedText),
           const SizedBox(height: 2),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 12,
+            runSpacing: 2,
             children: [
               Text(Money.format(cents),
-                  style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: AppColors.ink, height: 1.1)),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.only(bottom: 3),
-                  child: Text(status,
-                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: statusColor)),
-                ),
-              ),
+                  style: const TextStyle(
+                      fontSize: AppText.title,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.ink,
+                      fontFeatures: AppText.tabular)),
+              Text(status,
+                  style: TextStyle(fontSize: AppText.small, fontWeight: FontWeight.w700, color: statusColor)),
             ],
           ),
         ],
@@ -262,28 +217,19 @@ class _Legend extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget box(Color c, String text) => Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(width: 12, height: 12, decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(3))),
-            const SizedBox(width: 5),
-            Text(text, style: const TextStyle(fontSize: 12, color: AppColors.gray700)),
-          ],
-        );
-
     return Wrap(
       spacing: 14,
       runSpacing: 6,
       children: [
-        box(AppColors.green600, context.s.withinPlan),
-        box(AppColors.amber, context.s.abovePlan),
+        ChartLegend(color: AppColors.teal, text: context.s.withinPlan),
+        ChartLegend(color: AppColors.orange, text: context.s.abovePlan),
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             for (var i = 0; i < 3; i++)
               Container(width: 4, height: 2, margin: const EdgeInsets.only(right: 2), color: AppColors.ink),
             const SizedBox(width: 4),
-            Text(context.s.planLine, style: const TextStyle(fontSize: 12, color: AppColors.gray700)),
+            Text(context.s.planLine, style: const TextStyle(fontSize: AppText.small, color: AppColors.ink)),
           ],
         ),
       ],
@@ -295,13 +241,11 @@ class _MiniStat extends StatelessWidget {
   final String label;
   final String value;
   final String hint;
-  final Color valueColor;
 
   const _MiniStat({
     required this.label,
     required this.value,
     required this.hint,
-    this.valueColor = AppColors.ink,
   });
 
   @override
@@ -309,13 +253,13 @@ class _MiniStat extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(fontSize: 12, color: AppColors.gray600, fontWeight: FontWeight.w600)),
+        Text(label, style: mutedText),
         FittedBox(
           fit: BoxFit.scaleDown,
           alignment: Alignment.centerLeft,
-          child: Text(value, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: valueColor)),
+          child: Text(value, style: const TextStyle(fontSize: AppText.body, fontWeight: FontWeight.w700, color: AppColors.ink)),
         ),
-        Text(hint, style: const TextStyle(fontSize: 11, color: AppColors.gray500)),
+        Text(hint, style: mutedText.copyWith(fontSize: AppText.tiny)),
       ],
     );
   }
