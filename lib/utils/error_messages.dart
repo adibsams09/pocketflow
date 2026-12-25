@@ -1,4 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../l10n/app_strings.dart';
 
 /// Turns technical errors into short, friendly messages for the user.
 String friendlyErrorMessage(Object error) {
@@ -11,45 +14,66 @@ String friendlyErrorMessage(Object error) {
       text.contains('network is unreachable') ||
       text.contains('connection refused') ||
       text.contains('timed out')) {
-    return 'No internet connection. Please check your network and try again.';
+    return S.current.errNoInternet;
   }
 
   if (error is AuthException) {
     if (text.contains('invalid login credentials')) {
-      return 'Incorrect email or password.';
+      return S.current.errLogin;
     }
     if (text.contains('email not confirmed')) {
-      return 'Please verify your email first. Check your inbox for the confirmation link.';
+      return S.current.errVerifyEmail;
     }
     if (text.contains('already registered') || text.contains('already been registered')) {
-      return 'An account with this email already exists. Please log in instead.';
+      return S.current.errEmailExists;
     }
     if (text.contains('error sending') || text.contains('address not authorized')) {
       // Usually the project is still using Supabase's default email
       // service, which only delivers to project team members.
-      return 'We could not send the email right now. Please try again later or contact support.';
+      return S.current.errSendEmail;
     }
     if (text.contains('rate limit') || error.statusCode == '429') {
-      return 'Too many attempts. Please wait a few minutes and try again.';
+      return S.current.errRateLimit;
     }
     if (text.contains('expired') || (text.contains('invalid') && text.contains('token'))) {
-      return 'The code is invalid or has expired. Please request a new one.';
+      return S.current.errBadCode;
     }
     if (text.contains('different from the old password')) {
-      return 'Your new password must be different from your old password.';
+      return S.current.errSamePassword;
     }
     if (text.contains('password')) {
-      return 'Password is too weak. Use at least 8 characters with letters and numbers.';
+      return S.current.errWeakPassword;
     }
     if (text.contains('database error saving new user')) {
-      return 'We could not create your student profile. Please check your details and try again.';
+      return S.current.errCreateProfile;
     }
     return error.message;
   }
 
   if (error is PostgrestException) {
-    return 'We could not save your changes. Please try again.';
+    // Full details for the developer (shown in the `flutter run` terminal).
+    debugPrint('[PocketFlow] Database error ${error.code}: ${error.message}');
+    if (isMissingSchemaError(error)) {
+      return S.current.errDatabaseUpdate;
+    }
+    if (error.code == '42501') {
+      return S.current.errPermission;
+    }
+    return S.current.errLoadSave;
   }
 
-  return 'Something went wrong. Please try again.';
+  return S.current.errGeneric;
+}
+
+/// True when the app expects a column, table or function that the database
+/// does not have yet (a migration has not been run).
+bool isMissingSchemaError(PostgrestException error) {
+  final code = error.code ?? '';
+  final message = error.message.toLowerCase();
+  return code == '42703' || // undefined column
+      code == '42P01' || // undefined table
+      code == '42883' || // undefined function
+      code == 'PGRST202' || // function not found in schema cache
+      code == 'PGRST204' || // column not found in schema cache
+      (message.contains('does not exist') && (message.contains('column') || message.contains('relation')));
 }

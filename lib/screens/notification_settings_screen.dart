@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/app_strings.dart';
 import '../models/notification_settings.dart';
 import '../providers/dashboard_provider.dart';
 import '../services/local_notification_service.dart';
@@ -51,7 +52,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
       if (!allowed) {
         showAppSnackBar(
           context,
-          'Notifications are blocked. Allow them in Android Settings → Apps → MyBudget → Notifications.',
+          context.s.notificationsBlocked,
           isError: true,
         );
       }
@@ -72,7 +73,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
     final allowed = await LocalNotificationService.instance.areEnabled();
     if (!mounted) return;
     if (!allowed) {
-      showAppSnackBar(context, 'Allow notifications first (switch above).', isError: true);
+      showAppSnackBar(context, context.s.allowNotificationsFirst, isError: true);
       return;
     }
     await LocalNotificationService.instance.showTest();
@@ -88,20 +89,19 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const ScreenHeader('Notification settings'),
+            ScreenHeader(context.s.notificationSettings),
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(20, 6, 20, 32),
                 children: [
                   if (_systemAllowed == false && settings.enabled) ...[
-                    const InfoBox(
-                      'Android is blocking MyBudget notifications. Turn them on in Android Settings → Apps → '
-                      'MyBudget → Notifications. In-app alerts (the bell on Home) still work.',
+                    InfoBox(
+                      context.s.androidBlocking,
                     ),
                     const SizedBox(height: 14),
                   ],
                   DashboardCard(
-                    title: 'Phone notifications',
+                    title: context.s.phoneNotifications,
                     icon: Icons.notifications_active_outlined,
                     child: Column(
                       children: [
@@ -109,10 +109,10 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                           value: settings.enabled,
                           onChanged: _isSaving ? null : (v) => _toggleEnabled(settings, v),
                           contentPadding: EdgeInsets.zero,
-                          title: const Text('Show notifications on my phone',
-                              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AppColors.ink)),
-                          subtitle: const Text('Budget alerts, low allowance and upcoming payments',
-                              style: TextStyle(fontSize: 11.5, color: AppColors.gray600)),
+                          title: Text(context.s.showNotificationsOnPhone,
+                              style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AppColors.ink)),
+                          subtitle: Text(context.s.showNotificationsSub,
+                              style: const TextStyle(fontSize: 11.5, color: AppColors.gray600)),
                         ),
                         SwitchListTile(
                           value: settings.dailyReminderEnabled,
@@ -120,17 +120,17 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                               ? null
                               : (v) => _save(settings.copyWith(dailyReminderEnabled: v)),
                           contentPadding: EdgeInsets.zero,
-                          title: const Text('Daily spending reminder',
-                              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AppColors.ink)),
-                          subtitle: const Text('A gentle nudge to record what you spent today',
-                              style: TextStyle(fontSize: 11.5, color: AppColors.gray600)),
+                          title: Text(context.s.dailyReminder,
+                              style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AppColors.ink)),
+                          subtitle: Text(context.s.dailyReminderSub,
+                              style: const TextStyle(fontSize: 11.5, color: AppColors.gray600)),
                         ),
                         ListTile(
                           enabled: settings.enabled && settings.dailyReminderEnabled && !_isSaving,
                           contentPadding: EdgeInsets.zero,
                           leading: const Icon(Icons.schedule, color: AppColors.green700),
-                          title: const Text('Reminder time',
-                              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AppColors.ink)),
+                          title: Text(context.s.reminderTime,
+                              style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AppColors.ink)),
                           trailing: Text(settings.timeLabel,
                               style: const TextStyle(
                                   fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.green700)),
@@ -140,12 +140,11 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                     ),
                   ),
                   const SizedBox(height: 14),
-                  SecondaryButton(label: 'Send a test notification', onPressed: settings.enabled ? _test : null),
+                  SecondaryButton(label: context.s.sendTestNotification, onPressed: settings.enabled ? _test : null),
                   const SizedBox(height: 14),
-                  const Text(
-                    'Reminders are scheduled on this phone (Malaysia time). Android may deliver them a few minutes '
-                    'late to save battery. Notifications are available on Android only.',
-                    style: TextStyle(fontSize: 11.5, color: AppColors.gray500, height: 1.4),
+                  Text(
+                    context.s.remindersScheduledInfo,
+                    style: const TextStyle(fontSize: 11.5, color: AppColors.gray500, height: 1.4),
                   ),
                 ],
               ),

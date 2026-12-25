@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/app_strings.dart';
 import '../../theme/app_colors.dart';
 
 /// White rounded card used by every dashboard section.
@@ -10,6 +11,12 @@ class DashboardCard extends StatelessWidget {
   final VoidCallback? onAction;
   final Widget child;
 
+  /// Makes the whole card tappable (opens a full screen).
+  final VoidCallback? onTap;
+
+  /// Small link text shown at the bottom of a tappable card.
+  final String? tapHint;
+
   const DashboardCard({
     super.key,
     required this.title,
@@ -17,17 +24,19 @@ class DashboardCard extends StatelessWidget {
     required this.child,
     this.actionLabel,
     this.onAction,
+    this.onTap,
+    this.tapHint,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final card = Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.white,
+        color: AppColors.surface,
         border: Border.all(color: AppColors.gray200),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(24),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -37,7 +46,7 @@ class DashboardCard extends StatelessWidget {
               Container(
                 width: 30,
                 height: 30,
-                decoration: BoxDecoration(color: AppColors.green50, borderRadius: BorderRadius.circular(9)),
+                decoration: const BoxDecoration(color: AppColors.surfaceHigh, shape: BoxShape.circle),
                 child: Icon(icon, size: 16, color: AppColors.green700),
               ),
               const SizedBox(width: 10),
@@ -60,8 +69,21 @@ class DashboardCard extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           child,
+          if (onTap != null) ...[
+            const SizedBox(height: 10),
+            Align(
+              alignment: Alignment.centerRight,
+              child: Text('${tapHint ?? context.s.viewDetails} ›',
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.green700)),
+            ),
+          ],
         ],
       ),
+    );
+    if (onTap == null) return card;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(borderRadius: BorderRadius.circular(20), onTap: onTap, child: card),
     );
   }
 }

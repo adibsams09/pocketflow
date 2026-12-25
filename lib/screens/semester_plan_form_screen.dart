@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/app_strings.dart';
+import '../models/allowance_period.dart';
 import '../models/semester_plan.dart';
 import '../providers/dashboard_provider.dart';
 import '../providers/profile_provider.dart';
 import '../theme/app_colors.dart';
+import '../utils/allowance_renewal.dart';
 import '../utils/date_utils.dart';
 import '../utils/error_messages.dart';
 import '../utils/finance_calculator.dart';
@@ -13,6 +16,10 @@ import '../utils/validators.dart';
 import '../widgets/form_fields.dart';
 
 /// Create or edit the active semester plan (Semester Financial Planner).
+/// Since 03/12/2026 the money comes from the allowance record (PTPTN is
+/// recorded as an allowance with source PTPTN); the plan holds fixed costs
+/// and monthly bills. Plans made earlier still show their old money fields
+/// so they can be cleared.
 class SemesterPlanFormScreen extends StatefulWidget {
   final SemesterPlan? existing;
   const SemesterPlanFormScreen({super.key, this.existing});
@@ -30,6 +37,13 @@ class _SemesterPlanFormScreenState extends State<SemesterPlanFormScreen> {
   late final TextEditingController _accommodationController;
   late final TextEditingController _otherController;
   late final TextEditingController _emergencyController;
+  late final TextEditingController _internetController;
+  late final TextEditingController _utilitiesController;
+  late final TextEditingController _phoneController;
+  late final TextEditingController _otherMonthlyController;
+
+  /// The plan still has money in the old "Money for this semester" fields.
+  late final bool _showLegacyMoney;
 
   DateTime? _startDate;
   DateTime? _endDate;
@@ -49,7 +63,7 @@ class _SemesterPlanFormScreenState extends State<SemesterPlanFormScreen> {
         TextEditingController(text: cents == null ? '' : Money.toInputText(cents));
 
     _nameController = TextEditingController(
-      text: e?.name ?? (semester == null ? 'Semester' : 'Semester $semester'),
+      text: e?.name ?? (semester == null ? S.current.semesterWord : S.current.semesterN(semester)),
     );
     _allowanceController = money(e?.allowanceCents);
     _ptptnController = money(e?.ptptnScholarshipCents);
@@ -57,6 +71,11 @@ class _SemesterPlanFormScreenState extends State<SemesterPlanFormScreen> {
     _accommodationController = money(e?.accommodationCents);
     _otherController = money(e?.otherCommitmentsCents);
     _emergencyController = money(e?.emergencySavingsCents);
+    _internetController = money(e?.internetMonthlyCents);
+    _utilitiesController = money(e?.utilitiesMonthlyCents);
+    _phoneController = money(e?.phoneMonthlyCents);
+    _otherMonthlyController = money(e?.otherMonthlyCents);
+    _showLegacyMoney = e != null && (e.hasPlanFunds || e.otherCommitmentsCents > 0);
     _startDate = e?.startDate;
     _endDate = e?.endDate;
   }
@@ -70,6 +89,10 @@ class _SemesterPlanFormScreenState extends State<SemesterPlanFormScreen> {
     _accommodationController.dispose();
     _otherController.dispose();
     _emergencyController.dispose();
+    _internetController.dispose();
+    _utilitiesController.dispose();
+    _phoneController.dispose();
+    _otherMonthlyController.dispose();
     super.dispose();
   }
 
@@ -90,6 +113,10 @@ class _SemesterPlanFormScreenState extends State<SemesterPlanFormScreen> {
       otherCommitmentsCents: _cents(_otherController),
       emergencySavingsCents: _cents(_emergencyController),
       isActive: true,
+      internetMonthlyCents: _cents(_internetController),
+      utilitiesMonthlyCents: _cents(_utilitiesController),
+      phoneMonthlyCents: _cents(_phoneController),
+      otherMonthlyCents: _cents(_otherMonthlyController),
     );
   }
 
@@ -99,18 +126,14 @@ class _SemesterPlanFormScreenState extends State<SemesterPlanFormScreen> {
 
     String? dateError;
     if (_startDate == null || _endDate == null) {
-      dateError = 'Please choose the semester start and end dates.';
+      dateError = context.s.chooseSemesterDates;
     } else if (!_endDate!.isAfter(_startDate!)) {
-      dateError = 'The end date must be after the start date.';
+      dateError = context.s.endAfterStart;
     }
     setState(() => _dateError = dateError);
     if (!formOk || dateError != null) return;
 
     final plan = _currentPlan()!;
-    if (plan.allowanceCents + plan.ptptnScholarshipCents == 0) {
-      setState(() => _errorMessage = 'Enter your semester allowance or PTPTN / scholarship amount.');
-      return;
-    }
 
     setState(() {
       _isSaving = true;
@@ -119,7 +142,7 @@ class _SemesterPlanFormScreenState extends State<SemesterPlanFormScreen> {
     try {
       await context.read<DashboardProvider>().saveSemesterPlan(plan);
       if (!mounted) return;
-      showAppSnackBar(context, 'Semester plan saved.');
+      showAppSnackBar(context, context.s.semesterPlanSaved);
       Navigator.of(context).pop();
     } catch (e) {
       if (!mounted) return;
@@ -136,11 +159,14 @@ class _SemesterPlanFormScreenState extends State<SemesterPlanFormScreen> {
     const gap = SizedBox(height: 14);
     final today = AppDates.today();
     final plan = _currentPlan();
+    final allowance = context.watch<DashboardProvider>().data?.allowance;
 
-    Widget money(String label, TextEditingController c) => MoneyField(
+    Widget money(String label, TextEditingController c, {bool mandatory = false}) => MoneyField(
           label: label,
           controller: c,
-          required: false,
+          required: mandatory,
+          allowZero: mandatory,
+          hint: mandatory ? context.s.enterZeroIfNone : null,
           enabled: !_isSaving,
           onChanged: _onAmountChanged,
         );
@@ -151,7 +177,7 @@ class _SemesterPlanFormScreenState extends State<SemesterPlanFormScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            ScreenHeader(_isEditing ? 'Edit semester plan' : 'Plan your semester'),
+            ScreenHeader(_isEditing ? context.s.editSemesterPlan : context.s.planYourSemester),
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(20, 6, 20, 32),
@@ -161,9 +187,8 @@ class _SemesterPlanFormScreenState extends State<SemesterPlanFormScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       if (!_isEditing) ...[
-                        const InfoBox(
-                          'Enter the money you expect for this semester and your fixed costs. '
-                          'MyBudget spreads the rest across the semester.',
+                        InfoBox(
+                          context.s.semesterFormInfo,
                         ),
                         const SizedBox(height: 16),
                       ],
@@ -172,7 +197,7 @@ class _SemesterPlanFormScreenState extends State<SemesterPlanFormScreen> {
                         const SizedBox(height: 14),
                       ],
                       AppTextField(
-                        label: 'Plan name',
+                        label: context.s.planName,
                         controller: _nameController,
                         icon: Icons.school_outlined,
                         maxLength: 60,
@@ -185,7 +210,7 @@ class _SemesterPlanFormScreenState extends State<SemesterPlanFormScreen> {
                         children: [
                           Expanded(
                             child: AppDateField(
-                              label: 'Semester starts',
+                              label: context.s.semesterStarts,
                               value: _startDate,
                               firstDate: DateTime(today.year - 2),
                               lastDate: DateTime(today.year + 2),
@@ -196,7 +221,7 @@ class _SemesterPlanFormScreenState extends State<SemesterPlanFormScreen> {
                           const SizedBox(width: 12),
                           Expanded(
                             child: AppDateField(
-                              label: 'Semester ends',
+                              label: context.s.semesterEnds,
                               value: _endDate,
                               firstDate: DateTime(today.year - 2),
                               lastDate: DateTime(today.year + 3),
@@ -211,27 +236,56 @@ class _SemesterPlanFormScreenState extends State<SemesterPlanFormScreen> {
                           padding: const EdgeInsets.only(top: 6, left: 12),
                           child: Text(_dateError!, style: const TextStyle(fontSize: 11.5, color: AppColors.red)),
                         ),
+                      if (_showLegacyMoney) ...[
+                        const SizedBox(height: 22),
+                        FormSectionTitle(
+                          context.s.fromEarlierPlan,
+                          subtitle: context.s.earlierPlanSub,
+                        ),
+                        money(context.s.semesterAllowance, _allowanceController),
+                        gap,
+                        money(context.s.ptptnOrScholarship, _ptptnController),
+                        gap,
+                        money(context.s.otherCommitmentsSemester, _otherController),
+                      ],
                       const SizedBox(height: 22),
-                      const FormSectionTitle('Money for this semester'),
-                      money('Semester allowance (family, savings, part-time)', _allowanceController),
-                      gap,
-                      money('PTPTN or scholarship', _ptptnController),
-                      const SizedBox(height: 22),
-                      const FormSectionTitle(
-                        'Fixed costs and savings',
-                        subtitle: 'These are set aside before daily spending.',
+                      FormSectionTitle(
+                        context.s.fixedCosts,
+                        subtitle: context.s.fixedCostsSub,
                       ),
-                      money('Tuition fees', _tuitionController),
+                      money(context.s.tuitionFees, _tuitionController, mandatory: true),
                       gap,
-                      money('College / hostel / rental fees', _accommodationController),
-                      gap,
-                      money('Other compulsory commitments', _otherController),
-                      gap,
-                      money('Emergency savings', _emergencyController),
-                      const SizedBox(height: 20),
-                      _PlanPreview(plan: plan),
+                      money(context.s.accommodationFees, _accommodationController, mandatory: true),
                       const SizedBox(height: 22),
-                      PrimaryButton(label: 'Save semester plan', onPressed: _save, isLoading: _isSaving),
+                      FormSectionTitle(
+                        context.s.monthlyBills,
+                        subtitle: context.s.monthlyBillsSub,
+                      ),
+                      money(context.s.internetWifi, _internetController),
+                      gap,
+                      money(context.s.waterElectricity, _utilitiesController),
+                      gap,
+                      money(context.s.phoneData, _phoneController),
+                      gap,
+                      money(context.s.otherMonthlyCosts, _otherMonthlyController),
+                      Theme(
+                        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+                        child: ExpansionTile(
+                          tilePadding: EdgeInsets.zero,
+                          childrenPadding: EdgeInsets.zero,
+                          maintainState: true,
+                          initiallyExpanded: (widget.existing?.emergencySavingsCents ?? 0) > 0,
+                          title: Text(context.s.moreOptionsEmergency,
+                              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.green700)),
+                          children: [
+                            money(context.s.emergencySavingsSemester, _emergencyController),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      _PlanPreview(plan: plan, allowance: allowance),
+                      const SizedBox(height: 22),
+                      PrimaryButton(label: context.s.saveSemesterPlan, onPressed: _save, isLoading: _isSaving),
                     ],
                   ),
                 ),
@@ -245,20 +299,34 @@ class _SemesterPlanFormScreenState extends State<SemesterPlanFormScreen> {
 }
 
 /// Live preview of the planner calculation while the student types.
+/// Uses the same calculation as the Semester Overview.
 class _PlanPreview extends StatelessWidget {
   final SemesterPlan? plan;
-  const _PlanPreview({required this.plan});
+  final AllowancePeriod? allowance;
+  const _PlanPreview({required this.plan, required this.allowance});
 
   @override
   Widget build(BuildContext context) {
     final p = plan;
     if (p == null || !p.endDate.isAfter(p.startDate)) {
-      return const InfoBox('Choose the start and end dates to see your daily budget.');
+      return InfoBox(context.s.chooseDatesForBudget);
+    }
+    final a = allowance;
+    if (a == null && !p.hasPlanFunds) {
+      return InfoBox(
+        context.s.addAllowanceForPlan,
+      );
     }
 
-    final spendable = semesterSpendableCents(p);
-    final totalDays = AppDates.daysBetween(p.startDate, p.endDate) + 1;
-    final daily = spendable > 0 ? Money.divide(spendable, totalDays) : 0;
+    final s = calculateSemester(
+      plan: p,
+      transactions: const [],
+      today: p.startDate,
+      allowanceMonthlyCents: a == null ? 0 : monthlySpendableCents(a),
+      hasAllowanceRecord: a != null,
+    );
+    final spendable = s.spendableCents;
+    final daily = s.plannedDailyCents;
     final negative = spendable < 0;
 
     Widget line(String label, String value, {bool bold = false, Color? color}) {
@@ -267,7 +335,7 @@ class _PlanPreview extends StatelessWidget {
         child: Row(
           children: [
             Expanded(
-              child: Text(label, style: const TextStyle(fontSize: 12.5, color: AppColors.green100)),
+              child: Text(label, style: const TextStyle(fontSize: 12.5, color: AppColors.heroMuted)),
             ),
             Text(
               value,
@@ -291,25 +359,25 @@ class _PlanPreview extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('YOUR SEMESTER BUDGET',
-              style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: AppColors.lime, letterSpacing: 0.6)),
+          Text(context.s.yourSemesterBudgetCaps,
+              style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: AppColors.lime, letterSpacing: 0.6)),
           const SizedBox(height: 12),
-          line('Total funds', Money.format(p.allowanceCents + p.ptptnScholarshipCents)),
-          line('Fixed costs',
-              '-${Money.format(p.tuitionCents + p.accommodationCents + p.otherCommitmentsCents)}'),
-          line('Emergency savings', '-${Money.format(p.emergencySavingsCents)}'),
+          line(a != null ? context.s.allowanceForDays(s.totalDays) : context.s.moneyInPlan, Money.format(s.totalFundsCents)),
+          line(context.s.fixedCosts, '-${Money.format(p.tuitionCents + p.accommodationCents + p.otherCommitmentsCents)}'),
+          if (p.monthlyBillsCents > 0) line(context.s.monthlyBillsTimesSemester, '-${Money.format(p.billsForSemesterCents)}'),
+          if (p.emergencySavingsCents > 0) line(context.s.emergencySavings, '-${Money.format(p.emergencySavingsCents)}'),
           const Divider(color: AppColors.white20, height: 16),
-          line('Spendable for $totalDays days', Money.format(spendable),
+          line(context.s.spendableForDays(s.totalDays), Money.format(spendable),
               bold: true, color: negative ? const Color(0xFFFFB4B2) : AppColors.lime),
-          line('Recommended per month', Money.format(daily * 30)),
-          line('Recommended per week', Money.format(daily * 7)),
-          line('Recommended per day', Money.format(daily), bold: true),
+          line(context.s.recommendedPerMonth, Money.format(daily * 30)),
+          line(context.s.recommendedPerWeek, Money.format(daily * 7)),
+          line(context.s.recommendedPerDay, Money.format(daily), bold: true),
           if (negative)
-            const Padding(
-              padding: EdgeInsets.only(top: 6),
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
               child: Text(
-                'Your fixed costs are more than your funds. Review the amounts above.',
-                style: TextStyle(fontSize: 11.5, color: Color(0xFFFFB4B2), fontWeight: FontWeight.w600),
+                context.s.costsMoreThanMoney,
+                style: const TextStyle(fontSize: 11.5, color: Color(0xFFFFB4B2), fontWeight: FontWeight.w600),
               ),
             ),
         ],

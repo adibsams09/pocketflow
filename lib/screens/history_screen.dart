@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/app_strings.dart';
 import '../models/transaction_record.dart';
 import '../providers/dashboard_provider.dart';
 import '../repositories/transaction_repository.dart';
@@ -12,6 +13,7 @@ import '../utils/money.dart';
 import '../widgets/dashboard/dashboard_card.dart';
 import '../widgets/form_fields.dart';
 import '../widgets/transaction_tile.dart';
+import 'quick_add_sheet.dart';
 import 'recurring_list_screen.dart';
 import 'transaction_form_screen.dart';
 
@@ -117,12 +119,12 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      floatingActionButton: FloatingActionButton(
-        backgroundColor: AppColors.green700,
-        foregroundColor: AppColors.white,
-        tooltip: 'Add transaction',
-        onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TransactionFormScreen())),
-        child: const Icon(Icons.add),
+      // Design A: long gold "Add" button, same action as before.
+      floatingActionButton: FloatingActionButton.extended(
+        tooltip: context.s.addTransaction,
+        onPressed: () => showQuickAddSheet(context),
+        icon: const Icon(Icons.add, size: 24),
+        label: Text(context.s.add, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
       ),
       body: SafeArea(
         bottom: false,
@@ -133,16 +135,16 @@ class _HistoryScreenState extends State<HistoryScreen> {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 96),
             children: [
-              const Text('Transactions',
-                  style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: AppColors.ink)),
+              Text(context.s.navTransactions,
+                  style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: AppColors.ink)),
               const SizedBox(height: 12),
               MonthSelector(month: _month, onChanged: _changeMonth, canGoForward: canGoForward),
               const SizedBox(height: 12),
               Row(
                 children: [
-                  Expanded(child: _TotalBox(label: 'Income', cents: totals.incomeCents, color: AppColors.green700)),
+                  Expanded(child: _TotalBox(label: context.s.income, cents: totals.incomeCents, color: AppColors.green700)),
                   const SizedBox(width: 10),
-                  Expanded(child: _TotalBox(label: 'Expenses', cents: totals.expenseCents, color: AppColors.ink)),
+                  Expanded(child: _TotalBox(label: context.s.expenses, cents: totals.expenseCents, color: AppColors.ink)),
                 ],
               ),
               if (suggestions.isNotEmpty) ...[
@@ -162,10 +164,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
                           const SizedBox(width: 10),
                           Expanded(
                             child: Text(
-                              suggestions.length == 1
-                                  ? 'We found 1 expense that looks monthly. Make it recurring?'
-                                  : 'We found ${suggestions.length} expenses that look monthly. Make them recurring?',
-                              style: const TextStyle(fontSize: 12.5, color: AppColors.green900, fontWeight: FontWeight.w600),
+                              context.s.foundMonthlyExpenses(suggestions.length),
+                              style: const TextStyle(fontSize: 12.5, color: AppColors.ink, fontWeight: FontWeight.w600),
                             ),
                           ),
                           const Icon(Icons.chevron_right, size: 18, color: AppColors.green800),
@@ -180,11 +180,19 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 controller: _searchController,
                 onChanged: (v) => setState(() => _query = v),
                 style: const TextStyle(fontSize: 14, color: AppColors.ink),
-                decoration: appInputDecoration(hint: 'Search description, category or note', icon: Icons.search).copyWith(
+                // Design A: rounded search bar, as in Material 3.
+                decoration: appInputDecoration(hint: context.s.searchTransactionsHint, icon: Icons.search).copyWith(
+                  filled: true,
+                  fillColor: AppColors.surfaceHigh,
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(28), borderSide: BorderSide.none),
+                  enabledBorder:
+                      OutlineInputBorder(borderRadius: BorderRadius.circular(28), borderSide: BorderSide.none),
+                  focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(28), borderSide: const BorderSide(color: AppColors.gold)),
                   suffixIcon: _query.isEmpty
                       ? null
                       : IconButton(
-                          tooltip: 'Clear search',
+                          tooltip: context.s.clearSearch,
                           icon: const Icon(Icons.close, size: 18, color: AppColors.gray500),
                           onPressed: () => setState(() {
                             _searchController.clear();
@@ -199,25 +207,27 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 child: Row(
                   children: [
                     for (final f in _TypeFilter.values) ...[
-                      _FilterChip(
-                        label: f == _TypeFilter.all ? 'All' : (f == _TypeFilter.income ? 'Income' : 'Expenses'),
+                      FilterChip(
+                        label: Text(f == _TypeFilter.all
+                            ? context.s.filterAll
+                            : (f == _TypeFilter.income ? context.s.income : context.s.expenses)),
                         selected: _type == f,
-                        onTap: () => setState(() => _type = f),
+                        onSelected: (_) => setState(() => _type = f),
                       ),
                       const SizedBox(width: 8),
                     ],
                     if (categoryNames.isNotEmpty)
                       PopupMenuButton<String>(
-                        tooltip: 'Filter by category',
+                        tooltip: context.s.filterByCategory,
                         // '' means "all categories" (a null value would be treated as cancel)
                         onSelected: (v) => setState(() => _categoryId = v.isEmpty ? null : v),
                         itemBuilder: (_) => [
-                          const PopupMenuItem<String>(value: '', child: Text('All categories')),
+                          PopupMenuItem<String>(value: '', child: Text(context.s.allCategories)),
                           for (final e in categoryNames.entries)
                             PopupMenuItem<String>(value: e.key, child: Text(e.value)),
                         ],
                         child: _FilterChip(
-                          label: _categoryId == null ? 'Category ▾' : '${categoryNames[_categoryId] ?? 'Category'} ▾',
+                          label: _categoryId == null ? context.s.category : (categoryNames[_categoryId] ?? context.s.category),
                           selected: _categoryId != null,
                           onTap: null,
                         ),
@@ -239,21 +249,21 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 Container(
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
-                    color: AppColors.white,
+                    color: AppColors.surface,
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(color: AppColors.gray200),
                   ),
                   child: EmptyStateContent(
                     icon: Icons.receipt_long_outlined,
-                    title: 'No transactions in ${AppDates.formatMonth(_month)}',
-                    message: 'Tap + to record your income or spending.',
+                    title: context.s.noTransactionsIn(AppDates.formatMonth(_month)),
+                    message: context.s.tapPlusToRecord,
                   ),
                 )
               else if (filtered.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 30),
-                  child: Text('No transactions match your filters.',
-                      textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: AppColors.gray600)),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 30),
+                  child: Text(context.s.noTransactionsMatch,
+                      textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, color: AppColors.gray600)),
                 )
               else
                 ..._buildGroups(filtered),
@@ -276,14 +286,14 @@ class _HistoryScreenState extends State<HistoryScreen> {
       if (currentDay == null) return;
       final d = currentDay;
       final diff = AppDates.daysBetween(d, today);
-      final label = diff == 0 ? 'Today' : (diff == 1 ? 'Yesterday' : AppDates.format(d));
+      final label = diff == 0 ? context.s.today : (diff == 1 ? context.s.yesterday : AppDates.format(d));
       widgets.add(Padding(
-        padding: const EdgeInsets.only(top: 6, bottom: 4),
+        padding: const EdgeInsets.only(top: 8, bottom: 2),
         child: Row(
           children: [
             Expanded(
               child: Text(label,
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.gray600)),
+                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.gold)),
             ),
             Text(
               '${dayTotal < 0 ? '−' : '+'}${Money.format(dayTotal.abs())}',
@@ -292,16 +302,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
           ],
         ),
       ));
-      widgets.add(Container(
-        margin: const EdgeInsets.only(bottom: 10),
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        decoration: BoxDecoration(
-          color: AppColors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.gray200),
-        ),
-        child: Column(children: dayChildren),
-      ));
+      // Design A: a flat list under each date, divided by a thin line.
+      widgets.add(Column(children: dayChildren));
+      widgets.add(const Divider(height: 18));
     }
 
     for (final t in items) {
@@ -328,17 +331,15 @@ class _TotalBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.gray200),
-      ),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: AppColors.surfaceHigh, borderRadius: BorderRadius.circular(16)),
       child: StatItem(label: label, value: Money.format(cents), valueColor: color),
     );
   }
 }
 
+/// The category filter (opens a menu). Drawn to match Material 3
+/// [FilterChip]s next to it: rounded 8, gold tint when a category is picked.
 class _FilterChip extends StatelessWidget {
   final String label;
   final bool selected;
@@ -348,19 +349,27 @@ class _FilterChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final chip = Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      height: 32,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
-        color: selected ? AppColors.green700 : AppColors.white,
-        borderRadius: BorderRadius.circular(100),
-        border: Border.all(color: selected ? AppColors.green700 : AppColors.gray300),
+        color: selected ? AppColors.green100 : AppColors.surfaceHigh,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: selected ? AppColors.green100 : AppColors.gray300),
       ),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w700,
-          color: selected ? AppColors.white : AppColors.gray700,
-        ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+              color: selected ? AppColors.gold : AppColors.ink,
+            ),
+          ),
+          const SizedBox(width: 4),
+          Icon(Icons.arrow_drop_down, size: 18, color: selected ? AppColors.gold : AppColors.gray600),
+        ],
       ),
     );
     if (onTap == null) return chip;

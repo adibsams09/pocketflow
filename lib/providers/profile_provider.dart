@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../l10n/app_strings.dart';
 import '../models/student_profile.dart';
 import '../repositories/profile_repository.dart';
 import '../utils/error_messages.dart';
@@ -38,7 +39,7 @@ class ProfileProvider extends ChangeNotifier {
     String? error;
     try {
       result = await _repository.fetchCurrentProfile();
-      if (result == null) error = 'Your student profile could not be found.';
+      if (result == null) error = S.current.profileNotFound;
     } catch (e) {
       error = friendlyErrorMessage(e);
     }
@@ -49,6 +50,15 @@ class ProfileProvider extends ChangeNotifier {
     _profile = result;
     _error = error;
     _isLoading = false;
+    notifyListeners();
+  }
+
+  /// Saves the chosen cat avatar (null = initials). Throws on failure.
+  Future<void> setAvatar(String? key) async {
+    final current = _profile;
+    if (current == null) return;
+    await _repository.setAvatar(key);
+    _profile = current.withAvatar(key);
     notifyListeners();
   }
 

@@ -1,0 +1,22 @@
+INSERT 0 1
+SET
+SET
+--- allowance without the column defaults to false; with auto_renew true (expect 2 rows f, t):
+INSERT 0 1
+INSERT 0 1
+ received_date | auto_renew 
+---------------+------------
+ 2026-10-01    | f
+ 2026-11-01    | t
+(2 rows)
+
+--- owner can turn it off (expect UPDATE 1):
+UPDATE 1
+--- profile copy marker: own row only (expect UPDATE 1):
+UPDATE 1
+RESET
+ last_budget_copy_month 
+------------------------
+ 2026-11-01
+(1 row)
+

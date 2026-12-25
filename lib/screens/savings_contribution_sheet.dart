@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/app_strings.dart';
 import '../models/savings_goal.dart';
 import '../providers/dashboard_provider.dart';
 import '../theme/app_colors.dart';
@@ -60,7 +61,7 @@ class _ContributionSheetState extends State<_ContributionSheet> {
       final reached = widget.goal.savedCents + amount >= widget.goal.targetCents;
       showAppSnackBar(
         context,
-        reached ? 'Goal reached! Well done 🎉' : '${Money.format(amount)} added to ${widget.goal.name}.',
+        reached ? context.s.goalReachedParty : context.s.addedToGoal(Money.format(amount), widget.goal.name),
       );
       Navigator.of(context).pop();
     } catch (e) {
@@ -92,12 +93,11 @@ class _ContributionSheetState extends State<_ContributionSheet> {
               ),
             ),
             const SizedBox(height: 16),
-            Text('Add to ${goal.name}',
+            Text(context.s.addToGoal(goal.name),
                 style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.ink)),
             const SizedBox(height: 4),
             Text(
-              '${Money.format(goal.savedCents)} saved of ${Money.format(goal.targetCents)}'
-              ' · ${Money.format(goal.remainingCents)} to go',
+              context.s.savedOfToGo(Money.format(goal.savedCents), Money.format(goal.targetCents), Money.format(goal.remainingCents)),
               style: const TextStyle(fontSize: 12.5, color: AppColors.gray600),
             ),
             const SizedBox(height: 16),
@@ -105,10 +105,10 @@ class _ContributionSheetState extends State<_ContributionSheet> {
               ErrorBanner(_errorMessage!),
               const SizedBox(height: 12),
             ],
-            MoneyField(label: 'Amount', controller: _amountController, enabled: !_isSaving),
+            MoneyField(label: context.s.amount, controller: _amountController, enabled: !_isSaving),
             const SizedBox(height: 14),
             AppDateField(
-              label: 'Date',
+              label: context.s.date,
               value: _date,
               firstDate: DateTime(2020),
               lastDate: AppDates.today(),
@@ -116,7 +116,7 @@ class _ContributionSheetState extends State<_ContributionSheet> {
               onChanged: (d) => setState(() => _date = d),
             ),
             const SizedBox(height: 20),
-            PrimaryButton(label: 'Add savings', onPressed: _save, isLoading: _isSaving),
+            PrimaryButton(label: context.s.addSavings, onPressed: _save, isLoading: _isSaving),
           ],
         ),
       ),

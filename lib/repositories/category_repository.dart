@@ -40,4 +40,18 @@ class CategoryRepository {
         .single();
     return TransactionCategory.fromMap(row);
   }
+
+  /// Deletes one of the student's own categories. Returns false (and
+  /// deletes nothing) when transactions or recurring records still use it;
+  /// the database blocks that delete. Budgets for the category are removed
+  /// with it.
+  Future<bool> deleteCustom(String id) async {
+    try {
+      await _client.from('categories').delete().eq('id', id).eq('user_id', _client.auth.currentUser!.id);
+      return true;
+    } on PostgrestException catch (e) {
+      if (e.code == '23503') return false; // foreign key: still in use
+      rethrow;
+    }
+  }
 }

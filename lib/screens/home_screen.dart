@@ -1,26 +1,27 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../models/savings_goal.dart';
+import '../l10n/app_strings.dart';
 import '../models/student_profile.dart';
 import '../providers/dashboard_provider.dart';
 import '../providers/profile_provider.dart';
 import '../theme/app_colors.dart';
-import '../widgets/dashboard/allowance_tracker_card.dart';
-import '../widgets/dashboard/month_summary_card.dart';
-import '../widgets/dashboard/quick_actions.dart';
+import '../utils/budget_calculator.dart';
+import '../utils/finance_calculator.dart';
+import '../widgets/dashboard/learn_card.dart';
 import '../widgets/dashboard/recent_transactions_card.dart';
-import '../widgets/dashboard/savings_goals_card.dart';
 import '../widgets/dashboard/semester_overview_card.dart';
-import '../widgets/dashboard/spending_insights_card.dart';
+import '../widgets/dashboard/semester_ring_hero.dart';
 import '../widgets/dashboard/survival_mode_banner.dart';
 import '../widgets/form_fields.dart';
-import 'allowance_form_screen.dart';
+import '../widgets/profile_avatar.dart';
+import 'article_screen.dart';
 import 'notifications_screen.dart';
-import 'savings_contribution_sheet.dart';
-import 'insights_detail_screen.dart';
-import 'savings_goal_form_screen.dart';
+import 'quick_add_sheet.dart';
+import 'learn_screen.dart';
+import 'semester_detail_screen.dart';
 import 'semester_plan_form_screen.dart';
+import 'setup_wizard_screen.dart';
 import 'shared_expense_screen.dart';
 import 'survival_detail_screen.dart';
 import 'transaction_form_screen.dart';
@@ -30,15 +31,62 @@ class HomeScreen extends StatelessWidget {
   final void Function(int) onGoToTab;
   const HomeScreen({super.key, required this.onGoToTab});
 
-  static String _greeting() {
+  static String _greeting(S s) {
     final hour = DateTime.now().hour;
-    if (hour < 12) return 'Good morning';
-    if (hour < 18) return 'Good afternoon';
-    return 'Good evening';
+    if (hour < 12) return s.goodMorning;
+    if (hour < 18) return s.goodAfternoon;
+    return s.goodEvening;
   }
 
   void _push(BuildContext context, Widget screen) {
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
+  }
+
+  /// The "+" button: one place to add anything.
+  void _openAddMenu(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.background,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (sheetContext) {
+        void go(VoidCallback action) {
+          Navigator.of(sheetContext).pop();
+          action();
+        }
+
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _AddOption(
+                  icon: Icons.remove_circle_outline,
+                  color: AppColors.red,
+                  title: context.s.addExpense,
+                  subtitle: context.s.addExpenseHint,
+                  onTap: () => go(() => showQuickAddSheet(context)),
+                ),
+                _AddOption(
+                  icon: Icons.add_circle_outline,
+                  color: AppColors.green700,
+                  title: context.s.addIncome,
+                  subtitle: context.s.addIncomeHint,
+                  onTap: () => go(() => showQuickAddSheet(context, isExpense: false)),
+                ),
+                _AddOption(
+                  icon: Icons.call_split,
+                  color: AppColors.green800,
+                  title: context.s.splitBill,
+                  subtitle: context.s.splitBillHint,
+                  onTap: () => go(() => _push(context, const SharedExpenseScreen())),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
   }
 
   @override
@@ -47,9 +95,24 @@ class HomeScreen extends StatelessWidget {
     final dashboard = context.watch<DashboardProvider>();
     final profile = profileProvider.profile;
     final data = dashboard.data;
+    // The semester plan is the main card at the top while the semester runs.
+    final showHero = data != null &&
+        data.semesterPlan != null &&
+        data.semesterSummary != null &&
+        data.semesterSummary!.status != SemesterStatus.ended;
 
     return Scaffold(
       backgroundColor: AppColors.background,
+      floatingActionButton: data == null
+          ? null
+          : FloatingActionButton.extended(
+              backgroundColor: AppColors.gold,
+              foregroundColor: AppColors.onPrimary,
+              tooltip: context.s.add,
+              onPressed: () => _openAddMenu(context),
+              icon: const Icon(Icons.add, size: 24),
+              label: Text(context.s.add, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+            ),
       body: SafeArea(
         bottom: false,
         child: RefreshIndicator(
@@ -59,10 +122,10 @@ class HomeScreen extends StatelessWidget {
           },
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 96),
             children: [
               _Header(
-                greeting: _greeting(),
+                greeting: _greeting(context.s),
                 profile: profile,
                 unreadCount: data?.unreadCount ?? 0,
                 onProfileTap: () => onGoToTab(4),
@@ -76,8 +139,25 @@ class HomeScreen extends StatelessWidget {
                   const _LoadingPlaceholder(),
               ] else ...[
                 if (dashboard.error != null) ...[
-                  ErrorBanner('Could not refresh: ${dashboard.error}'),
+                  ErrorBanner(context.s.couldNotRefresh('${dashboard.error}')),
                   const SizedBox(height: 12),
+                ],
+                if (data.needsSetup) ...[
+                  _SetupCard(onTap: () => _push(context, const SetupWizardScreen())),
+                  const SizedBox(height: 14),
+                ],
+                if (showHero) ...[
+                  // Design A (25/12/2026): one big ring + Day/Week/Month.
+                  SemesterRingHero(
+                    plan: data.semesterPlan!,
+                    summary: data.semesterSummary!,
+                    onOpen: () => _push(context, const SemesterDetailScreen()),
+                    onEdit: () => _push(context, SemesterPlanFormScreen(existing: data.semesterPlan)),
+                    budgetUsedPercent: overallBudgetPercent(data.budgetStatuses),
+                    allowanceUsedPercent: data.allowanceSummary?.usagePercent,
+                  ),
+                  const SizedBox(height: 10),
+                  const Divider(height: 24),
                 ],
                 if (data.survival != null && data.survivalSource != null && data.survival!.showBanner) ...[
                   GestureDetector(
@@ -90,56 +170,31 @@ class HomeScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 14),
                 ],
-                AllowanceTrackerCard(
-                  onDetails: data.survival == null ? null : () => _push(context, const SurvivalDetailScreen()),
-                  allowance: data.allowance,
-                  summary: data.allowanceSummary,
-                  onSetUp: () => _push(context, const AllowanceFormScreen()),
-                  onEdit: () => _push(context, AllowanceFormScreen(existing: data.allowance)),
-                  onRecordNew: () => _push(context, const AllowanceFormScreen()),
-                ),
-                const SizedBox(height: 14),
-                QuickActions(actions: [
-                  QuickAction(Icons.remove_circle_outline, 'Expense',
-                      () => _push(context, const TransactionFormScreen())),
-                  QuickAction(Icons.add_circle_outline, 'Income',
-                      () => _push(context, const TransactionFormScreen(initialIsExpense: false))),
-                  QuickAction(Icons.account_balance_wallet_outlined, 'Allowance',
-                      () => _push(context, AllowanceFormScreen(existing: data.allowance))),
-                  QuickAction(Icons.calendar_month_outlined, 'Semester',
-                      () => _push(context, SemesterPlanFormScreen(existing: data.semesterPlan))),
-                  QuickAction(Icons.call_split, 'Split', () => _push(context, const SharedExpenseScreen())),
-                ]),
-                const SizedBox(height: 14),
-                SemesterOverviewCard(
-                  plan: data.semesterPlan,
-                  summary: data.semesterSummary,
-                  onCreate: () => _push(context, const SemesterPlanFormScreen()),
-                  onEdit: () => _push(context, SemesterPlanFormScreen(existing: data.semesterPlan)),
-                ),
-                const SizedBox(height: 14),
-                MonthSummaryCard(totals: data.thisMonth),
-                const SizedBox(height: 14),
-                SpendingInsightsCard(
-                  groups: data.spendingGroups,
-                  insight: data.insight,
-                  expenseCount: data.thisMonth.expenseCount,
-                  onAddExpense: () => _push(context, const TransactionFormScreen()),
-                  onDetails: () => _push(context, const InsightsDetailScreen()),
-                ),
-                const SizedBox(height: 14),
-                SavingsGoalsCard(
-                  goals: data.goals,
-                  onNewGoal: () => _push(context, const SavingsGoalFormScreen()),
-                  onUseTemplate: (key) => _push(context, SavingsGoalFormScreen(initialTemplateKey: key)),
-                  onAddMoney: (SavingsGoal goal) => showSavingsContributionSheet(context, goal),
-                ),
-                const SizedBox(height: 14),
+                if (!showHero) ...[
+                  SemesterOverviewCard(
+                    plan: data.semesterPlan,
+                    summary: data.semesterSummary,
+                    onCreate: () => _push(context, const SemesterPlanFormScreen()),
+                    onEdit: () => _push(context, SemesterPlanFormScreen(existing: data.semesterPlan)),
+                    onOpen: () => _push(context, const SemesterDetailScreen()),
+                    projectedSavingsCents: data.savingsProjection?.projectedTotalCents,
+                  ),
+                  const SizedBox(height: 14),
+                ],
+                // 21/12/2026: Home keeps only the semester card, recent
+                // transactions and Learn. Allowance, budget, month summary,
+                // insights and savings are in Profile, Budget and Reports.
                 RecentTransactionsCard(
                   transactions: data.recent,
-                  onAdd: () => _push(context, const TransactionFormScreen()),
+                  onAdd: () => showQuickAddSheet(context),
                   onTapTransaction: (t) => _push(context, TransactionFormScreen(existing: t)),
                   onSeeAll: () => onGoToTab(1),
+                ),
+                const SizedBox(height: 14),
+                LearnCard(
+                  data: data,
+                  onOpen: () => _push(context, const LearnScreen()),
+                  onOpenTopic: (key) => _push(context, ArticleScreen(topicKey: key)),
                 ),
               ],
             ],
@@ -179,7 +234,7 @@ class _Header extends StatelessWidget {
               Text(greeting, style: const TextStyle(fontSize: 12, color: AppColors.gray500, fontWeight: FontWeight.w600)),
               const SizedBox(height: 2),
               Text(
-                '${p?.firstName ?? 'Student'} 👋',
+                '${p?.firstName ?? context.s.studentFallbackName} 👋',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: AppColors.ink),
@@ -191,7 +246,7 @@ class _Header extends StatelessWidget {
                   runSpacing: 6,
                   children: [
                     if (university != null) _Pill(icon: Icons.account_balance_outlined, text: university),
-                    _Pill(icon: Icons.school_outlined, text: 'Year ${p.yearOfStudy} · Sem ${p.currentSemester}'),
+                    _Pill(icon: Icons.school_outlined, text: context.s.yearSemesterShort(p.yearOfStudy, p.currentSemester)),
                   ],
                 ),
               ],
@@ -203,16 +258,7 @@ class _Header extends StatelessWidget {
         const SizedBox(width: 8),
         GestureDetector(
           onTap: onProfileTap,
-          child: Container(
-            width: 42,
-            height: 42,
-            decoration: const BoxDecoration(color: AppColors.lime, shape: BoxShape.circle),
-            alignment: Alignment.center,
-            child: Text(
-              p?.initials ?? '?',
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.darkGreen),
-            ),
-          ),
+          child: ProfileAvatar(profile: p, size: 42),
         ),
       ],
     );
@@ -225,6 +271,80 @@ class _Header extends StatelessWidget {
   }
 }
 
+class _SetupCard extends StatelessWidget {
+  final VoidCallback onTap;
+  const _SetupCard({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.limeBg,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: AppColors.green200),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.rocket_launch_outlined, size: 26, color: AppColors.green800),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(context.s.setupTitle,
+                        style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: AppColors.ink)),
+                    const SizedBox(height: 2),
+                    Text(context.s.setupSubtitle,
+                        style: const TextStyle(fontSize: 12, color: AppColors.green800)),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right, color: AppColors.green800),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AddOption extends StatelessWidget {
+  final IconData icon;
+  final Color color;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+  const _AddOption({
+    required this.icon,
+    required this.color,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      onTap: onTap,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      leading: Container(
+        width: 42,
+        height: 42,
+        decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(12)),
+        child: Icon(icon, color: color),
+      ),
+      title: Text(title, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: AppColors.ink)),
+      subtitle: Text(subtitle, style: const TextStyle(fontSize: 12, color: AppColors.gray600)),
+    );
+  }
+}
+
 class _Bell extends StatelessWidget {
   final int count;
   final VoidCallback onTap;
@@ -233,7 +353,7 @@ class _Bell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.white,
+      color: AppColors.surface,
       shape: const CircleBorder(side: BorderSide(color: AppColors.gray200)),
       child: InkWell(
         customBorder: const CircleBorder(),
@@ -245,7 +365,7 @@ class _Bell extends StatelessWidget {
             alignment: Alignment.center,
             children: [
               Icon(Icons.notifications_outlined, size: 21, color: AppColors.ink,
-                  semanticLabel: count > 0 ? '$count unread notifications' : 'Notifications'),
+                  semanticLabel: count > 0 ? context.s.unreadNotifications(count) : context.s.notifications),
               if (count > 0)
                 Positioned(
                   top: 7,
@@ -305,12 +425,12 @@ class _LoadingPlaceholder extends StatelessWidget {
       height: 220,
       decoration: BoxDecoration(color: AppColors.green100, borderRadius: BorderRadius.circular(22)),
       alignment: Alignment.center,
-      child: const Column(
+      child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          CircularProgressIndicator(color: AppColors.green700),
-          SizedBox(height: 12),
-          Text('Loading your budget…', style: TextStyle(fontSize: 12.5, color: AppColors.green800)),
+          const CircularProgressIndicator(color: AppColors.green700),
+          const SizedBox(height: 12),
+          Text(context.s.loadingBudget, style: const TextStyle(fontSize: 12.5, color: AppColors.green800)),
         ],
       ),
     );
@@ -334,7 +454,7 @@ class _LoadError extends StatelessWidget {
           child: TextButton.icon(
             onPressed: onRetry,
             icon: const Icon(Icons.refresh, size: 18, color: AppColors.green700),
-            label: const Text('Try again', style: TextStyle(color: AppColors.green700, fontWeight: FontWeight.w700)),
+            label: Text(context.s.tryAgain, style: const TextStyle(color: AppColors.green700, fontWeight: FontWeight.w700)),
           ),
         ),
       ],

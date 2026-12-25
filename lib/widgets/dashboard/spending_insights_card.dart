@@ -139,7 +139,7 @@ class SpendingInsightsCard extends StatelessWidget {
                     insight ??
                         'Add at least $minExpensesForInsight expenses this month to unlock insights '
                             '($expenseCount so far).',
-                    style: const TextStyle(fontSize: 12, color: AppColors.green900, height: 1.4),
+                    style: const TextStyle(fontSize: 12, color: AppColors.ink, height: 1.4),
                   ),
                 ),
               ],

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/app_strings.dart';
 import '../services/auth_service.dart';
 import '../theme/app_colors.dart';
 import '../utils/error_messages.dart';
@@ -58,7 +59,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       await _authService.sendPasswordResetCode(_emailController.text);
       if (!mounted) return;
       setState(() => _codeSent = true);
-      showAppSnackBar(context, 'If this email is registered, a reset code has been sent.');
+      showAppSnackBar(context, context.s.resetCodeSent);
     } catch (e) {
       if (!mounted) return;
       setState(() => _errorMessage = friendlyErrorMessage(e));
@@ -82,9 +83,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         newPassword: _passwordController.text,
       );
       if (!mounted) return;
-      showAppSnackBar(context, 'Your password has been updated.');
-      // The user is now signed in; AuthGate shows the app.
-      Navigator.of(context).popUntil((route) => route.isFirst);
+      showAppSnackBar(context, context.s.passwordUpdated);
+      // Back to the Log in screen: the student logs in with the new password.
+      Navigator.of(context).pop();
     } catch (e) {
       if (!mounted) return;
       setState(() => _errorMessage = friendlyErrorMessage(e));
@@ -101,7 +102,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const ScreenHeader('Reset password'),
+            ScreenHeader(context.s.resetPassword),
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
@@ -110,8 +111,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   children: [
                     Text(
                       _codeSent
-                          ? 'Enter the code sent to ${_emailController.text.trim()} and choose a new password.'
-                          : 'Enter the email you registered with. We will send you a code to reset your password.',
+                          ? context.s.enterCodeSentTo(_emailController.text.trim())
+                          : context.s.enterRegisteredEmail,
                       style: const TextStyle(fontSize: 13.5, color: AppColors.gray700, height: 1.45),
                     ),
                     const SizedBox(height: 20),
@@ -137,9 +138,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           AppTextField(
-            label: 'Email',
+            label: context.s.email,
             controller: _emailController,
-            hint: 'name@student.edu.my',
+            hint: context.s.emailHint,
             icon: Icons.mail_outline,
             keyboardType: TextInputType.emailAddress,
             textInputAction: TextInputAction.done,
@@ -148,7 +149,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             onFieldSubmitted: (_) => _sendCode(),
           ),
           const SizedBox(height: 22),
-          PrimaryButton(label: 'Send reset code', onPressed: () => _sendCode(), isLoading: _isLoading),
+          PrimaryButton(label: context.s.sendResetCode, onPressed: () => _sendCode(), isLoading: _isLoading),
         ],
       ),
     );
@@ -161,9 +162,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           AppTextField(
-            label: 'Reset code',
+            label: context.s.resetCode,
             controller: _codeController,
-            hint: '6-digit code from your email',
+            hint: context.s.codeFromEmail,
             icon: Icons.pin_outlined,
             keyboardType: TextInputType.number,
             textInputAction: TextInputAction.next,
@@ -174,9 +175,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           ),
           const SizedBox(height: 14),
           AppTextField(
-            label: 'New password',
+            label: context.s.newPassword,
             controller: _passwordController,
-            hint: 'At least 8 characters, letters and numbers',
+            hint: context.s.newPasswordHint,
             icon: Icons.lock_outline,
             isPassword: true,
             textInputAction: TextInputAction.next,
@@ -186,9 +187,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           ),
           const SizedBox(height: 14),
           AppTextField(
-            label: 'Confirm new password',
+            label: context.s.confirmNewPassword,
             controller: _confirmController,
-            hint: 'Type the new password again',
+            hint: context.s.typeNewPasswordAgain,
             icon: Icons.lock_outline,
             isPassword: true,
             textInputAction: TextInputAction.done,
@@ -197,11 +198,11 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             onFieldSubmitted: (_) => _resetPassword(),
           ),
           const SizedBox(height: 22),
-          PrimaryButton(label: 'Reset password', onPressed: _resetPassword, isLoading: _isLoading),
+          PrimaryButton(label: context.s.resetPassword, onPressed: _resetPassword, isLoading: _isLoading),
           const SizedBox(height: 8),
           TextButton(
             onPressed: _isLoading ? null : () => _sendCode(isResend: true),
-            child: const Text('Resend code', style: TextStyle(color: AppColors.green700, fontWeight: FontWeight.w700)),
+            child: Text(context.s.resendCode, style: const TextStyle(color: AppColors.green700, fontWeight: FontWeight.w700)),
           ),
         ],
       ),

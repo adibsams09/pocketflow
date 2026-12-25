@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../constants/category_icons.dart';
+import '../l10n/app_strings.dart';
 import '../models/recurring_transaction.dart';
 import '../providers/dashboard_provider.dart';
 import '../theme/app_colors.dart';
@@ -36,37 +37,37 @@ class RecurringListScreen extends StatelessWidget {
       backgroundColor: AppColors.background,
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: AppColors.green700,
-        foregroundColor: AppColors.white,
+        foregroundColor: AppColors.onPrimary,
         onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const RecurringFormScreen())),
         icon: const Icon(Icons.add),
-        label: const Text('New', style: TextStyle(fontWeight: FontWeight.w700)),
+        label: Text(context.s.newWord, style: const TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const ScreenHeader('Recurring transactions'),
+            ScreenHeader(context.s.recurringTransactions),
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(20, 6, 20, 96),
                 children: [
                   if (suggestions.isNotEmpty) ...[
                     DashboardCard(
-                      title: 'Suggested from your records',
+                      title: context.s.suggestedFromRecords,
                       icon: Icons.auto_awesome_outlined,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
-                            'These expenses appeared in both of the last two months with a similar amount and date.',
-                            style: TextStyle(fontSize: 11.5, color: AppColors.gray600, height: 1.35),
+                          Text(
+                            context.s.suggestedFromRecordsInfo,
+                            style: const TextStyle(fontSize: 11.5, color: AppColors.gray600, height: 1.35),
                           ),
                           const SizedBox(height: 8),
                           for (final s in suggestions)
                             _SuggestionRow(
                               suggestion: s,
                               onAccept: () => _run(context, () => provider.acceptSuggestion(s),
-                                  '${s.title} will be recorded every month.'),
+                                  context.s.willBeRecordedMonthly(s.title)),
                               onDismiss: () => provider.dismissSuggestion(s),
                             ),
                         ],
@@ -75,18 +76,18 @@ class RecurringListScreen extends StatelessWidget {
                     const SizedBox(height: 14),
                   ],
                   if (items.isEmpty)
-                    const DashboardCard(
-                      title: 'Your recurring items',
+                    DashboardCard(
+                      title: context.s.yourRecurringItems,
                       icon: Icons.repeat,
                       child: EmptyStateContent(
                         icon: Icons.event_repeat_outlined,
-                        title: 'Nothing recurring yet',
-                        message: 'Add rent, a phone plan or a weekly allowance once and it is recorded for you.',
+                        title: context.s.nothingRecurring,
+                        message: context.s.nothingRecurringHint,
                       ),
                     )
                   else
                     DashboardCard(
-                      title: 'Your recurring items',
+                      title: context.s.yourRecurringItems,
                       icon: Icons.repeat,
                       child: Column(
                         children: [
@@ -98,7 +99,7 @@ class RecurringListScreen extends StatelessWidget {
                               onToggle: (active) => _run(
                                 context,
                                 () => provider.setRecurringActive(r, active),
-                                active ? '${r.title} resumed.' : '${r.title} paused.',
+                                active ? context.s.itemResumed(r.title) : context.s.itemPaused(r.title),
                               ),
                             ),
                         ],
@@ -159,7 +160,7 @@ class _RecurringRow extends StatelessWidget {
                     style: const TextStyle(fontSize: 11.5, color: AppColors.gray600),
                   ),
                   Text(
-                    r.isActive ? 'Next: ${AppDates.format(r.nextDueDate)}' : 'Paused',
+                    r.isActive ? context.s.nextDate(AppDates.format(r.nextDueDate)) : context.s.paused,
                     style: TextStyle(
                       fontSize: 11,
                       color: r.isActive ? AppColors.green700 : AppColors.amber,
@@ -205,19 +206,19 @@ class _SuggestionRow extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.ink)),
-                Text('${Money.format(s.amountCents)} around day ${s.dayOfMonth} each month',
+                Text(context.s.aroundDayEachMonth(Money.format(s.amountCents), s.dayOfMonth),
                     style: const TextStyle(fontSize: 11.5, color: AppColors.gray600)),
               ],
             ),
           ),
           IconButton(
-            tooltip: 'Not recurring',
+            tooltip: context.s.notRecurring,
             icon: const Icon(Icons.close, size: 18, color: AppColors.gray500),
             onPressed: onDismiss,
           ),
           TextButton(
             onPressed: onAccept,
-            child: const Text('Add', style: TextStyle(color: AppColors.green700, fontWeight: FontWeight.w800)),
+            child: Text(context.s.add, style: const TextStyle(color: AppColors.green700, fontWeight: FontWeight.w800)),
           ),
         ],
       ),

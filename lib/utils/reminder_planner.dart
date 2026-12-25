@@ -1,3 +1,4 @@
+import '../l10n/app_strings.dart';
 import '../models/notification_settings.dart';
 import '../models/recurring_transaction.dart';
 import '../models/savings_goal.dart';
@@ -61,8 +62,8 @@ List<PlannedReminder> planReminders({
     if (!first.isAfter(now)) first = first.add(const Duration(days: 1));
     result.add(PlannedReminder(
       id: dailyReminderId,
-      title: 'Did you spend anything today?',
-      body: 'Take 10 seconds to record today\'s spending in MyBudget.',
+      title: S.current.rDailyTitle,
+      body: S.current.rDailyBody,
       when: first,
       repeatsDaily: true,
     ));
@@ -76,8 +77,8 @@ List<PlannedReminder> planReminders({
     if (!when.isAfter(now) || when.isAfter(horizon)) continue;
     result.add(PlannedReminder(
       id: stableId('recurring:${r.id}:${due.toIso8601String()}'),
-      title: 'Tomorrow: ${r.title}',
-      body: '${r.isExpense ? 'Expense' : 'Income'} of ${Money.format(r.amountCents)} will be recorded tomorrow.',
+      title: S.current.rTomorrow(r.title),
+      body: S.current.rRecordedTomorrow(r.isExpense, Money.format(r.amountCents)),
       when: when,
     ));
   }
@@ -89,8 +90,8 @@ List<PlannedReminder> planReminders({
     if (!when.isAfter(now)) continue;
     result.add(PlannedReminder(
       id: stableId('savings:${g.id}:${target.toIso8601String()}'),
-      title: '${g.name}: target date is tomorrow',
-      body: '${Money.format(g.remainingCents)} still to save. Every little bit counts!',
+      title: S.current.rGoalTomorrow(g.name),
+      body: S.current.rStillToSave(Money.format(g.remainingCents)),
       when: when,
     ));
   }
@@ -102,8 +103,8 @@ List<PlannedReminder> planReminders({
     if (when.isAfter(now)) {
       result.add(PlannedReminder(
         id: stableId('semester:${plan.id}:${end.toIso8601String()}'),
-        title: '${plan.name} ends in 7 days',
-        body: 'Review your spending and plan your budget for next semester.',
+        title: S.current.rSemesterIn7(plan.name),
+        body: S.current.rSemesterBody,
         when: when,
       ));
     }

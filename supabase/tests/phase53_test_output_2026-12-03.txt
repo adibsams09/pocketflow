@@ -1,0 +1,34 @@
+INSERT 0 2
+SET
+SET
+--- 1. plan without bills: all four default to 0:
+INSERT 0 1
+ internet_monthly | utilities_monthly | phone_monthly | other_monthly 
+------------------+-------------------+---------------+---------------
+             0.00 |              0.00 |          0.00 |          0.00
+(1 row)
+
+--- 2. student saves monthly bills (expect UPDATE 1):
+UPDATE 1
+ internet_monthly | utilities_monthly | phone_monthly | other_monthly 
+------------------+-------------------+---------------+---------------
+            50.00 |             80.00 |         35.00 |         20.00
+(1 row)
+
+--- 3. negative bill rejected (expect check constraint ERROR):
+ERROR:  new row for relation "semester_plans" violates check constraint "semester_plans_phone_monthly_check"
+--- 4. Siti cannot see or change Ali plan (expect 0 rows, UPDATE 0):
+SET
+ count 
+-------
+     0
+(1 row)
+
+UPDATE 0
+RESET
+--- 5. Ali values unchanged (expect 50, 80, 35, 20):
+ internet_monthly | utilities_monthly | phone_monthly | other_monthly 
+------------------+-------------------+---------------+---------------
+            50.00 |             80.00 |         35.00 |         20.00
+(1 row)
+

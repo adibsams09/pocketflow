@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../constants/student_options.dart';
+import '../l10n/app_strings.dart';
 import '../services/auth_service.dart';
 import '../theme/app_colors.dart';
 import '../utils/error_messages.dart';
@@ -77,17 +78,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
       await showDialog<void>(
         context: context,
         builder: (dialogContext) => AlertDialog(
-          backgroundColor: AppColors.white,
+          backgroundColor: AppColors.surface,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-          title: const Text('Verify your email', style: TextStyle(fontWeight: FontWeight.w800)),
+          title: Text(context.s.verifyEmailTitle, style: const TextStyle(fontWeight: FontWeight.w800)),
           content: Text(
-            'We sent a confirmation link to $email. Open it to activate your account, then log in.',
+            context.s.verifyEmailMessage(email),
             style: const TextStyle(height: 1.4),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('Go to login', style: TextStyle(color: AppColors.green700, fontWeight: FontWeight.w700)),
+              child: Text(context.s.goToLogin, style: const TextStyle(color: AppColors.green700, fontWeight: FontWeight.w700)),
             ),
           ],
         ),
@@ -114,7 +115,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const ScreenHeader('Create student account'),
+            ScreenHeader(context.s.createStudentAccount),
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(20, 6, 20, 32),
@@ -128,11 +129,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           ErrorBanner(_errorMessage!),
                           const SizedBox(height: 14),
                         ],
-                        const FormSectionTitle('Account details'),
+                        FormSectionTitle(context.s.accountDetails),
                         AppTextField(
-                          label: 'Full name',
+                          label: context.s.fullName,
                           controller: _nameController,
-                          hint: 'e.g. Nur Aisyah binti Ahmad',
+                          hint: context.s.fullNameHint,
                           icon: Icons.person_outline,
                           textCapitalization: TextCapitalization.words,
                           textInputAction: TextInputAction.next,
@@ -143,9 +144,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         ),
                         gap,
                         AppTextField(
-                          label: 'Email',
+                          label: context.s.email,
                           controller: _emailController,
-                          hint: 'name@student.edu.my',
+                          hint: context.s.emailHint,
                           icon: Icons.mail_outline,
                           keyboardType: TextInputType.emailAddress,
                           textInputAction: TextInputAction.next,
@@ -155,9 +156,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         ),
                         gap,
                         AppTextField(
-                          label: 'Password',
+                          label: context.s.password,
                           controller: _passwordController,
-                          hint: 'At least 8 characters, letters and numbers',
+                          hint: context.s.newPasswordHint,
                           icon: Icons.lock_outline,
                           isPassword: true,
                           textInputAction: TextInputAction.next,
@@ -167,9 +168,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         ),
                         gap,
                         AppTextField(
-                          label: 'Confirm password',
+                          label: context.s.confirmPassword,
                           controller: _confirmController,
-                          hint: 'Type your password again',
+                          hint: context.s.confirmPasswordHint,
                           icon: Icons.lock_outline,
                           isPassword: true,
                           textInputAction: TextInputAction.next,
@@ -177,9 +178,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           enabled: !_isLoading,
                         ),
                         const SizedBox(height: 22),
-                        const FormSectionTitle(
-                          'Academic profile',
-                          subtitle: 'Used to plan your budget around your semester.',
+                        FormSectionTitle(
+                          context.s.academicProfile,
+                          subtitle: context.s.academicProfileHint,
                         ),
                         UniversityField(
                           controller: _universityController,
@@ -187,9 +188,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         ),
                         gap,
                         AppTextField(
-                          label: 'Programme of study',
+                          label: context.s.programme,
                           controller: _programmeController,
-                          hint: 'e.g. Bachelor of Education (IT)',
+                          hint: context.s.programmeHint,
                           icon: Icons.menu_book_outlined,
                           textCapitalization: TextCapitalization.words,
                           textInputAction: TextInputAction.done,
@@ -203,45 +204,45 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           children: [
                             Expanded(
                               child: AppDropdownField<int>(
-                                label: 'Year of study',
+                                label: context.s.yearOfStudy,
                                 value: _yearOfStudy,
-                                hint: 'Select',
+                                hint: context.s.select,
                                 items: [
                                   for (final y in yearsOfStudy)
-                                    DropdownMenuItem(value: y, child: Text('Year $y')),
+                                    DropdownMenuItem(value: y, child: Text(context.s.yearN(y))),
                                 ],
                                 onChanged: _isLoading ? null : (v) => setState(() => _yearOfStudy = v),
-                                validator: (v) => v == null ? 'Required' : null,
+                                validator: (v) => v == null ? context.s.requiredField : null,
                               ),
                             ),
                             const SizedBox(width: 12),
                             Expanded(
                               child: AppDropdownField<int>(
-                                label: 'Current semester',
+                                label: context.s.currentSemester,
                                 value: _semester,
-                                hint: 'Select',
+                                hint: context.s.select,
                                 items: [
                                   for (final s in semesters)
-                                    DropdownMenuItem(value: s, child: Text('Semester $s')),
+                                    DropdownMenuItem(value: s, child: Text(context.s.semesterN(s))),
                                 ],
                                 onChanged: _isLoading ? null : (v) => setState(() => _semester = v),
-                                validator: (v) => v == null ? 'Required' : null,
+                                validator: (v) => v == null ? context.s.requiredField : null,
                               ),
                             ),
                           ],
                         ),
                         gap,
                         AppDropdownField<String>(
-                          label: 'Main financial source',
+                          label: context.s.mainFinancialSource,
                           value: _financialSource,
-                          hint: 'Where does most of your money come from?',
+                          hint: context.s.mainFinancialSourceHint,
                           icon: Icons.account_balance_wallet_outlined,
                           items: [
                             for (final s in financialSources)
                               DropdownMenuItem(value: s.key, child: Text(s.label)),
                           ],
                           onChanged: _isLoading ? null : (v) => setState(() => _financialSource = v),
-                          validator: (v) => v == null ? 'Please choose your main financial source.' : null,
+                          validator: (v) => v == null ? context.s.chooseFinancialSource : null,
                         ),
                         const SizedBox(height: 16),
                         Container(
@@ -250,37 +251,36 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             color: AppColors.limeBg,
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: const Row(
+                          child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Icon(Icons.verified_user_outlined, size: 18, color: AppColors.green800),
-                              SizedBox(width: 10),
+                              const Icon(Icons.verified_user_outlined, size: 18, color: AppColors.green800),
+                              const SizedBox(width: 10),
                               Expanded(
                                 child: Text(
-                                  'We never ask for your IC number, matric number or bank details. '
-                                  'Your financial records are visible only to you.',
-                                  style: TextStyle(fontSize: 11.5, color: AppColors.green900, height: 1.4),
+                                  context.s.privacyPromise,
+                                  style: const TextStyle(fontSize: 11.5, color: AppColors.ink, height: 1.4),
                                 ),
                               ),
                             ],
                           ),
                         ),
                         const SizedBox(height: 22),
-                        PrimaryButton(label: 'Create account', onPressed: _submit, isLoading: _isLoading),
+                        PrimaryButton(label: context.s.createAccount, onPressed: _submit, isLoading: _isLoading),
                         const SizedBox(height: 18),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            const Text('Already have an account? ', style: TextStyle(fontSize: 13, color: AppColors.gray600)),
+                            Text(context.s.alreadyHaveAccount, style: const TextStyle(fontSize: 13, color: AppColors.gray600)),
                             GestureDetector(
                               onTap: _isLoading
                                   ? null
                                   : () => Navigator.of(context).pushReplacement(
                                         MaterialPageRoute(builder: (_) => const LoginScreen()),
                                       ),
-                              child: const Text(
-                                'Log in',
-                                style: TextStyle(fontSize: 13, color: AppColors.green700, fontWeight: FontWeight.w700),
+                              child: Text(
+                                context.s.logIn,
+                                style: const TextStyle(fontSize: 13, color: AppColors.green700, fontWeight: FontWeight.w700),
                               ),
                             ),
                           ],

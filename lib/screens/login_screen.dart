@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/app_strings.dart';
 import '../services/auth_service.dart';
 import '../theme/app_colors.dart';
 import '../utils/error_messages.dart';
 import '../utils/validators.dart';
 import '../widgets/form_fields.dart';
+import '../widgets/pocketflow_logo.dart';
 import 'forgot_password_screen.dart';
 import 'register_screen.dart';
 
@@ -76,32 +78,18 @@ class _LoginScreenState extends State<LoginScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Center(
-                          child: Container(
-                            width: 64,
-                            height: 64,
-                            decoration: BoxDecoration(
-                              gradient: const LinearGradient(
-                                colors: AppColors.primaryGradient,
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                              ),
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: const Icon(Icons.school_rounded, size: 30, color: AppColors.lime),
-                          ),
-                        ),
+                        const Center(child: PocketFlowLogo(size: 64)),
                         const SizedBox(height: 18),
-                        const Text(
-                          'Welcome back',
+                        Text(
+                          context.s.welcomeBack,
                           textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.ink),
+                          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.ink),
                         ),
                         const SizedBox(height: 6),
-                        const Text(
-                          'Log in to continue managing your student budget.',
+                        Text(
+                          context.s.loginSubtitle,
                           textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 13.5, color: AppColors.gray600, height: 1.4),
+                          style: const TextStyle(fontSize: 13.5, color: AppColors.gray600, height: 1.4),
                         ),
                         const SizedBox(height: 26),
                         if (_errorMessage != null) ...[
@@ -109,9 +97,9 @@ class _LoginScreenState extends State<LoginScreen> {
                           const SizedBox(height: 16),
                         ],
                         AppTextField(
-                          label: 'Email',
+                          label: context.s.email,
                           controller: _emailController,
-                          hint: 'name@student.edu.my',
+                          hint: context.s.emailHint,
                           icon: Icons.mail_outline,
                           keyboardType: TextInputType.emailAddress,
                           textInputAction: TextInputAction.next,
@@ -121,9 +109,9 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                         const SizedBox(height: 16),
                         AppTextField(
-                          label: 'Password',
+                          label: context.s.password,
                           controller: _passwordController,
-                          hint: 'Your password',
+                          hint: context.s.passwordHint,
                           icon: Icons.lock_outline,
                           isPassword: true,
                           textInputAction: TextInputAction.done,
@@ -142,28 +130,28 @@ class _LoginScreenState extends State<LoginScreen> {
                                         builder: (_) => ForgotPasswordScreen(initialEmail: _emailController.text.trim()),
                                       ),
                                     ),
-                            child: const Text(
-                              'Forgot password?',
-                              style: TextStyle(fontSize: 12.5, color: AppColors.green700, fontWeight: FontWeight.w700),
+                            child: Text(
+                              context.s.forgotPassword,
+                              style: const TextStyle(fontSize: 12.5, color: AppColors.green700, fontWeight: FontWeight.w700),
                             ),
                           ),
                         ),
                         const SizedBox(height: 8),
-                        PrimaryButton(label: 'Log in', onPressed: _submit, isLoading: _isLoading),
+                        PrimaryButton(label: context.s.logIn, onPressed: _submit, isLoading: _isLoading),
                         const SizedBox(height: 20),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            const Text("Don't have an account? ", style: TextStyle(fontSize: 13, color: AppColors.gray600)),
+                            Text(context.s.noAccountYet, style: const TextStyle(fontSize: 13, color: AppColors.gray600)),
                             GestureDetector(
                               onTap: _isLoading
                                   ? null
                                   : () => Navigator.of(context).pushReplacement(
                                         MaterialPageRoute(builder: (_) => const RegisterScreen()),
                                       ),
-                              child: const Text(
-                                'Sign up',
-                                style: TextStyle(fontSize: 13, color: AppColors.green700, fontWeight: FontWeight.w700),
+                              child: Text(
+                                context.s.signUp,
+                                style: const TextStyle(fontSize: 13, color: AppColors.green700, fontWeight: FontWeight.w700),
                               ),
                             ),
                           ],

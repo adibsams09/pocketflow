@@ -45,7 +45,7 @@ class ProgressRing extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w800,
-                  color: AppColors.green900,
+                  color: AppColors.ink,
                 ),
               ),
               const SizedBox(height: 1),

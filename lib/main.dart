@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'config/env.dart';
+import 'l10n/app_language.dart';
+import 'l10n/app_strings.dart';
 import 'providers/dashboard_provider.dart';
 import 'providers/profile_provider.dart';
 import 'screens/auth_gate.dart';
@@ -18,6 +21,9 @@ Future<void> main() async {
     return;
   }
 
+  // Language saved on the phone (or the phone's language the first time).
+  final language = await LanguageProvider.load();
+
   // Android notifications (optional: the app works if this fails).
   await LocalNotificationService.instance.init();
 
@@ -29,23 +35,35 @@ Future<void> main() async {
   runApp(
     MultiProvider(
       providers: [
+        ChangeNotifierProvider.value(value: language),
         ChangeNotifierProvider(create: (_) => ProfileProvider()),
         ChangeNotifierProvider(create: (_) => DashboardProvider()),
       ],
-      child: const MyBudgetApp(),
+      child: const PocketFlowApp(),
     ),
   );
 }
 
-class MyBudgetApp extends StatelessWidget {
-  const MyBudgetApp({super.key});
+class PocketFlowApp extends StatelessWidget {
+  const PocketFlowApp({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final language = context.watch<LanguageProvider>();
     return MaterialApp(
-      title: 'MyBudget',
+      title: 'PocketFlow',
       debugShowCheckedModeBanner: false,
       theme: buildAppTheme(),
+      // English + Bahasa Melayu. Material widgets (date picker, buttons)
+      // follow the same language through the Global*Localizations.
+      locale: language.locale,
+      supportedLocales: [for (final l in AppLanguage.values) l.locale],
+      localizationsDelegates: const [
+        S.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
       home: const AuthGate(),
     );
   }
@@ -79,7 +97,7 @@ class _ConfigMissingApp extends StatelessWidget {
                 Text(
                   'Create env.json from env.example.json, then run the app with:\n\n'
                   'flutter run --dart-define-from-file=env.json\n\n'
-                  'In VS Code, use the "MyBudget" launch configuration.',
+                  'In VS Code, use the "PocketFlow" launch configuration.',
                   style: TextStyle(fontSize: 14, color: AppColors.gray700, height: 1.5),
                 ),
               ],

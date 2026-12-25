@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/app_strings.dart';
 import '../theme/app_colors.dart';
 
 /// Student spending groups used by Spending Insights.
@@ -7,24 +8,28 @@ import '../theme/app_colors.dart';
 /// Categories created by the student go to "Others".
 class SpendingGroup {
   final String key;
-  final String label;
+  final String _labelEn;
+  final String _labelMs;
   final IconData icon;
   final Color color;
-  const SpendingGroup(this.key, this.label, this.icon, this.color);
+  const SpendingGroup(this.key, this._labelEn, this._labelMs, this.icon, this.color);
+
+  /// Label in the app language.
+  String get label => S.current.bm ? _labelMs : _labelEn;
 }
 
 const SpendingGroup groupFood =
-    SpendingGroup('food', 'Food', Icons.restaurant_outlined, Color(0xFF126C51));
+    SpendingGroup('food', 'Food', 'Makanan', Icons.restaurant_outlined, AppColors.gold);
 const SpendingGroup groupTransport =
-    SpendingGroup('transport', 'Transport', Icons.directions_bus_outlined, Color(0xFF2FA678));
+    SpendingGroup('transport', 'Transport', 'Pengangkutan', Icons.directions_bus_outlined, AppColors.teal);
 const SpendingGroup groupAcademic =
-    SpendingGroup('academic', 'Academic', Icons.school_outlined, Color(0xFF8BC34A));
+    SpendingGroup('academic', 'Academic', 'Akademik', Icons.school_outlined, AppColors.purple);
 const SpendingGroup groupLiving =
-    SpendingGroup('living', 'College & Living', Icons.apartment_outlined, Color(0xFFDE9C3B));
+    SpendingGroup('living', 'College & Living', 'Kolej & Kediaman', Icons.apartment_outlined, AppColors.orange);
 const SpendingGroup groupEntertainment =
-    SpendingGroup('entertainment', 'Entertainment', Icons.movie_outlined, Color(0xFFD14F4C));
+    SpendingGroup('entertainment', 'Entertainment', 'Hiburan', Icons.movie_outlined, Color(0xFFFF6B9A));
 const SpendingGroup groupOthers =
-    SpendingGroup('others', 'Others', Icons.more_horiz, AppColors.gray500);
+    SpendingGroup('others', 'Others', 'Lain-lain', Icons.more_horiz, AppColors.gray500);
 
 const List<SpendingGroup> spendingGroups = [
   groupFood,

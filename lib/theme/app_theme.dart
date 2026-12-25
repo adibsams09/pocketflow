@@ -2,22 +2,116 @@ import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
 
+/// Fonts bundled in assets/fonts (see pubspec.yaml):
+///  - DM Sans: all body text
+///  - Syne: headings and large amounts ([AppFonts.display])
+class AppFonts {
+  AppFonts._();
+  static const body = 'DMSans';
+  static const display = 'Syne';
+}
+
 ThemeData buildAppTheme() {
-  return ThemeData(
+  const scheme = ColorScheme(
+    brightness: Brightness.dark,
+    primary: AppColors.gold,
+    onPrimary: AppColors.onPrimary,
+    secondary: AppColors.teal,
+    onSecondary: AppColors.onPrimary,
+    tertiary: AppColors.purple,
+    onTertiary: AppColors.white,
+    error: AppColors.red,
+    onError: AppColors.onPrimary,
+    surface: AppColors.surface,
+    onSurface: AppColors.ink,
+    onSurfaceVariant: AppColors.gray600,
+    surfaceContainerHighest: AppColors.surfaceHigh,
+    outline: AppColors.gray300,
+    outlineVariant: AppColors.gray200,
+  );
+
+  final base = ThemeData(
     useMaterial3: true,
+    brightness: Brightness.dark,
+    colorScheme: scheme,
     scaffoldBackgroundColor: AppColors.background,
-    colorScheme: ColorScheme.fromSeed(
-      seedColor: AppColors.green700,
-      primary: AppColors.green700,
-      secondary: AppColors.lime,
-      surface: AppColors.white,
-      error: AppColors.red,
+    canvasColor: AppColors.background,
+    fontFamily: AppFonts.body,
+  );
+
+  return base.copyWith(
+    textTheme: base.textTheme.apply(bodyColor: AppColors.ink, displayColor: AppColors.ink),
+    appBarTheme: const AppBarTheme(
+      backgroundColor: AppColors.background,
+      foregroundColor: AppColors.ink,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
     ),
-    fontFamily: 'Roboto',
+    dialogTheme: const DialogThemeData(backgroundColor: AppColors.surface, surfaceTintColor: Colors.transparent),
+    bottomSheetTheme: const BottomSheetThemeData(
+      backgroundColor: AppColors.surface,
+      surfaceTintColor: Colors.transparent,
+      modalBackgroundColor: AppColors.surface,
+    ),
+    popupMenuTheme: const PopupMenuThemeData(color: AppColors.surfaceHigh, surfaceTintColor: Colors.transparent),
+    dividerTheme: const DividerThemeData(color: AppColors.gray200),
+    // Design A: Material 3 filter chips — gold tint and check mark when picked.
+    chipTheme: ChipThemeData(
+      backgroundColor: AppColors.surfaceHigh,
+      selectedColor: AppColors.green100,
+      checkmarkColor: AppColors.gold,
+      side: WidgetStateBorderSide.resolveWith((s) => BorderSide(
+          color: s.contains(WidgetState.selected) ? AppColors.green100 : AppColors.gray300)),
+      labelStyle: TextStyle(
+        fontSize: 13,
+        fontWeight: FontWeight.w600,
+        color: WidgetStateColor.resolveWith(
+            (s) => s.contains(WidgetState.selected) ? AppColors.gold : AppColors.ink),
+      ),
+    ),
+    floatingActionButtonTheme: const FloatingActionButtonThemeData(
+      backgroundColor: AppColors.gold,
+      foregroundColor: AppColors.onPrimary,
+    ),
+    // Design A (25/12/2026): Material 3 navigation bar and segmented
+    // buttons in the original dark + gold colours.
+    navigationBarTheme: NavigationBarThemeData(
+      backgroundColor: AppColors.background,
+      surfaceTintColor: Colors.transparent,
+      indicatorColor: AppColors.green100,
+      elevation: 0,
+      height: 72,
+      labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+      iconTheme: WidgetStateProperty.resolveWith((s) => IconThemeData(
+          color: s.contains(WidgetState.selected) ? AppColors.gold : AppColors.gray600, size: 24)),
+      labelTextStyle: WidgetStateProperty.resolveWith((s) => TextStyle(
+            fontSize: 11.5,
+            fontWeight: s.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500,
+            color: s.contains(WidgetState.selected) ? AppColors.gold : AppColors.gray600,
+          )),
+    ),
+    segmentedButtonTheme: SegmentedButtonThemeData(
+      style: ButtonStyle(
+        backgroundColor: WidgetStateProperty.resolveWith(
+            (s) => s.contains(WidgetState.selected) ? AppColors.green100 : Colors.transparent),
+        foregroundColor: WidgetStateProperty.resolveWith(
+            (s) => s.contains(WidgetState.selected) ? AppColors.gold : AppColors.gray600),
+        side: const WidgetStatePropertyAll(BorderSide(color: AppColors.gray300)),
+        textStyle: const WidgetStatePropertyAll(TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
+      ),
+    ),
     textSelectionTheme: const TextSelectionThemeData(
-      cursorColor: AppColors.green700,
-      selectionHandleColor: AppColors.green700,
+      cursorColor: AppColors.gold,
+      selectionHandleColor: AppColors.gold,
+      selectionColor: Color(0x66F4B740),
     ),
     snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
+    progressIndicatorTheme: const ProgressIndicatorThemeData(color: AppColors.gold),
+    switchTheme: SwitchThemeData(
+      thumbColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected) ? AppColors.onPrimary : AppColors.gray500),
+      trackColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected) ? AppColors.gold : AppColors.gray200),
+    ),
   );
 }

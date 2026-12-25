@@ -1,0 +1,148 @@
+INSERT 0 2
+CREATE TABLE
+GRANT
+GRANT
+SET
+SET
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+RESET
+SELECT 12
+SET
+SET
+DO
+DO
+RESET
+SET
+SET
+DO
+RESET
+SET
+SET
+DO
+RESET
+INSERT 0 12
+INSERT 0 1
+SET
+SET
+ delete_my_account 
+-------------------
+ 
+(1 row)
+
+RESET
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+SET
+SET
+ delete_my_account 
+-------------------
+ 
+(1 row)
+
+RESET
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+
+===================== RESULTS =====================
+ n  |                       test                        |  expected  |   actual   | result 
+----+---------------------------------------------------+------------+------------+--------
+  1 | Siti reads Ali categories                         | 0          | 0          | PASS
+  2 | Siti updates Ali categories                       | 0          | 0          | PASS
+  3 | Siti deletes Ali categories                       | 0          | 0          | PASS
+  4 | Siti reads Ali semester_plans                     | 0          | 0          | PASS
+  5 | Siti updates Ali semester_plans                   | 0          | 0          | PASS
+  6 | Siti deletes Ali semester_plans                   | 0          | 0          | PASS
+  7 | Siti reads Ali transactions                       | 0          | 0          | PASS
+  8 | Siti updates Ali transactions                     | 0          | 0          | PASS
+  9 | Siti deletes Ali transactions                     | 0          | 0          | PASS
+ 10 | Siti reads Ali allowance_periods                  | 0          | 0          | PASS
+ 11 | Siti updates Ali allowance_periods                | 0          | 0          | PASS
+ 12 | Siti deletes Ali allowance_periods                | 0          | 0          | PASS
+ 13 | Siti reads Ali monthly_budgets                    | 0          | 0          | PASS
+ 14 | Siti updates Ali monthly_budgets                  | 0          | 0          | PASS
+ 15 | Siti deletes Ali monthly_budgets                  | 0          | 0          | PASS
+ 16 | Siti reads Ali savings_goals                      | 0          | 0          | PASS
+ 17 | Siti updates Ali savings_goals                    | 0          | 0          | PASS
+ 18 | Siti deletes Ali savings_goals                    | 0          | 0          | PASS
+ 19 | Siti reads Ali savings_contributions              | 0          | 0          | PASS
+ 20 | Siti updates Ali savings_contributions            | 0          | 0          | PASS
+ 21 | Siti deletes Ali savings_contributions            | 0          | 0          | PASS
+ 22 | Siti reads Ali notifications                      | 0          | 0          | PASS
+ 23 | Siti updates Ali notifications                    | 0          | 0          | PASS
+ 24 | Siti deletes Ali notifications                    | 0          | 0          | PASS
+ 25 | Siti reads Ali quiz_results                       | 0          | 0          | PASS
+ 26 | Siti updates Ali quiz_results                     | 0          | 0          | PASS
+ 27 | Siti deletes Ali quiz_results                     | 0          | 0          | PASS
+ 28 | Siti reads Ali recurring_transactions             | 0          | 0          | PASS
+ 29 | Siti updates Ali recurring_transactions           | 0          | 0          | PASS
+ 30 | Siti deletes Ali recurring_transactions           | 0          | 0          | PASS
+ 31 | Siti reads Ali shared_expenses                    | 0          | 0          | PASS
+ 32 | Siti updates Ali shared_expenses                  | 0          | 0          | PASS
+ 33 | Siti deletes Ali shared_expenses                  | 0          | 0          | PASS
+ 34 | Siti reads profiles (own only)                    | 1          | 1          | PASS
+ 35 | Siti updates Ali profile                          | 0          | 0          | PASS
+ 36 | Siti inserts transaction as Ali                   | blocked    | blocked    | PASS
+ 37 | Siti inserts category as Ali                      | blocked    | blocked    | PASS
+ 38 | Siti adds money to Ali goal                       | blocked    | blocked    | PASS
+ 39 | Siti uses Ali custom category                     | blocked    | blocked    | PASS
+ 40 | Siti links allowance to Ali plan                  | blocked    | blocked    | PASS
+ 41 | Siti deletes Ali allowance (function)             | blocked    | blocked    | PASS
+ 42 | Siti budgets on Ali custom category               | blocked    | blocked    | PASS
+ 43 | Siti budgets on an income category                | blocked    | blocked    | PASS
+ 44 | Siti links transaction to Ali recurring           | blocked    | blocked    | PASS
+ 45 | Siti links transaction to Ali shared expense      | blocked    | blocked    | PASS
+ 46 | anon reads profiles                               | denied     | denied     | PASS
+ 47 | anon reads categories                             | denied     | denied     | PASS
+ 48 | anon reads semester_plans                         | denied     | denied     | PASS
+ 49 | anon reads transactions                           | denied     | denied     | PASS
+ 50 | anon reads allowance_periods                      | denied     | denied     | PASS
+ 51 | anon reads monthly_budgets                        | denied     | denied     | PASS
+ 52 | anon reads savings_goals                          | denied     | denied     | PASS
+ 53 | anon reads savings_contributions                  | denied     | denied     | PASS
+ 54 | anon reads notifications                          | denied     | denied     | PASS
+ 55 | anon reads quiz_results                           | denied     | denied     | PASS
+ 56 | anon reads recurring_transactions                 | denied     | denied     | PASS
+ 57 | anon reads shared_expenses                        | denied     | denied     | PASS
+ 58 | anon calls reset_my_data                          | denied     | denied     | PASS
+ 59 | anon calls delete_allowance_period                | denied     | denied     | PASS
+ 60 | anon calls delete_my_account                      | denied     | denied     | PASS
+ 61 | no user id calls delete_my_account                | blocked    | blocked    | PASS
+ 62 | Ali rows unchanged: categories                    | 1          | 1          | PASS
+ 63 | Ali rows unchanged: semester_plans                | 1          | 1          | PASS
+ 64 | Ali rows unchanged: transactions                  | 1          | 1          | PASS
+ 65 | Ali rows unchanged: allowance_periods             | 1          | 1          | PASS
+ 66 | Ali rows unchanged: monthly_budgets               | 1          | 1          | PASS
+ 67 | Ali rows unchanged: savings_goals                 | 1          | 1          | PASS
+ 68 | Ali rows unchanged: savings_contributions         | 1          | 1          | PASS
+ 69 | Ali rows unchanged: notifications                 | 1          | 1          | PASS
+ 70 | Ali rows unchanged: quiz_results                  | 1          | 1          | PASS
+ 71 | Ali rows unchanged: recurring_transactions        | 1          | 1          | PASS
+ 72 | Ali rows unchanged: shared_expenses               | 1          | 1          | PASS
+ 73 | Ali rows unchanged: profiles                      | 1          | 1          | PASS
+ 74 | Ali profile name unchanged                        | not hacked | not hacked | PASS
+ 75 | Siti account deleted                              | 0          | 0          | PASS
+ 76 | Ali still has his account after Siti deletes hers | 1          | 1          | PASS
+ 77 | Ali transactions untouched by Siti delete         | 1          | 1          | PASS
+ 78 | Ali account deleted                               | 0          | 0          | PASS
+ 79 | Ali rows left in all tables                       | 0          | 0          | PASS
+ 80 | System categories kept                            | yes        | yes        | PASS
+(80 rows)
+
+===================== SUMMARY =====================
+ pass | fail | total 
+------+------+-------
+   80 |    0 |    80
+(1 row)
+

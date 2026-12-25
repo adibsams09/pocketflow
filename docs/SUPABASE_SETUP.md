@@ -1,4 +1,4 @@
-# Panduan Persediaan Supabase — MyBudget
+# Panduan Persediaan Supabase — PocketFlow
 
 Ikut langkah ini **sekali sahaja** untuk menyambungkan aplikasi kepada Supabase.
 Nama menu dalam dashboard Supabase mungkin berbeza sedikit mengikut versi.
@@ -39,6 +39,40 @@ Jalankan `supabase/migrations/0003_notifications_and_utilities.sql` dengan cara 
 bukan nama fail.** Skrip menambah 3 lajur tetapan notifikasi dalam `profiles` dan kategori
 "Utilities (Electricity & Water)". Tiada data dipadam. Jalankan sekali sahaja.
 
+### 2d. Migration 0004 (Fasa 4.5: elaun automatik)
+
+Jalankan `supabase/migrations/0004_allowance_auto_renew.sql` dengan cara yang sama (**salin ISI fail**). Skrip
+menambah `allowance_periods.auto_renew` dan `profiles.last_budget_copy_month`. Tiada data dipadam. Sekali sahaja.
+
+### 2e. Migration 0005 (Fasa 4.6: padam elaun & reset data)
+
+Jalankan `supabase/migrations/0005_delete_and_reset.sql` dengan cara yang sama (**salin ISI fail**). Skrip
+menambah dua fungsi: `delete_allowance_period` dan `reset_my_data`. Menjalankan skrip **tidak memadam apa-apa
+data**; data hanya dipadam apabila pelajar sendiri menekan butang dalam aplikasi. Kedua-dua fungsi tertakluk
+kepada RLS, jadi pelajar hanya boleh memadam data sendiri. Sekali sahaja.
+
+### 2f. Migration 0006 (Fasa 5.1: bajet automatik)
+
+Jalankan `supabase/migrations/0006_auto_budget.sql` dengan cara yang sama (**salin ISI fail**). Skrip menambah
+`monthly_budgets.is_auto` dan `profiles.auto_budget` (lalai: hidup). Tiada data dipadam atau diubah. Sekali sahaja.
+
+### 2g. Migration 0007 (Fasa 5.2: sasaran simpanan bulanan)
+
+Jalankan `supabase/migrations/0007_monthly_savings_target.sql` dengan cara yang sama (**salin ISI fail**). Skrip
+menambah `profiles.monthly_savings_target` (kosong = ikut cadangan PocketFlow). Tiada data dipadam. Sekali sahaja.
+
+### 2h. Migration 0008 (Fasa 5.3: bil bulanan dalam semester plan)
+
+Jalankan `supabase/migrations/0008_semester_monthly_bills.sql` dengan cara yang sama (**salin ISI fail**). Skrip
+menambah 4 lajur bil bulanan pada `semester_plans` (lalai 0). Tiada data dipadam. Sekali sahaja.
+
+### 2i. Migration 0009 (Fasa 6: padam akaun + pembaikan pemilikan)
+
+Jalankan `supabase/migrations/0009_delete_my_account.sql` dengan cara yang sama (**salin ISI fail**). Skrip
+menambah fungsi `delete_my_account` dan dua semakan pemilikan (allowance → semester plan, bajet → kategori).
+Amaran "destructive operations" akan keluar kerana ada perkataan `delete` dalam fungsi — **tekan Run query**;
+menjalankan skrip tidak memadam apa-apa data. Sekali sahaja.
+
 ## 3. Tetapan Authentication
 
 ### 3a. Pengesahan email (Confirm email)
@@ -65,9 +99,8 @@ menggunakan email lalai Supabase **tidak boleh mengedit templat email**. Templat
 dikunci kepada pautan (`{{ .ConfirmationURL }}`), jadi kod 6 digit (`{{ .Token }}`) yang digunakan
 oleh skrin *Forgot password* dalam aplikasi tidak dihantar.
 
-- **Langkau langkah ini.** Ia tidak menjejaskan pendaftaran, log masuk dan ciri lain.
-- Keputusan untuk *Forgot password* (Custom SMTP atau tukar kepada pautan) akan dibuat sebelum UAT —
-  lihat `PROJECT_PROGRESS.md`.
+- **Dikemas kini 04/12/2026:** keputusan dibuat — **Custom SMTP + kod OTP**. Ikut panduan penuh dalam
+  **`docs/FORGOT_PASSWORD_SETUP.md`** (Gmail + App Password tanpa domain, atau Brevo jika ada domain).
 
 ## 4. Sambungkan aplikasi Flutter
 
@@ -94,7 +127,7 @@ oleh skrin *Forgot password* dalam aplikasi tidak dihantar.
 
 ## 5. Jalankan aplikasi
 
-- **VS Code:** pilih konfigurasi **MyBudget** dalam panel *Run and Debug*, kemudian tekan F5.
+- **VS Code:** pilih konfigurasi **PocketFlow** dalam panel *Run and Debug*, kemudian tekan F5.
 - **Terminal:**
 
   ```bash

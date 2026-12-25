@@ -14,6 +14,9 @@ class AllowancePeriod {
   final String? note;
   final String? incomeTransactionId;
 
+  /// Phase 4.5: create the next allowance automatically when this one ends.
+  final bool autoRenew;
+
   const AllowancePeriod({
     this.id,
     required this.source,
@@ -24,6 +27,7 @@ class AllowancePeriod {
     this.reservedSavingsCents = 0,
     this.note,
     this.incomeTransactionId,
+    this.autoRenew = false,
   });
 
   factory AllowancePeriod.fromMap(Map<String, dynamic> map) {
@@ -37,6 +41,7 @@ class AllowancePeriod {
       reservedSavingsCents: Money.toCents(map['reserved_savings']),
       note: map['note'] as String?,
       incomeTransactionId: map['income_transaction_id'] as String?,
+      autoRenew: (map['auto_renew'] as bool?) ?? false,
     );
   }
 
@@ -51,11 +56,13 @@ class AllowancePeriod {
       'reserved_savings': Money.toDb(reservedSavingsCents),
       'note': (trimmedNote == null || trimmedNote.isEmpty) ? null : trimmedNote,
       'income_transaction_id': incomeTransactionId,
+      'auto_renew': autoRenew,
     };
   }
 
   AllowancePeriod copyWith({String? id, String? incomeTransactionId}) {
     return AllowancePeriod(
+      autoRenew: autoRenew,
       id: id ?? this.id,
       source: source,
       amountCents: amountCents,

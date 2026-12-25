@@ -1,3 +1,5 @@
+import '../l10n/app_strings.dart';
+import '../l10n/category_names.dart';
 import '../utils/date_utils.dart';
 import '../utils/money.dart';
 
@@ -8,7 +10,8 @@ RecurringFrequency frequencyFromDb(String value) =>
 
 String frequencyToDb(RecurringFrequency f) => f == RecurringFrequency.weekly ? 'weekly' : 'monthly';
 
-String frequencyLabel(RecurringFrequency f) => f == RecurringFrequency.weekly ? 'Every week' : 'Every month';
+String frequencyLabel(RecurringFrequency f) =>
+    f == RecurringFrequency.weekly ? S.current.everyWeek : S.current.everyMonth;
 
 /// A transaction that repeats (rows in `recurring_transactions`).
 class RecurringTransaction {
@@ -16,7 +19,8 @@ class RecurringTransaction {
   final String type; // 'income' or 'expense'
   final String categoryId;
   final int amountCents;
-  final String title;
+  final String _title;
+  String get title => CategoryNames.title(categoryKey, _title);
   final String? note;
   final RecurringFrequency frequency;
   final DateTime startDate;
@@ -24,7 +28,9 @@ class RecurringTransaction {
   final bool isActive;
 
   // From the joined category
-  final String? categoryName;
+  final String? _categoryName;
+  String? get categoryName => _categoryName == null ? null : CategoryNames.label(categoryKey, _categoryName);
+  final String? categoryKey;
   final String? categoryIcon;
 
   const RecurringTransaction({
@@ -32,21 +38,23 @@ class RecurringTransaction {
     required this.type,
     required this.categoryId,
     required this.amountCents,
-    required this.title,
+    required String title,
     this.note,
     required this.frequency,
     required this.startDate,
     required this.nextDueDate,
     this.isActive = true,
-    this.categoryName,
+    String? categoryName,
+    this.categoryKey,
     this.categoryIcon,
-  });
+  })  : _title = title,
+        _categoryName = categoryName;
 
   bool get isExpense => type == 'expense';
 
   static const selectColumns =
       'id, type, category_id, amount, title, note, frequency, start_date, next_due_date, '
-      'is_active, categories(name, icon)';
+      'is_active, categories(key, name, icon)';
 
   factory RecurringTransaction.fromMap(Map<String, dynamic> map) {
     final category = map['categories'] as Map<String, dynamic>?;
@@ -62,6 +70,7 @@ class RecurringTransaction {
       nextDueDate: AppDates.parseDb(map['next_due_date'] as String),
       isActive: (map['is_active'] as bool?) ?? true,
       categoryName: category?['name'] as String?,
+      categoryKey: category?['key'] as String?,
       categoryIcon: category?['icon'] as String?,
     );
   }

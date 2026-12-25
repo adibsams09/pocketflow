@@ -9,7 +9,10 @@ import 'dashboard_card.dart';
 /// This month's income, expenses and difference (from transactions).
 class MonthSummaryCard extends StatelessWidget {
   final PeriodTotals totals;
-  const MonthSummaryCard({super.key, required this.totals});
+
+  /// Opens the full report (null = card is not tappable).
+  final VoidCallback? onOpen;
+  const MonthSummaryCard({super.key, required this.totals, this.onOpen});
 
   @override
   Widget build(BuildContext context) {
@@ -17,6 +20,8 @@ class MonthSummaryCard extends StatelessWidget {
     return DashboardCard(
       title: 'This Month · ${AppDates.formatMonth(AppDates.today())}',
       icon: Icons.bar_chart_outlined,
+      onTap: onOpen,
+      tapHint: 'Full report',
       child: Row(
         children: [
           Expanded(

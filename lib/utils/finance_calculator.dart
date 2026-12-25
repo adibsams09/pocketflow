@@ -1,4 +1,5 @@
 import '../constants/spending_groups.dart';
+import '../l10n/app_strings.dart';
 import '../models/allowance_period.dart';
 import '../models/semester_plan.dart';
 import '../models/transaction_record.dart';
@@ -130,8 +131,17 @@ enum SemesterStatus { notStarted, ongoing, ended }
 
 /// Result of the Semester Financial Overview calculation.
 class SemesterSummary {
-  /// semester allowance + PTPTN / scholarship
+  /// allowance for the semester + PTPTN / scholarship + extra income so far
   final int totalFundsCents;
+
+  /// Allowance counted for the semester: the allowance record spread over
+  /// the semester when there is one, otherwise the plan's own allowance.
+  final int allowanceFundsCents;
+  final bool allowanceFromRecord;
+
+  /// Income received in the semester so far that the plan does not already
+  /// count (part-time job, internship, aid, ...).
+  final int extraIncomeCents;
 
   /// tuition + accommodation + other commitments
   final int commitmentsCents;
@@ -166,6 +176,9 @@ class SemesterSummary {
 
   const SemesterSummary({
     required this.totalFundsCents,
+    this.allowanceFundsCents = 0,
+    this.allowanceFromRecord = false,
+    this.extraIncomeCents = 0,
     required this.commitmentsCents,
     required this.emergencySavingsCents,
     required this.spendableCents,
@@ -180,31 +193,91 @@ class SemesterSummary {
   });
 
   int get weeklyLimitCents => dailyLimitCents * 7;
+
+  /// A 30-day month at the daily limit (Home hero, style A).
+  int get monthlyLimitCents => dailyLimitCents * 30;
 }
 
 /// Spendable funds for a plan (also used for the live preview in the form).
+// ---------------------------------------------------------------------
+// Extra income (fix 03/12/2026: the semester and the automatic budget now
+// follow allowance edits and extra income).
+// ---------------------------------------------------------------------
+
+/// Income categories that a semester plan already counts as PTPTN /
+/// scholarship, so records in them are not counted again.
+const Set<String> plannedIncomeKeys = {'ptptn', 'scholarship'};
+
+/// Income categories not to count as extra income. PTPTN / Scholarship
+/// records are left out only for older plans that still hold their own
+/// money ("Money for this semester"); new plans take PTPTN from the
+/// allowance record, whose income records are excluded by id. Family
+/// Allowance is left out when such a plan has its own semester allowance
+/// and there is no allowance record.
+Set<String> excludedIncomeKeys({required SemesterPlan? plan, required bool hasAllowanceRecord}) => {
+      if (plan != null && plan.hasPlanFunds) ...plannedIncomeKeys,
+      if (!hasAllowanceRecord && plan != null && plan.allowanceCents > 0) 'family_allowance',
+    };
+
+/// Income between [from] and [to] (inclusive) that is not already planned:
+/// not the income created by the Allowance Tracker ([allowanceIncomeIds])
+/// and not in [excludeKeys].
+int extraIncomeBetween(
+  List<TransactionRecord> transactions,
+  DateTime from,
+  DateTime to, {
+  Set<String> allowanceIncomeIds = const {},
+  Set<String> excludeKeys = plannedIncomeKeys,
+}) {
+  var total = 0;
+  for (final t in transactions) {
+    if (t.isExpense) continue;
+    if (allowanceIncomeIds.contains(t.id) || excludeKeys.contains(t.categoryKey)) continue;
+    if (AppDates.isWithin(t.date, from, to)) total += t.amountCents;
+  }
+  return total;
+}
+
 int semesterSpendableCents(SemesterPlan plan) {
   return plan.allowanceCents +
       plan.ptptnScholarshipCents -
       plan.tuitionCents -
       plan.accommodationCents -
       plan.otherCommitmentsCents -
+      plan.billsForSemesterCents -
       plan.emergencySavingsCents;
 }
 
+/// [allowanceMonthlyCents] / [hasAllowanceRecord]: the current allowance
+/// record (money per month after its commitments). When there is one it is
+/// spread over the semester instead of the plan's own allowance, so editing
+/// the allowance updates the semester. Extra income received during the
+/// semester is added as well.
 SemesterSummary calculateSemester({
   required SemesterPlan plan,
   required List<TransactionRecord> transactions,
   required DateTime today,
+  int allowanceMonthlyCents = 0,
+  bool hasAllowanceRecord = false,
+  Set<String> allowanceIncomeIds = const {},
 }) {
   final day = AppDates.dateOnly(today);
-  final funds = plan.allowanceCents + plan.ptptnScholarshipCents;
-  final commitments =
-      plan.tuitionCents + plan.accommodationCents + plan.otherCommitmentsCents;
-  final spendable = semesterSpendableCents(plan);
+  final totalDays = plan.totalDays;
+  final countUntil = day.isAfter(plan.endDate) ? plan.endDate : day;
 
-  var totalDays = AppDates.daysBetween(plan.startDate, plan.endDate) + 1;
-  if (totalDays < 1) totalDays = 1;
+  final allowanceFunds = hasAllowanceRecord ? allowanceMonthlyCents * totalDays ~/ 30 : plan.allowanceCents;
+  final extraIncome = extraIncomeBetween(
+    transactions,
+    plan.startDate,
+    countUntil,
+    allowanceIncomeIds: allowanceIncomeIds,
+    excludeKeys: excludedIncomeKeys(plan: plan, hasAllowanceRecord: hasAllowanceRecord),
+  );
+  final funds = allowanceFunds + plan.ptptnScholarshipCents + extraIncome;
+  final commitments =
+      plan.tuitionCents + plan.accommodationCents + plan.otherCommitmentsCents + plan.billsForSemesterCents;
+  final spendable = funds - commitments - plan.emergencySavingsCents;
+  final excludedSpending = plan.commitmentCategoryKeys;
 
   SemesterStatus status;
   int daysRemaining;
@@ -219,11 +292,10 @@ SemesterSummary calculateSemester({
     daysRemaining = AppDates.daysBetween(day, plan.endDate) + 1;
   }
 
-  final countUntil = day.isAfter(plan.endDate) ? plan.endDate : day;
   var spent = 0;
   for (final t in transactions) {
     if (!t.isExpense) continue;
-    if (semesterCommitmentCategoryKeys.contains(t.categoryKey)) continue;
+    if (excludedSpending.contains(t.categoryKey)) continue;
     if (AppDates.isWithin(t.date, plan.startDate, countUntil)) {
       spent += t.amountCents;
     }
@@ -237,6 +309,9 @@ SemesterSummary calculateSemester({
 
   return SemesterSummary(
     totalFundsCents: funds,
+    allowanceFundsCents: allowanceFunds,
+    allowanceFromRecord: hasAllowanceRecord,
+    extraIncomeCents: extraIncome,
     commitmentsCents: commitments,
     emergencySavingsCents: plan.emergencySavingsCents,
     spendableCents: spendable,
@@ -400,7 +475,7 @@ String? buildSpendingInsight({
   final top = groups.first;
 
   var sentence =
-      '${top.group.label} is your biggest spending this month (${top.percent.round()}%).';
+      S.current.insBiggest(top.group.label, top.percent.round());
 
   final lastExpenses = lastMonth.where((t) => t.isExpense).toList();
   if (lastExpenses.length >= minExpensesForInsight) {
@@ -411,9 +486,9 @@ String? buildSpendingInsight({
     if (lastCents > 0) {
       final change = ((top.cents - lastCents) / lastCents * 100).round();
       if (change > 0) {
-        sentence += ' That is $change% more than last month.';
+        sentence += ' ${S.current.insMore(change)}';
       } else if (change < 0) {
-        sentence += ' That is ${change.abs()}% less than last month.';
+        sentence += ' ${S.current.insLess(change.abs())}';
       }
     }
   }

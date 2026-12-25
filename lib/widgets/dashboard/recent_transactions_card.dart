@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/app_strings.dart';
 import '../../models/transaction_record.dart';
+import '../../theme/app_colors.dart';
 import '../../utils/date_utils.dart';
 import '../transaction_tile.dart';
 import 'dashboard_card.dart';
@@ -22,27 +24,40 @@ class RecentTransactionsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DashboardCard(
-      title: 'Recent Transactions',
-      icon: Icons.receipt_long_outlined,
-      actionLabel: transactions.isEmpty ? null : (onSeeAll != null ? 'See all' : 'Add'),
-      onAction: onSeeAll ?? onAdd,
-      child: transactions.isEmpty
-          ? EmptyStateContent(
-              icon: Icons.receipt_outlined,
-              title: 'No transactions yet',
-              message: 'Your latest income and expenses will appear here.',
-              buttonLabel: 'Add transaction',
-              onPressed: onAdd,
-            )
-          : Column(children: [
-              for (final t in transactions)
-                TransactionTile(
-                  transaction: t,
-                  subtitle: '${t.categoryName} · ${AppDates.formatShort(t.date)}',
-                  onTap: onTapTransaction == null ? null : () => onTapTransaction!(t),
-                ),
-            ]),
+    // Design A (25/12/2026): a flat list under a section title, no card.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(context.s.recentTransactions,
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.ink)),
+            ),
+            if (transactions.isNotEmpty)
+              TextButton(
+                onPressed: onSeeAll ?? onAdd,
+                child: Text(onSeeAll != null ? context.s.seeAll : context.s.add),
+              ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        if (transactions.isEmpty)
+          EmptyStateContent(
+            icon: Icons.receipt_outlined,
+            title: context.s.noTransactionsYet,
+            message: context.s.noTransactionsYetHint,
+            buttonLabel: context.s.addTransaction,
+            onPressed: onAdd,
+          )
+        else
+          for (final t in transactions)
+            TransactionTile(
+              transaction: t,
+              subtitle: '${t.categoryName} · ${AppDates.formatShort(t.date)}',
+              onTap: onTapTransaction == null ? null : () => onTapTransaction!(t),
+            ),
+      ],
     );
   }
 }

@@ -1,3 +1,4 @@
+import '../l10n/app_strings.dart';
 import 'money.dart';
 
 /// Form validation rules shared by the auth and profile screens.
@@ -16,9 +17,9 @@ class Validators {
 
   static String? email(String? value) {
     final v = value?.trim() ?? '';
-    if (v.isEmpty) return 'Please enter your email address.';
+    if (v.isEmpty) return S.current.vEnterEmail;
     if (v.length > 254 || !_email.hasMatch(v)) {
-      return 'Please enter a valid email address.';
+      return S.current.vValidEmail;
     }
     return null;
   }
@@ -26,19 +27,19 @@ class Validators {
   /// Login only checks that something was typed; the server decides
   /// whether it is correct.
   static String? loginPassword(String? value) {
-    if (value == null || value.isEmpty) return 'Please enter your password.';
+    if (value == null || value.isEmpty) return S.current.vEnterPassword;
     return null;
   }
 
   /// Rules for creating a new password.
   static String? newPassword(String? value) {
     final v = value ?? '';
-    if (v.isEmpty) return 'Please create a password.';
+    if (v.isEmpty) return S.current.vCreatePassword;
     if (v.length < passwordMinLength) {
-      return 'Password must be at least $passwordMinLength characters.';
+      return S.current.vPasswordMin(passwordMinLength);
     }
     if (!_hasLetter.hasMatch(v) || !_hasDigit.hasMatch(v)) {
-      return 'Password must contain both letters and numbers.';
+      return S.current.vPasswordMix;
     }
     return null;
   }
@@ -46,18 +47,18 @@ class Validators {
   /// Returns a validator that compares against the current password text.
   static String? Function(String?) confirmPassword(String Function() original) {
     return (String? value) {
-      if (value == null || value.isEmpty) return 'Please confirm your password.';
-      if (value != original()) return 'Passwords do not match.';
+      if (value == null || value.isEmpty) return S.current.vConfirmPassword;
+      if (value != original()) return S.current.vPasswordsDiffer;
       return null;
     };
   }
 
   static String? fullName(String? value) {
     final v = value?.trim() ?? '';
-    if (v.isEmpty) return 'Please enter your full name.';
-    if (v.length < 2) return 'Name is too short.';
-    if (v.length > 100) return 'Name must be 100 characters or fewer.';
-    if (_hasDigit.hasMatch(v)) return 'Name should not contain numbers.';
+    if (v.isEmpty) return S.current.vEnterFullName;
+    if (v.length < 2) return S.current.vNameShort;
+    if (v.length > 100) return S.current.vNameLong;
+    if (_hasDigit.hasMatch(v)) return S.current.vNameDigits;
     return null;
   }
 
@@ -69,35 +70,37 @@ class Validators {
 
   /// Money amount typed in a form. Use [required] = false for optional
   /// fields (empty means RM 0). Zero is only accepted when optional.
-  static String? amount(String? value, {bool required = true}) {
+  /// [allowZero]: the field must be filled in, but RM 0 is accepted
+  /// (e.g. "Tuition fees: enter 0 if none").
+  static String? amount(String? value, {bool required = true, bool allowZero = false}) {
     final v = value?.trim() ?? '';
-    if (v.isEmpty) return required ? 'Please enter an amount.' : null;
+    if (v.isEmpty) return required ? S.current.vEnterAmount : null;
     final cents = Money.parseInput(v);
-    if (cents == null) return 'Enter a valid amount, e.g. 12.50';
-    if (required && cents == 0) return 'Amount must be more than RM 0.';
-    if (cents > Money.maxInputCents) return 'Amount is too large.';
+    if (cents == null) return S.current.vValidAmount;
+    if (required && !allowZero && cents == 0) return S.current.vAmountZero;
+    if (cents > Money.maxInputCents) return S.current.amountTooLarge;
     return null;
   }
 
   static String? requiredField(String? value, String what, {int max = 100}) {
     final v = value?.trim() ?? '';
-    if (v.isEmpty) return 'Please enter $what.';
-    if (v.length > max) return 'Must be $max characters or fewer.';
+    if (v.isEmpty) return S.current.vPleaseEnter(what);
+    if (v.length > max) return S.current.vMaxChars(max);
     return null;
   }
 
   static String? resetCode(String? value) {
     final v = value?.trim() ?? '';
-    if (v.isEmpty) return 'Please enter the code from your email.';
-    if (!_code.hasMatch(v)) return 'The code should be 6 to 8 digits.';
+    if (v.isEmpty) return S.current.vEnterCode;
+    if (!_code.hasMatch(v)) return S.current.vCodeDigits;
     return null;
   }
 
   static String? _requiredText(String? value, String what, {int min = 2, int max = 150}) {
     final v = value?.trim() ?? '';
-    if (v.isEmpty) return 'Please enter $what.';
-    if (v.length < min) return 'Please enter at least $min characters.';
-    if (v.length > max) return 'Must be $max characters or fewer.';
+    if (v.isEmpty) return S.current.vPleaseEnter(what);
+    if (v.length < min) return S.current.vMinChars(min);
+    if (v.length > max) return S.current.vMaxChars(max);
     return null;
   }
 }

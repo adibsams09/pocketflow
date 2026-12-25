@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../constants/student_options.dart';
+import '../l10n/app_strings.dart';
 import '../models/allowance_period.dart';
 import '../providers/dashboard_provider.dart';
 import '../theme/app_colors.dart';
@@ -31,6 +32,7 @@ class _AllowanceFormScreenState extends State<AllowanceFormScreen> {
   late DateTime _receivedDate;
   late DateTime _nextDate;
   bool _recordAsIncome = true;
+  late bool _autoRenew = widget.existing?.autoRenew ?? true;
 
   bool _isSaving = false;
   String? _errorMessage;
@@ -70,7 +72,7 @@ class _AllowanceFormScreenState extends State<AllowanceFormScreen> {
 
     String? dateError;
     if (!_nextDate.isAfter(_receivedDate)) {
-      dateError = 'The next allowance date must be after the received date.';
+      dateError = context.s.nextAllowanceAfterReceived;
     }
     setState(() => _dateError = dateError);
     if (!formOk || dateError != null) return;
@@ -79,7 +81,7 @@ class _AllowanceFormScreenState extends State<AllowanceFormScreen> {
     final commitments = _cents(_commitmentsController);
     final reserved = _cents(_reservedController);
     if (commitments + reserved > amount) {
-      setState(() => _errorMessage = 'Commitments and reserved savings cannot be more than the allowance.');
+      setState(() => _errorMessage = context.s.commitmentsTooMuch);
       return;
     }
 
@@ -93,6 +95,7 @@ class _AllowanceFormScreenState extends State<AllowanceFormScreen> {
       reservedSavingsCents: reserved,
       note: _noteController.text,
       incomeTransactionId: widget.existing?.incomeTransactionId,
+      autoRenew: _autoRenew,
     );
 
     setState(() {
@@ -104,7 +107,7 @@ class _AllowanceFormScreenState extends State<AllowanceFormScreen> {
           .read<DashboardProvider>()
           .saveAllowance(period, recordAsIncome: !_isEditing && _recordAsIncome);
       if (!mounted) return;
-      showAppSnackBar(context, 'Allowance saved.');
+      showAppSnackBar(context, context.s.allowanceSaved);
       Navigator.of(context).pop();
     } catch (e) {
       if (!mounted) return;
@@ -125,7 +128,7 @@ class _AllowanceFormScreenState extends State<AllowanceFormScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            ScreenHeader(_isEditing ? 'Edit allowance' : 'Set up allowance'),
+            ScreenHeader(_isEditing ? context.s.editAllowance : context.s.setUpAllowance),
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(20, 6, 20, 32),
@@ -134,9 +137,8 @@ class _AllowanceFormScreenState extends State<AllowanceFormScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const InfoBox(
-                        'Tell us how much you received and when the next allowance arrives. '
-                        'MyBudget will work out how much you can safely spend each day.',
+                      InfoBox(
+                        context.s.allowanceFormInfo,
                       ),
                       const SizedBox(height: 16),
                       if (_errorMessage != null) ...[
@@ -144,26 +146,26 @@ class _AllowanceFormScreenState extends State<AllowanceFormScreen> {
                         const SizedBox(height: 14),
                       ],
                       AppDropdownField<String>(
-                        label: 'Allowance source',
+                        label: context.s.allowanceSource,
                         value: _source,
-                        hint: 'Select source',
+                        hint: context.s.selectSource,
                         icon: Icons.account_balance_wallet_outlined,
                         items: [
                           for (final s in financialSources)
                             DropdownMenuItem(value: s.key, child: Text(s.label)),
                         ],
                         onChanged: _isSaving ? null : (v) => setState(() => _source = v),
-                        validator: (v) => v == null ? 'Please choose the source.' : null,
+                        validator: (v) => v == null ? context.s.chooseSource : null,
                       ),
                       gap,
-                      MoneyField(label: 'Amount received', controller: _amountController, enabled: !_isSaving),
+                      MoneyField(label: context.s.amountReceived, controller: _amountController, enabled: !_isSaving),
                       gap,
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Expanded(
                             child: AppDateField(
-                              label: 'Received on',
+                              label: context.s.receivedOn,
                               value: _receivedDate,
                               firstDate: DateTime(today.year - 2),
                               lastDate: today,
@@ -174,7 +176,7 @@ class _AllowanceFormScreenState extends State<AllowanceFormScreen> {
                           const SizedBox(width: 12),
                           Expanded(
                             child: AppDateField(
-                              label: 'Next allowance',
+                              label: context.s.nextAllowance,
                               value: _nextDate,
                               firstDate: DateTime(today.year - 2),
                               lastDate: DateTime(today.year + 2),
@@ -189,32 +191,59 @@ class _AllowanceFormScreenState extends State<AllowanceFormScreen> {
                           padding: const EdgeInsets.only(top: 6, left: 12),
                           child: Text(_dateError!, style: const TextStyle(fontSize: 11.5, color: AppColors.red)),
                         ),
-                      const SizedBox(height: 22),
-                      const FormSectionTitle(
-                        'Set aside first',
-                        subtitle: 'Money you must not spend on daily needs. Leave empty if none.',
+                      const SizedBox(height: 8),
+                      SwitchListTile(
+                        value: _autoRenew,
+                        onChanged: _isSaving ? null : (v) => setState(() => _autoRenew = v),
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(context.s.repeatAutomatically,
+                            style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AppColors.ink)),
+                        subtitle: Text(
+                          context.s.repeatAutomaticallySub,
+                          style: const TextStyle(fontSize: 11.5, color: AppColors.gray600),
+                        ),
                       ),
-                      MoneyField(
-                        label: 'Compulsory commitments (rent, bills, phone plan)',
-                        controller: _commitmentsController,
-                        required: false,
-                        enabled: !_isSaving,
-                      ),
-                      gap,
-                      MoneyField(
-                        label: 'Reserved savings',
-                        controller: _reservedController,
-                        required: false,
-                        enabled: !_isSaving,
-                      ),
-                      gap,
-                      AppTextField(
-                        label: 'Note',
-                        controller: _noteController,
-                        hint: 'Optional',
-                        icon: Icons.edit_note_outlined,
-                        maxLength: 300,
-                        enabled: !_isSaving,
+                      Theme(
+                        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+                        child: ExpansionTile(
+                          tilePadding: EdgeInsets.zero,
+                          childrenPadding: EdgeInsets.zero,
+                          maintainState: true,
+                          initiallyExpanded: (widget.existing?.commitmentsCents ?? 0) > 0 ||
+                              (widget.existing?.reservedSavingsCents ?? 0) > 0 ||
+                              (widget.existing?.note ?? '').isNotEmpty,
+                          title: Text(context.s.moreOptionsAllowance,
+                              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.green700)),
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 10),
+                              child: Text(context.s.moneyNotForDaily,
+                                  style: const TextStyle(fontSize: 12, color: AppColors.gray600)),
+                            ),
+                            MoneyField(
+                              label: context.s.compulsoryCommitments,
+                              controller: _commitmentsController,
+                              required: false,
+                              enabled: !_isSaving,
+                            ),
+                            gap,
+                            MoneyField(
+                              label: context.s.reservedSavings,
+                              controller: _reservedController,
+                              required: false,
+                              enabled: !_isSaving,
+                            ),
+                            gap,
+                            AppTextField(
+                              label: context.s.note,
+                              controller: _noteController,
+                              hint: context.s.optional,
+                              icon: Icons.edit_note_outlined,
+                              maxLength: 300,
+                              enabled: !_isSaving,
+                            ),
+                          ],
+                        ),
                       ),
                       if (!_isEditing) ...[
                         const SizedBox(height: 10),
@@ -222,18 +251,18 @@ class _AllowanceFormScreenState extends State<AllowanceFormScreen> {
                           value: _recordAsIncome,
                           onChanged: _isSaving ? null : (v) => setState(() => _recordAsIncome = v),
                           contentPadding: EdgeInsets.zero,
-                          title: const Text(
-                            'Also record as income',
-                            style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AppColors.ink),
+                          title: Text(
+                            context.s.alsoRecordAsIncome,
+                            style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AppColors.ink),
                           ),
-                          subtitle: const Text(
-                            'Adds this allowance to your income history and reports (counted once).',
-                            style: TextStyle(fontSize: 11.5, color: AppColors.gray600),
+                          subtitle: Text(
+                            context.s.alsoRecordAsIncomeSub,
+                            style: const TextStyle(fontSize: 11.5, color: AppColors.gray600),
                           ),
                         ),
                       ],
                       const SizedBox(height: 22),
-                      PrimaryButton(label: 'Save allowance', onPressed: _save, isLoading: _isSaving),
+                      PrimaryButton(label: context.s.saveAllowance, onPressed: _save, isLoading: _isSaving),
                     ],
                   ),
                 ),

@@ -49,6 +49,11 @@ class _AuthGateState extends State<AuthGate> {
   void _onAuthStateChanged(AuthState state) {
     if (!mounted) return;
     final session = state.session;
+
+    // Forgot password: checking the emailed code signs in for a moment.
+    // Stay on the login screens; AuthService signs out right after.
+    if (session != null && (AuthService.recoveringPassword || _authService.currentSession == null)) return;
+
     final profileProvider = context.read<ProfileProvider>();
     final dashboardProvider = context.read<DashboardProvider>();
 

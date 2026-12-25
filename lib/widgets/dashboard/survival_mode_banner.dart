@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/app_strings.dart';
 import '../../providers/dashboard_provider.dart';
 import '../../theme/app_colors.dart';
 import '../../utils/finance_calculator.dart';
@@ -29,37 +30,36 @@ class SurvivalModeBanner extends StatelessWidget {
     late final String title;
     late final String message;
 
-    final days = '${a.daysRemaining} ${a.daysRemaining == 1 ? 'day' : 'days'}';
-    final periodName = source == SurvivalSource.allowance ? 'your next allowance' : 'the end of the semester';
+    final t = context.s;
+    final days = t.dayCount(a.daysRemaining);
+    final periodName = source == SurvivalSource.allowance ? t.untilNextAllowance : t.untilEndOfSemester;
 
     switch (a.level) {
       case SurvivalLevel.caution:
         bg = AppColors.amberBg;
-        border = const Color(0xFFF0DBAE);
-        accent = const Color(0xFF9A6A1C);
+        border = const Color(0xFF6A4A2E);
+        accent = AppColors.goldLight;
         icon = Icons.speed_outlined;
-        title = 'You are spending a bit fast';
-        message = 'Keep daily spending under ${Money.format(a.dailyLimitCents)} for the next $days '
-            '(planned: ${Money.format(a.plannedDailyCents)}).';
+        title = t.survivalCautionTitle;
+        message = t.survivalCautionMessage(Money.format(a.dailyLimitCents), days, Money.format(a.plannedDailyCents));
         break;
       case SurvivalLevel.survival:
-        bg = const Color(0xFFFDEBDD);
-        border = const Color(0xFFF5C9A6);
-        accent = const Color(0xFFB2541B);
+        bg = AppColors.amberBg;
+        border = const Color(0xFF7A3E2C);
+        accent = const Color(0xFFFF8A5C);
         icon = Icons.warning_amber_rounded;
-        title = 'Survival Mode is on';
-        message = 'Your balance is running low. To last until $periodName ($days), '
-            'spend at most ${Money.format(a.dailyLimitCents)} per day.';
+        title = t.survivalOnTitle;
+        message = t.survivalOnMessage(periodName, days, Money.format(a.dailyLimitCents));
         break;
       case SurvivalLevel.critical:
         bg = AppColors.redBg;
-        border = const Color(0xFFF2C4C2);
-        accent = const Color(0xFF8A2C2A);
+        border = const Color(0xFF7A2E3E);
+        accent = const Color(0xFFFFB4B4);
         icon = Icons.error_outline;
-        title = 'You have used up this budget';
+        title = t.survivalCriticalTitle;
         message = a.remainingCents < 0
-            ? 'You are ${Money.format(-a.remainingCents)} over. Spend only on essentials until $periodName.'
-            : 'Nothing is left to spend until $periodName. Spend only on essentials.';
+            ? t.survivalCriticalOver(Money.format(-a.remainingCents), periodName)
+            : t.survivalCriticalNothingLeft(periodName);
         break;
       case SurvivalLevel.healthy:
         return const SizedBox.shrink();
@@ -67,9 +67,9 @@ class SurvivalModeBanner extends StatelessWidget {
 
     final tips = <String>[
       if (cutBack != null && a.level != SurvivalLevel.caution)
-        'Cut back on ${cutBack!.name} (${Money.format(cutBack!.cents)} spent so far).',
+        t.survivalCutBack(cutBack!.name, Money.format(cutBack!.cents)),
       if (a.level == SurvivalLevel.critical || a.level == SurvivalLevel.survival)
-        'Put essentials first: food, accommodation and transport.',
+        t.survivalEssentialsFirst,
     ];
 
     return Container(
@@ -107,8 +107,7 @@ class SurvivalModeBanner extends StatelessWidget {
             ),
           const SizedBox(height: 8),
           Text(
-            'Based on your ${source == SurvivalSource.allowance ? 'allowance' : 'semester plan'} and recorded expenses. '
-            'Guidance only, not a guarantee.',
+            t.survivalBasedOn(source == SurvivalSource.allowance),
             style: TextStyle(fontSize: 10.5, color: accent.withAlpha(180)),
           ),
         ],

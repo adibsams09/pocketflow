@@ -1,13 +1,18 @@
-# CLAUDE.md — MyBudget (FYP, UPSI)
+# CLAUDE.md — PocketFlow (FYP, UPSI)
 
 Persistent instructions for any AI assistant working on this project.
 
 ## Project
 - FYP: *Design and Development of a Personal Financial Budget Management and Tracking Application*
   for **university students in Malaysia** (not only UPSI).
-- App name: **MyBudget** (do not rename without approval). Package: `mybudget_flutter`.
+- App name: **PocketFlow** (renamed from MyBudget 21/12/2026 with approval; do not rename again without approval).
+  Package/applicationId stay `mybudget_flutter` / `com.example.mybudget_flutter` (do not change).
+- Design: dark theme D (DM Sans + Syne in `assets/fonts/`), logo = gold-orange P with teal flow (`PocketFlowLogo`).
 - Stack: Flutter + Dart, Supabase (Auth + PostgreSQL), Provider. Android first. Currency RM.
-- App UI language: **English**. Explanations to the developer: **Bahasa Melayu**, beginner-friendly.
+- App UI language: **English + Bahasa Melayu** (bilingual since 21/12/2026). Explanations to the developer: **Bahasa Melayu**, beginner-friendly.
+- UI text goes through the hand-written dictionary in `lib/l10n/` (`context.s.key` in widgets, `S.current.key` elsewhere);
+  every key has an English and a Malay text (`_t('English', 'Melayu')`). Learn article content stays in Bahasa Melayu.
+  Language is saved on the phone (shared_preferences); first launch follows the phone language.
 - Unique focus: semester-based financial planning + smart student allowance management.
 
 ## Hard rules
@@ -35,6 +40,7 @@ confirmation dialogs for destructive actions. No unnecessary animation.
 lib/
   config/        env (Supabase settings from dart-define)
   constants/     categories, universities, options
+  content/       financial literacy articles + quizzes (Bahasa Melayu; review facts yearly)
   models/        plain data classes (fromMap / toMap)
   repositories/  Supabase table access (one per module)
   services/      auth and other external services

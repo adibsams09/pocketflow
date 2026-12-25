@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/app_strings.dart';
 import '../models/recurring_transaction.dart';
 import '../providers/dashboard_provider.dart';
 import '../theme/app_colors.dart';
@@ -81,7 +82,7 @@ class _RecurringFormScreenState extends State<RecurringFormScreen> {
         isActive: e?.isActive ?? true,
       ));
       if (!mounted) return;
-      showAppSnackBar(context, 'Recurring transaction saved.');
+      showAppSnackBar(context, context.s.recurringSaved);
       Navigator.of(context).pop();
     } catch (err) {
       if (!mounted) return;
@@ -94,9 +95,9 @@ class _RecurringFormScreenState extends State<RecurringFormScreen> {
   Future<void> _delete() async {
     final confirmed = await showConfirmDialog(
       context,
-      title: 'Delete recurring transaction?',
-      message: 'It will stop being recorded. Records already created are kept.',
-      confirmLabel: 'Delete',
+      title: context.s.deleteRecurringQ,
+      message: context.s.deleteRecurringMessage,
+      confirmLabel: context.s.delete,
       isDestructive: true,
     );
     if (!confirmed || !mounted) return;
@@ -104,7 +105,7 @@ class _RecurringFormScreenState extends State<RecurringFormScreen> {
     try {
       await context.read<DashboardProvider>().deleteRecurring(widget.existing!.id!);
       if (!mounted) return;
-      showAppSnackBar(context, 'Recurring transaction deleted.');
+      showAppSnackBar(context, context.s.recurringDeleted);
       Navigator.of(context).pop();
     } catch (err) {
       if (!mounted) return;
@@ -127,7 +128,7 @@ class _RecurringFormScreenState extends State<RecurringFormScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            ScreenHeader(_isEditing ? 'Edit recurring' : 'New recurring transaction'),
+            ScreenHeader(_isEditing ? context.s.editRecurring : context.s.newRecurring),
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(20, 6, 20, 32),
@@ -137,9 +138,8 @@ class _RecurringFormScreenState extends State<RecurringFormScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       if (!_isEditing) ...[
-                        const InfoBox(
-                          'For money that comes or goes on a fixed schedule, such as rent, a phone plan or a '
-                          'weekly allowance. MyBudget records it automatically on each date.',
+                        InfoBox(
+                          context.s.recurringFormInfo,
                         ),
                         const SizedBox(height: 16),
                       ],
@@ -148,12 +148,12 @@ class _RecurringFormScreenState extends State<RecurringFormScreen> {
                         const SizedBox(height: 14),
                       ],
                       AppDropdownField<String>(
-                        label: 'Type',
+                        label: context.s.typeLabel,
                         value: _type,
                         icon: Icons.swap_vert,
-                        items: const [
-                          DropdownMenuItem(value: 'expense', child: Text('Expense')),
-                          DropdownMenuItem(value: 'income', child: Text('Income')),
+                        items: [
+                          DropdownMenuItem(value: 'expense', child: Text(context.s.expense)),
+                          DropdownMenuItem(value: 'income', child: Text(context.s.income)),
                         ],
                         onChanged: _isSaving
                             ? null
@@ -166,42 +166,42 @@ class _RecurringFormScreenState extends State<RecurringFormScreen> {
                       AppDropdownField<String>(
                         // Rebuild the field when the type changes so the old value is cleared.
                         key: ValueKey('category-$_type'),
-                        label: 'Category',
+                        label: context.s.category,
                         value: selectedValid ? _categoryId : null,
-                        hint: 'Select category',
+                        hint: context.s.selectCategory,
                         icon: Icons.category_outlined,
                         items: [
                           for (final c in categories) DropdownMenuItem(value: c.id, child: Text(c.name)),
                         ],
                         onChanged: _isSaving ? null : (v) => setState(() => _categoryId = v),
-                        validator: (v) => v == null ? 'Please choose a category.' : null,
+                        validator: (v) => v == null ? context.s.chooseCategory : null,
                       ),
                       const SizedBox(height: 14),
-                      MoneyField(label: 'Amount', controller: _amountController, enabled: !_isSaving),
+                      MoneyField(label: context.s.amount, controller: _amountController, enabled: !_isSaving),
                       const SizedBox(height: 14),
                       AppTextField(
-                        label: 'Description',
+                        label: context.s.description,
                         controller: _titleController,
-                        hint: 'e.g. House rent (optional)',
+                        hint: context.s.houseRentExample,
                         icon: Icons.short_text,
                         maxLength: 100,
                         enabled: !_isSaving,
-                        validator: (v) => (v ?? '').length > 100 ? 'Too long.' : null,
+                        validator: (v) => (v ?? '').length > 100 ? context.s.tooLong : null,
                       ),
                       const SizedBox(height: 14),
                       AppDropdownField<RecurringFrequency>(
-                        label: 'Repeats',
+                        label: context.s.repeats,
                         value: _frequency,
                         icon: Icons.repeat,
-                        items: const [
-                          DropdownMenuItem(value: RecurringFrequency.monthly, child: Text('Every month')),
-                          DropdownMenuItem(value: RecurringFrequency.weekly, child: Text('Every week')),
+                        items: [
+                          DropdownMenuItem(value: RecurringFrequency.monthly, child: Text(context.s.everyMonth)),
+                          DropdownMenuItem(value: RecurringFrequency.weekly, child: Text(context.s.everyWeek)),
                         ],
                         onChanged: _isSaving ? null : (v) => setState(() => _frequency = v ?? _frequency),
                       ),
                       const SizedBox(height: 14),
                       AppDateField(
-                        label: _isEditing ? 'Next date' : 'First date',
+                        label: _isEditing ? context.s.nextDateLabel : context.s.firstDate,
                         value: _date,
                         firstDate: _isEditing ? today : DateTime(today.year - 1),
                         lastDate: DateTime(today.year + 2),
@@ -209,22 +209,22 @@ class _RecurringFormScreenState extends State<RecurringFormScreen> {
                         onChanged: (d) => setState(() => _date = d),
                       ),
                       if (!_isEditing && _date.isBefore(today))
-                        const Padding(
-                          padding: EdgeInsets.only(top: 6),
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6),
                           child: Text(
-                            'Past dates up to today will be recorded straight away.',
-                            style: TextStyle(fontSize: 11.5, color: AppColors.gray600),
+                            context.s.pastDatesRecorded,
+                            style: const TextStyle(fontSize: 11.5, color: AppColors.gray600),
                           ),
                         ),
                       const SizedBox(height: 24),
-                      PrimaryButton(label: 'Save', onPressed: _save, isLoading: _isSaving),
+                      PrimaryButton(label: context.s.save, onPressed: _save, isLoading: _isSaving),
                       if (_isEditing) ...[
                         const SizedBox(height: 8),
                         TextButton.icon(
                           onPressed: _isSaving ? null : _delete,
                           icon: const Icon(Icons.delete_outline, color: AppColors.red, size: 19),
-                          label: const Text('Delete recurring transaction',
-                              style: TextStyle(color: AppColors.red, fontWeight: FontWeight.w700)),
+                          label: Text(context.s.deleteRecurring,
+                              style: const TextStyle(color: AppColors.red, fontWeight: FontWeight.w700)),
                         ),
                       ],
                     ],

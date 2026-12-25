@@ -1,3 +1,5 @@
+import '../l10n/category_names.dart';
+import '../l10n/app_strings.dart';
 import '../utils/date_utils.dart';
 import '../utils/money.dart';
 
@@ -8,12 +10,16 @@ class TransactionRecord {
   final String type; // 'income' or 'expense'
   final String categoryId;
   final int amountCents;
-  final String title;
+  final String _title;
+
+  /// A title that is just a built-in category name follows the app language.
+  String get title => CategoryNames.title(categoryKey, _title);
   final String? note;
   final DateTime date;
 
   // From the joined category
-  final String categoryName;
+  final String _categoryName;
+  String get categoryName => CategoryNames.label(categoryKey, _categoryName);
   final String? categoryKey;
   final String categoryIcon;
   final bool isEssential;
@@ -29,16 +35,17 @@ class TransactionRecord {
     required this.type,
     required this.categoryId,
     required this.amountCents,
-    required this.title,
+    required String title,
     required this.note,
     required this.date,
-    required this.categoryName,
+    required String categoryName,
     required this.categoryKey,
     required this.categoryIcon,
     required this.isEssential,
     this.source = 'manual',
     this.recurringId,
-  });
+  })  : _title = title,
+        _categoryName = categoryName;
 
   bool get isIncome => type == 'income';
   bool get isExpense => type == 'expense';
@@ -58,7 +65,7 @@ class TransactionRecord {
       title: (map['title'] as String?) ?? '',
       note: map['note'] as String?,
       date: AppDates.parseDb(map['transaction_date'] as String),
-      categoryName: (category?['name'] as String?) ?? 'Other',
+      categoryName: (category?['name'] as String?) ?? S.current.otherCategory,
       categoryKey: category?['key'] as String?,
       categoryIcon: (category?['icon'] as String?) ?? 'more_horiz',
       isEssential: (category?['is_essential'] as bool?) ?? false,

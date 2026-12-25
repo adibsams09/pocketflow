@@ -1,12 +1,19 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/app_strings.dart';
 import '../theme/app_colors.dart';
+import '../theme/app_theme.dart';
 import '../widgets/form_fields.dart';
+import '../widgets/language_picker.dart';
+import '../widgets/pocketflow_logo.dart';
 import 'login_screen.dart';
 import 'register_screen.dart';
 
-/// First screen for signed-out users. Makes it clear straight away that
-/// MyBudget is built for university students.
+/// First screen for signed-out users.
+///
+/// Simplified 25/12/2026 at the developer's request: a big logo in the
+/// middle, the app name, one short line and three short points, with the
+/// same two buttons at the bottom.
 class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({super.key});
 
@@ -14,99 +21,82 @@ class WelcomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(22, 20, 22, 28),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Container(
-                padding: const EdgeInsets.fromLTRB(22, 26, 22, 24),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: AppColors.primaryGradient,
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
+      body: DecoratedBox(
+        // A soft glow at the bottom, like the reference screen.
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [AppColors.background, AppColors.background, AppColors.surface],
+            stops: [0, 0.55, 1],
+          ),
+        ),
+        child: SafeArea(
+          child: LayoutBuilder(
+            builder: (context, box) => SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(24, 12, 24, 28),
+              child: ConstrainedBox(
+                // Fill the screen on tall phones, scroll on short ones.
+                constraints: BoxConstraints(minHeight: (box.maxHeight - 40).clamp(0.0, double.infinity)),
+                child: IntrinsicHeight(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const Align(alignment: Alignment.centerRight, child: LanguageButton()),
+                      const Spacer(),
+                      const Center(child: PocketFlowLogo(size: 128, withTile: false)),
+                      const SizedBox(height: 18),
+                      const Text.rich(
+                        TextSpan(
+                          text: 'Pocket',
+                          children: [TextSpan(text: 'Flow', style: TextStyle(color: AppColors.gold))],
+                        ),
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontFamily: AppFonts.body,
+                          fontSize: 40,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.white,
+                          letterSpacing: -0.8,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        context.s.welcomeTagline,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(fontSize: 15, color: AppColors.gray600),
+                      ),
+                      const SizedBox(height: 22),
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          _Point(icon: Icons.calendar_month_outlined, label: context.s.welcomePointPlan),
+                          _Point(icon: Icons.today_outlined, label: context.s.welcomePointDaily),
+                          _Point(icon: Icons.lightbulb_outline, label: context.s.welcomePointTips),
+                        ],
+                      ),
+                      const Spacer(),
+                      const SizedBox(height: 28),
+                      PrimaryButton(
+                        label: context.s.createStudentAccount,
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute(builder: (_) => const RegisterScreen()),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      SecondaryButton(
+                        label: context.s.alreadyHaveAccountButton,
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute(builder: (_) => const LoginScreen()),
+                        ),
+                      ),
+                    ],
                   ),
-                  borderRadius: BorderRadius.circular(26),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          width: 46,
-                          height: 46,
-                          decoration: BoxDecoration(
-                            color: AppColors.lime,
-                            borderRadius: BorderRadius.circular(15),
-                          ),
-                          child: const Icon(Icons.school_rounded, size: 26, color: AppColors.darkGreen),
-                        ),
-                        const SizedBox(width: 12),
-                        const Text(
-                          'MyBudget',
-                          style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.white, letterSpacing: -0.3),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 26),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                      decoration: BoxDecoration(
-                        color: AppColors.white14,
-                        borderRadius: BorderRadius.circular(100),
-                      ),
-                      child: const Text(
-                        'FOR MALAYSIAN UNIVERSITY STUDENTS',
-                        style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: AppColors.lime, letterSpacing: 0.6),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    const Text(
-                      'Make your allowance last the whole semester.',
-                      style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: AppColors.white, height: 1.25),
-                    ),
-                    const SizedBox(height: 10),
-                    const Text(
-                      'Plan your semester, track PTPTN, scholarship and family allowance, and know how much you can safely spend each day.',
-                      style: TextStyle(fontSize: 13.5, color: AppColors.green100, height: 1.45),
-                    ),
-                  ],
                 ),
               ),
-              const SizedBox(height: 22),
-              const _Feature(
-                icon: Icons.calendar_month_outlined,
-                title: 'Semester budget planner',
-                text: 'Spread your semester funds after tuition, hostel and savings.',
-              ),
-              const _Feature(
-                icon: Icons.account_balance_wallet_outlined,
-                title: 'Smart allowance tracker',
-                text: 'Get a daily spending limit until your next allowance arrives.',
-              ),
-              const _Feature(
-                icon: Icons.lightbulb_outline,
-                title: 'Student money tips',
-                text: 'Short lessons on PTPTN, needs vs wants and emergency funds.',
-              ),
-              const SizedBox(height: 22),
-              PrimaryButton(
-                label: 'Create student account',
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const RegisterScreen()),
-                ),
-              ),
-              const SizedBox(height: 12),
-              SecondaryButton(
-                label: 'I already have an account',
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const LoginScreen()),
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),
@@ -114,36 +104,26 @@ class WelcomeScreen extends StatelessWidget {
   }
 }
 
-class _Feature extends StatelessWidget {
+/// A short point under the tagline, e.g. "Daily limit".
+class _Point extends StatelessWidget {
   final IconData icon;
-  final String title;
-  final String text;
-  const _Feature({required this.icon, required this.title, required this.text});
+  final String label;
+  const _Point({required this.icon, required this.label});
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceHigh,
+        borderRadius: BorderRadius.circular(999),
+      ),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(color: AppColors.limeBg, borderRadius: BorderRadius.circular(12)),
-            child: Icon(icon, size: 20, color: AppColors.green800),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AppColors.ink)),
-                const SizedBox(height: 2),
-                Text(text, style: const TextStyle(fontSize: 12, color: AppColors.gray600, height: 1.35)),
-              ],
-            ),
-          ),
+          Icon(icon, size: 16, color: AppColors.gold),
+          const SizedBox(width: 6),
+          Text(label, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.ink)),
         ],
       ),
     );

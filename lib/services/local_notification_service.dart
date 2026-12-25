@@ -3,6 +3,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest_all.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
+import '../l10n/app_strings.dart';
 import '../models/app_notification.dart';
 import '../utils/reminder_planner.dart';
 
@@ -89,8 +90,8 @@ class LocalNotificationService {
     if (!_initialized) return;
     await _plugin.show(
       id: 999,
-      title: 'Notifications are working',
-      body: 'MyBudget will remind you about your budget here.',
+      title: S.current.testNotificationTitle,
+      body: S.current.testNotificationBody,
       notificationDetails: const NotificationDetails(android: _alertChannel),
     );
   }

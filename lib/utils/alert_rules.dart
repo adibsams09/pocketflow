@@ -1,3 +1,4 @@
+import '../l10n/app_strings.dart';
 import '../models/app_notification.dart';
 import '../models/savings_goal.dart';
 import '../models/semester_plan.dart';
@@ -33,30 +34,29 @@ List<NotificationDraft> buildAlerts({
   // ---- Budgets ----
   for (final s in budgets) {
     final id = s.budget.isOverall ? 'overall' : s.budget.categoryId!;
-    final name = s.budget.isOverall ? 'monthly budget' : '${s.budget.categoryName ?? 'category'} budget';
+    final name = s.budget.isOverall ? S.current.nMonthlyBudget : S.current.nCategoryBudget(s.budget.categoryName ?? S.current.categoryWord);
     switch (s.level) {
       case BudgetLevel.near:
         drafts.add(NotificationDraft(
           type: 'budget_80',
-          title: '80% of your $name used',
-          message: 'You have used ${s.percent.round()}% of your $name for $monthName. '
-              '${Money.format(s.remainingCents)} left.',
+          title: S.current.n80Title(name),
+          message: S.current.n80Message(s.percent.round(), name, monthName, Money.format(s.remainingCents)),
           dedupeKey: 'budget_80:$monthKey:$id',
         ));
         break;
       case BudgetLevel.reached:
         drafts.add(NotificationDraft(
           type: 'budget_100',
-          title: 'Your $name is fully used',
-          message: 'You have spent the full ${Money.format(s.limitCents)} of your $name for $monthName.',
+          title: S.current.n100Title(name),
+          message: S.current.n100Message(Money.format(s.limitCents), name, monthName),
           dedupeKey: 'budget_100:$monthKey:$id',
         ));
         break;
       case BudgetLevel.exceeded:
         drafts.add(NotificationDraft(
           type: 'budget_exceeded',
-          title: 'Over your $name',
-          message: 'You are ${Money.format(-s.remainingCents)} over your $name for $monthName.',
+          title: S.current.nOverTitle(name),
+          message: S.current.nOverMessage(Money.format(-s.remainingCents), name, monthName),
           dedupeKey: 'budget_exceeded:$monthKey:$id',
         ));
         break;
@@ -70,14 +70,13 @@ List<NotificationDraft> buildAlerts({
       survivalPeriodId != null &&
       (survival.level == SurvivalLevel.survival || survival.level == SurvivalLevel.critical)) {
     final critical = survival.level == SurvivalLevel.critical;
-    final label = survivalSourceLabel ?? 'budget';
+    final label = survivalSourceLabel ?? S.current.budgetLower;
     drafts.add(NotificationDraft(
       type: 'low_allowance',
-      title: critical ? 'Your $label is used up' : 'Your $label is running low',
+      title: critical ? S.current.nUsedUp(label) : S.current.nRunningLow(label),
       message: critical
-          ? 'There is no money left in your $label. Spend only on essentials.'
-          : 'To last ${survival.daysRemaining} more days, spend at most '
-              '${Money.format(survival.dailyLimitCents)} per day.',
+          ? S.current.nNoMoneyLeft(label)
+          : S.current.nToLast(survival.daysRemaining, Money.format(survival.dailyLimitCents)),
       dedupeKey: 'low_allowance:$survivalPeriodId:${critical ? 'critical' : 'survival'}',
     ));
   }
@@ -90,10 +89,10 @@ List<NotificationDraft> buildAlerts({
     if (daysLeft < 0 || daysLeft > deadlineReminderDays) continue;
     drafts.add(NotificationDraft(
       type: 'savings_deadline',
-      title: '${g.name}: target date is near',
+      title: S.current.nGoalNear(g.name),
       message: daysLeft == 0
-          ? 'Today is the target date. ${Money.format(g.remainingCents)} still to save.'
-          : '$daysLeft ${daysLeft == 1 ? 'day' : 'days'} left. ${Money.format(g.remainingCents)} still to save.',
+          ? S.current.nGoalToday(Money.format(g.remainingCents))
+          : S.current.nGoalDaysLeft(daysLeft, Money.format(g.remainingCents)),
       dedupeKey: 'savings_deadline:${g.id}:${AppDates.toDb(target)}',
     ));
   }
@@ -106,9 +105,8 @@ List<NotificationDraft> buildAlerts({
       semesterSummary.daysRemaining <= deadlineReminderDays) {
     drafts.add(NotificationDraft(
       type: 'semester_deadline',
-      title: '${semesterPlan.name} ends soon',
-      message: '${semesterSummary.daysRemaining} ${semesterSummary.daysRemaining == 1 ? 'day' : 'days'} left. '
-          'Plan your budget for the next semester.',
+      title: S.current.nSemesterEndsSoon(semesterPlan.name),
+      message: S.current.nSemesterDaysLeft(semesterSummary.daysRemaining),
       dedupeKey: 'semester_deadline:${semesterPlan.id}:${AppDates.toDb(semesterPlan.endDate)}',
     ));
   }

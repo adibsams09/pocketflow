@@ -1,4 +1,4 @@
-# MyBudget
+# PocketFlow
 
 A personal budget management and tracking app for **university students in Malaysia**.
 Final Year Project — Universiti Pendidikan Sultan Idris (UPSI).
@@ -15,6 +15,7 @@ flutter run --dart-define-from-file=env.json
 ```
 
 Full Supabase setup (database migration, email settings): see `docs/SUPABASE_SETUP.md`.
+Building the release APK for UAT testers: see `docs/BUILD_APK.md`.
 
 ## Checks
 

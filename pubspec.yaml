@@ -1,5 +1,5 @@
 name: mybudget_flutter
-description: "MyBudget — budgeting and expense tracker for university students in Malaysia."
+description: "PocketFlow — budgeting and expense tracker for university students in Malaysia."
 publish_to: 'none'
 version: 1.0.0+1
 
@@ -8,6 +8,10 @@ environment:
 
 dependencies:
   flutter:
+    sdk: flutter
+  # Bilingual app (English + Bahasa Melayu): Material texts in both languages.
+  # Part of the Flutter SDK, nothing extra to download.
+  flutter_localizations:
     sdk: flutter
   cupertino_icons: ^1.0.6
   # Supabase: authentication + PostgreSQL database
@@ -19,6 +23,8 @@ dependencies:
   # with your Flutter version (23.x needs Flutter 3.44, compileSdk 37, AGP 9.1).
   flutter_local_notifications: '>=20.0.0 <23.0.0'
   timezone: '>=0.10.0 <0.12.0'
+  # Remembers the chosen language on the phone (official Flutter package).
+  shared_preferences: ^2.3.0
 
 dev_dependencies:
   flutter_test:
@@ -27,3 +33,20 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+
+  # Fonts for the dark "D" theme (free, SIL Open Font License, Google Fonts).
+  # Download the files into assets/fonts with exactly these names.
+  fonts:
+    - family: DMSans
+      fonts:
+        - asset: assets/fonts/DMSans-Regular.ttf
+        - asset: assets/fonts/DMSans-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/DMSans-Bold.ttf
+          weight: 700
+    - family: Syne
+      fonts:
+        - asset: assets/fonts/Syne-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Syne-Bold.ttf
+          weight: 700

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../constants/category_icons.dart';
+import '../l10n/app_strings.dart';
 import '../models/transaction_record.dart';
 import '../theme/app_colors.dart';
+import '../utils/date_utils.dart';
 import '../utils/money.dart';
 
 /// One income or expense row. Tap opens it for editing.
@@ -22,15 +24,16 @@ class TransactionTile extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(12),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
         child: Row(
           children: [
             Container(
               width: 40,
               height: 40,
+              // Design A: round leading icon, as in Material 3 list items.
               decoration: BoxDecoration(
-                color: t.isIncome ? AppColors.green100 : AppColors.gray100,
-                borderRadius: BorderRadius.circular(12),
+                color: t.isIncome ? AppColors.green100 : AppColors.surfaceHigh,
+                shape: BoxShape.circle,
               ),
               child: Icon(categoryIcon(t.categoryIcon), size: 18,
                   color: t.isIncome ? AppColors.green700 : AppColors.gray700),
@@ -43,7 +46,7 @@ class TransactionTile extends StatelessWidget {
                   Text(t.title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AppColors.ink)),
+                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.ink)),
                   const SizedBox(height: 2),
                   Row(
                     children: [
@@ -55,7 +58,7 @@ class TransactionTile extends StatelessWidget {
                         child: Text(subtitle ?? t.categoryName,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 11.5, color: AppColors.gray600)),
+                            style: const TextStyle(fontSize: 12.5, color: AppColors.gray600)),
                       ),
                     ],
                   ),
@@ -66,8 +69,8 @@ class TransactionTile extends StatelessWidget {
             Text(
               amount,
               style: TextStyle(
-                fontSize: 13.5,
-                fontWeight: FontWeight.w800,
+                fontSize: 14.5,
+                fontWeight: FontWeight.w700,
                 color: t.isIncome ? AppColors.green700 : AppColors.ink,
               ),
             ),
@@ -86,35 +89,30 @@ class MonthSelector extends StatelessWidget {
 
   const MonthSelector({super.key, required this.month, required this.onChanged, required this.canGoForward});
 
-  static const _months = [
-    'January', 'February', 'March', 'April', 'May', 'June',
-    'July', 'August', 'September', 'October', 'November', 'December',
-  ];
-
   @override
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.gray200),
       ),
       child: Row(
         children: [
           IconButton(
-            tooltip: 'Previous month',
+            tooltip: context.s.previousMonth,
             icon: const Icon(Icons.chevron_left, color: AppColors.gray700),
             onPressed: () => onChanged(DateTime(month.year, month.month - 1, 1)),
           ),
           Expanded(
             child: Text(
-              '${_months[month.month - 1]} ${month.year}',
+              AppDates.formatMonthLong(month),
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.ink),
             ),
           ),
           IconButton(
-            tooltip: 'Next month',
+            tooltip: context.s.nextMonth,
             icon: Icon(Icons.chevron_right, color: canGoForward ? AppColors.gray700 : AppColors.gray300),
             onPressed: canGoForward ? () => onChanged(DateTime(month.year, month.month + 1, 1)) : null,
           ),

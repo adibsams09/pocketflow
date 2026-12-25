@@ -26,4 +26,10 @@ class SemesterPlanRepository {
   Future<void> update(SemesterPlan plan) async {
     await _client.from(_table).update(plan.toMap()).eq('id', plan.id!);
   }
+
+  /// Deletes a plan. Allowances linked to it are kept (the link is cleared
+  /// by the database); transactions are not affected.
+  Future<void> delete(String id) async {
+    await _client.from(_table).delete().eq('id', id);
+  }
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../constants/student_options.dart';
+import '../l10n/app_strings.dart';
 import '../models/student_profile.dart';
 import '../providers/profile_provider.dart';
 import '../theme/app_colors.dart';
@@ -83,7 +84,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     try {
       await context.read<ProfileProvider>().save(updated);
       if (!mounted) return;
-      showAppSnackBar(context, 'Profile updated.');
+      showAppSnackBar(context, context.s.profileUpdated);
       Navigator.of(context).pop();
     } catch (e) {
       if (!mounted) return;
@@ -103,7 +104,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const ScreenHeader('Edit student profile'),
+            ScreenHeader(context.s.editStudentProfile),
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(20, 6, 20, 32),
@@ -116,9 +117,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         ErrorBanner(_errorMessage!),
                         const SizedBox(height: 14),
                       ],
-                      const FormSectionTitle('Personal'),
+                      FormSectionTitle(context.s.personal),
                       AppTextField(
-                        label: 'Full name',
+                        label: context.s.fullName,
                         controller: _nameController,
                         icon: Icons.person_outline,
                         textCapitalization: TextCapitalization.words,
@@ -129,20 +130,20 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       ),
                       gap,
                       AppTextField(
-                        label: 'Email (cannot be changed)',
+                        label: context.s.emailCannotChange,
                         controller: _emailController,
                         icon: Icons.mail_outline,
                         enabled: false,
                       ),
                       const SizedBox(height: 22),
-                      const FormSectionTitle('Academic'),
+                      FormSectionTitle(context.s.academic),
                       UniversityField(
                         controller: _universityController,
                         validator: Validators.university,
                       ),
                       gap,
                       AppTextField(
-                        label: 'Programme of study',
+                        label: context.s.programme,
                         controller: _programmeController,
                         icon: Icons.menu_book_outlined,
                         textCapitalization: TextCapitalization.words,
@@ -156,48 +157,48 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         children: [
                           Expanded(
                             child: AppDropdownField<int>(
-                              label: 'Year of study',
+                              label: context.s.yearOfStudy,
                               value: _yearOfStudy,
-                              hint: 'Select',
+                              hint: context.s.select,
                               items: [
                                 for (final y in yearsOfStudy)
-                                  DropdownMenuItem(value: y, child: Text('Year $y')),
+                                  DropdownMenuItem(value: y, child: Text(context.s.yearN(y))),
                               ],
                               onChanged: _isSaving ? null : (v) => setState(() => _yearOfStudy = v),
-                              validator: (v) => v == null ? 'Required' : null,
+                              validator: (v) => v == null ? context.s.requiredField : null,
                             ),
                           ),
                           const SizedBox(width: 12),
                           Expanded(
                             child: AppDropdownField<int>(
-                              label: 'Current semester',
+                              label: context.s.currentSemester,
                               value: _semester,
-                              hint: 'Select',
+                              hint: context.s.select,
                               items: [
                                 for (final s in semesters)
-                                  DropdownMenuItem(value: s, child: Text('Semester $s')),
+                                  DropdownMenuItem(value: s, child: Text(context.s.semesterN(s))),
                               ],
                               onChanged: _isSaving ? null : (v) => setState(() => _semester = v),
-                              validator: (v) => v == null ? 'Required' : null,
+                              validator: (v) => v == null ? context.s.requiredField : null,
                             ),
                           ),
                         ],
                       ),
                       gap,
                       AppDropdownField<String>(
-                        label: 'Main financial source',
+                        label: context.s.mainFinancialSource,
                         value: _financialSource,
-                        hint: 'Select',
+                        hint: context.s.select,
                         icon: Icons.account_balance_wallet_outlined,
                         items: [
                           for (final s in financialSources)
                             DropdownMenuItem(value: s.key, child: Text(s.label)),
                         ],
                         onChanged: _isSaving ? null : (v) => setState(() => _financialSource = v),
-                        validator: (v) => v == null ? 'Please choose your main financial source.' : null,
+                        validator: (v) => v == null ? context.s.chooseFinancialSource : null,
                       ),
                       const SizedBox(height: 26),
-                      PrimaryButton(label: 'Save changes', onPressed: _save, isLoading: _isSaving),
+                      PrimaryButton(label: context.s.saveChanges, onPressed: _save, isLoading: _isSaving),
                     ],
                   ),
                 ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../constants/category_icons.dart';
+import '../l10n/app_strings.dart';
 import '../models/recurring_transaction.dart';
 import '../models/transaction_category.dart';
 import '../models/transaction_record.dart';
@@ -10,6 +11,7 @@ import '../theme/app_colors.dart';
 import '../utils/date_utils.dart';
 import '../utils/error_messages.dart';
 import '../utils/money.dart';
+import '../utils/quick_entry.dart';
 import '../utils/validators.dart';
 import '../widgets/form_fields.dart';
 import 'category_form_sheet.dart';
@@ -36,6 +38,8 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
   late final _titleController = TextEditingController(text: widget.existing?.title ?? '');
   late final _noteController = TextEditingController(text: widget.existing?.note ?? '');
   RecurringFrequency? _repeat;
+  late bool _categoryPicked = widget.existing != null; // stop suggesting once chosen
+  bool _suggested = false;
 
   bool get _isEditing => widget.existing != null;
 
@@ -74,13 +78,33 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
       _isExpense = isExpense;
       _categoryId = null; // categories differ for income and expense
       _categoryError = null;
+      _categoryPicked = false;
+      _suggested = false;
+    });
+  }
+
+  /// Suggests a category from the description until the student picks one.
+  void _onTitleChanged(String text) {
+    if (_categoryPicked) return;
+    final provider = context.read<DashboardProvider>();
+    final suggestion = suggestCategory(
+      description: text,
+      type: _isExpense ? 'expense' : 'income',
+      categories: provider.categories,
+      history: provider.data?.periodTransactions ?? const [],
+    );
+    if (suggestion == null) return;
+    setState(() {
+      _categoryId = suggestion.id;
+      _categoryError = null;
+      _suggested = true;
     });
   }
 
   Future<void> _save(List<TransactionCategory> categories) async {
     FocusScope.of(context).unfocus();
     final formOk = _formKey.currentState?.validate() ?? false;
-    setState(() => _categoryError = _categoryId == null ? 'Please choose a category.' : null);
+    setState(() => _categoryError = _categoryId == null ? context.s.chooseCategory : null);
     if (!formOk || _categoryId == null) return;
 
     final amount = Money.parseInput(_amountController.text)!;
@@ -106,7 +130,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
           note: _noteController.text,
           date: _date,
         );
-        message = 'Transaction updated.';
+        message = S.current.transactionUpdated;
       } else {
         await provider.addTransaction(
           type: type,
@@ -118,8 +142,8 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
           repeat: _repeat,
         );
         message = _repeat == null
-            ? '${_isExpense ? 'Expense' : 'Income'} of ${Money.format(amount)} saved.'
-            : 'Saved. It will be recorded ${frequencyLabel(_repeat!).toLowerCase()} automatically.';
+            ? S.current.transactionSaved(_isExpense, Money.format(amount))
+            : S.current.savedRecurring(frequencyLabel(_repeat!).toLowerCase());
       }
       if (!mounted) return;
       showAppSnackBar(context, message);
@@ -135,9 +159,9 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
   Future<void> _delete() async {
     final confirmed = await showConfirmDialog(
       context,
-      title: 'Delete transaction?',
-      message: 'This cannot be undone.',
-      confirmLabel: 'Delete',
+      title: context.s.deleteTransactionQ,
+      message: context.s.cannotBeUndone,
+      confirmLabel: context.s.delete,
       isDestructive: true,
     );
     if (!confirmed || !mounted) return;
@@ -149,7 +173,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     try {
       await context.read<DashboardProvider>().deleteTransaction(widget.existing!.id);
       if (!mounted) return;
-      showAppSnackBar(context, 'Transaction deleted.');
+      showAppSnackBar(context, context.s.transactionDeleted);
       Navigator.of(context).pop();
     } catch (e) {
       if (!mounted) return;
@@ -183,7 +207,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            ScreenHeader(_isEditing ? 'Edit transaction' : 'Add transaction'),
+            ScreenHeader(_isEditing ? context.s.editTransaction : context.s.addTransaction),
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
@@ -197,16 +221,14 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                         const SizedBox(height: 14),
                       ],
                       if (linkedToAllowance) ...[
-                        const InfoBox(
-                          'This income is linked to your current allowance. Changing it here does not change '
-                          'the allowance; edit the allowance from Home instead.',
+                        InfoBox(
+                          context.s.linkedToAllowanceInfo,
                         ),
                         const SizedBox(height: 14),
                       ],
                       if (fromRecurring) ...[
-                        const InfoBox(
-                          'This record was created by a recurring transaction. Changes here apply to this '
-                          'record only.',
+                        InfoBox(
+                          context.s.fromRecurringInfo,
                         ),
                         const SizedBox(height: 14),
                       ],
@@ -219,8 +241,8 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                         autofocus: !_isEditing,
                       ),
                       const SizedBox(height: 18),
-                      const Text('Category',
-                          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.gray700)),
+                      Text(context.s.category,
+                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.gray700)),
                       const SizedBox(height: 12),
                       if (_loadingCategories && categories.isEmpty)
                         const Padding(
@@ -228,9 +250,9 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                           child: Center(child: CircularProgressIndicator(color: AppColors.green700)),
                         )
                       else if (categories.isEmpty)
-                        const Text(
-                          'No categories found. Make sure the database migration has been run.',
-                          style: TextStyle(fontSize: 12.5, color: AppColors.red),
+                        Text(
+                          context.s.noCategoriesFound,
+                          style: const TextStyle(fontSize: 12.5, color: AppColors.red),
                         )
                       else
                         Wrap(
@@ -246,10 +268,18 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                                     : () => setState(() {
                                           _categoryId = c.id;
                                           _categoryError = null;
+                                          _categoryPicked = true;
+                                          _suggested = false;
                                         }),
                               ),
                             _NewCategoryChip(onTap: _isSaving ? null : _addCategory),
                           ],
+                        ),
+                      if (_suggested)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8),
+                          child: Text(context.s.categorySuggested,
+                              style: const TextStyle(fontSize: 11, color: AppColors.green700)),
                         ),
                       if (_categoryError != null)
                         Padding(
@@ -258,17 +288,18 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                         ),
                       const SizedBox(height: 20),
                       AppTextField(
-                        label: 'Description',
+                        label: context.s.description,
                         controller: _titleController,
-                        hint: 'e.g. Lunch at cafeteria (optional)',
+                        hint: context.s.descriptionExampleSuggests,
                         icon: Icons.short_text,
                         maxLength: 100,
                         textCapitalization: TextCapitalization.sentences,
                         enabled: !_isSaving,
+                        onChanged: _onTitleChanged,
                       ),
                       const SizedBox(height: 14),
                       AppDateField(
-                        label: _repeat == null ? 'Date' : 'First date',
+                        label: _repeat == null ? context.s.date : context.s.firstDate,
                         value: _date,
                         firstDate: DateTime(2020),
                         lastDate: _repeat == null
@@ -279,12 +310,12 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                       ),
                       if (!_isEditing) ...[
                         const SizedBox(height: 14),
-                        const FieldLabel('Repeat'),
+                        FieldLabel(context.s.repeat),
                         Wrap(
                           spacing: 8,
                           children: [
                             _RepeatChip(
-                              label: 'Once',
+                              label: context.s.once,
                               selected: _repeat == null,
                               onTap: _isSaving ? null : () => setState(() {
                                 _repeat = null;
@@ -292,39 +323,52 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                               }),
                             ),
                             _RepeatChip(
-                              label: 'Every week',
+                              label: context.s.everyWeek,
                               selected: _repeat == RecurringFrequency.weekly,
                               onTap: _isSaving ? null : () => setState(() => _repeat = RecurringFrequency.weekly),
                             ),
                             _RepeatChip(
-                              label: 'Every month',
+                              label: context.s.everyMonth,
                               selected: _repeat == RecurringFrequency.monthly,
                               onTap: _isSaving ? null : () => setState(() => _repeat = RecurringFrequency.monthly),
                             ),
                           ],
                         ),
                         if (_repeat != null)
-                          const Padding(
-                            padding: EdgeInsets.only(top: 6),
+                          Padding(
+                            padding: const EdgeInsets.only(top: 6),
                             child: Text(
-                              'MyBudget records it automatically on each date. Manage it under Profile → Recurring transactions.',
-                              style: TextStyle(fontSize: 11.5, color: AppColors.gray600, height: 1.35),
+                              context.s.recurringAutoInfo,
+                              style: const TextStyle(fontSize: 11.5, color: AppColors.gray600, height: 1.35),
                             ),
                           ),
                       ],
-                      const SizedBox(height: 14),
-                      AppTextField(
-                        label: 'Note',
-                        controller: _noteController,
-                        hint: 'Add a note (optional)',
-                        icon: Icons.edit_note_outlined,
-                        maxLength: 500,
-                        textCapitalization: TextCapitalization.sentences,
-                        enabled: !_isSaving,
+                      const SizedBox(height: 6),
+                      Theme(
+                        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+                        child: ExpansionTile(
+                          tilePadding: EdgeInsets.zero,
+                          childrenPadding: EdgeInsets.zero,
+                          maintainState: true,
+                          initiallyExpanded: (widget.existing?.note ?? '').isNotEmpty,
+                          title: Text(context.s.moreDetails,
+                              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.green700)),
+                          children: [
+                            AppTextField(
+                              label: context.s.note,
+                              controller: _noteController,
+                              hint: context.s.addNoteOptional,
+                              icon: Icons.edit_note_outlined,
+                              maxLength: 500,
+                              textCapitalization: TextCapitalization.sentences,
+                              enabled: !_isSaving,
+                            ),
+                          ],
+                        ),
                       ),
                       const SizedBox(height: 26),
                       PrimaryButton(
-                        label: _isEditing ? 'Save changes' : 'Save transaction',
+                        label: _isEditing ? context.s.saveChanges : context.s.saveTransaction,
                         isLoading: _isSaving,
                         onPressed: categories.isEmpty ? null : () => _save(categories),
                       ),
@@ -335,8 +379,8 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                           child: TextButton.icon(
                             onPressed: _isSaving ? null : _delete,
                             icon: const Icon(Icons.delete_outline, color: AppColors.red, size: 19),
-                            label: const Text('Delete transaction',
-                                style: TextStyle(color: AppColors.red, fontWeight: FontWeight.w700)),
+                            label: Text(context.s.deleteTransaction,
+                                style: const TextStyle(color: AppColors.red, fontWeight: FontWeight.w700)),
                           ),
                         ),
                       ],
@@ -376,7 +420,7 @@ class _TypeToggle extends StatelessWidget {
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
-                color: selected ? AppColors.white : AppColors.gray600,
+                color: selected ? AppColors.onPrimary : AppColors.gray600,
               ),
             ),
           ),
@@ -389,8 +433,8 @@ class _TypeToggle extends StatelessWidget {
       decoration: BoxDecoration(color: AppColors.gray200, borderRadius: BorderRadius.circular(14)),
       child: Row(
         children: [
-          option('Income', false, AppColors.green700),
-          option('Expense', true, AppColors.red),
+          option(context.s.income, false, AppColors.green700),
+          option(context.s.expense, true, AppColors.red),
         ],
       ),
     );
@@ -415,7 +459,7 @@ class _AmountInput extends StatelessWidget {
       child: Column(
         children: [
           Text(
-            isExpense ? 'How much did you spend?' : 'How much did you receive?',
+            isExpense ? context.s.howMuchSpend : context.s.howMuchReceive,
             style: const TextStyle(fontSize: 12, color: AppColors.gray600, fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 4),
@@ -470,7 +514,7 @@ class _CategoryChip extends StatelessWidget {
               width: 48,
               height: 48,
               decoration: BoxDecoration(
-                color: selected ? AppColors.green100 : AppColors.white,
+                color: selected ? AppColors.green100 : AppColors.surface,
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(color: selected ? AppColors.green600 : AppColors.gray200, width: 1.6),
               ),
@@ -519,10 +563,10 @@ class _NewCategoryChip extends StatelessWidget {
               child: const Icon(Icons.add, size: 20, color: AppColors.green700),
             ),
             const SizedBox(height: 6),
-            const Text(
-              'New',
+            Text(
+              context.s.newWord,
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 10, height: 1.2, fontWeight: FontWeight.w700, color: AppColors.green800),
+              style: const TextStyle(fontSize: 10, height: 1.2, fontWeight: FontWeight.w700, color: AppColors.green800),
             ),
           ],
         ),
@@ -544,12 +588,12 @@ class _RepeatChip extends StatelessWidget {
       selected: selected,
       showCheckmark: false,
       selectedColor: AppColors.green700,
-      backgroundColor: AppColors.white,
+      backgroundColor: AppColors.surface,
       side: BorderSide(color: selected ? AppColors.green700 : AppColors.gray300),
       labelStyle: TextStyle(
         fontSize: 12,
         fontWeight: FontWeight.w600,
-        color: selected ? AppColors.white : AppColors.ink,
+        color: selected ? AppColors.onPrimary : AppColors.ink,
       ),
       onSelected: onTap == null ? null : (_) => onTap!(),
     );

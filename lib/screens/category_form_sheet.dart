@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../constants/category_icons.dart';
+import '../l10n/app_strings.dart';
 import '../models/transaction_category.dart';
 import '../providers/dashboard_provider.dart';
 import '../theme/app_colors.dart';
@@ -70,7 +71,7 @@ class _CategoryFormState extends State<_CategoryForm> {
         .categoriesOfType(widget.type)
         .any((c) => c.name.toLowerCase() == name.toLowerCase());
     if (exists) {
-      setState(() => _errorMessage = 'A category with this name already exists.');
+      setState(() => _errorMessage = context.s.categoryExists);
       return;
     }
 
@@ -118,7 +119,7 @@ class _CategoryFormState extends State<_CategoryForm> {
               ),
               const SizedBox(height: 16),
               Text(
-                isExpense ? 'New expense category' : 'New income category',
+                isExpense ? context.s.newExpenseCategory : context.s.newIncomeCategory,
                 style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.ink),
               ),
               const SizedBox(height: 14),
@@ -127,9 +128,9 @@ class _CategoryFormState extends State<_CategoryForm> {
                 const SizedBox(height: 12),
               ],
               AppTextField(
-                label: 'Category name',
+                label: context.s.categoryName,
                 controller: _nameController,
-                hint: isExpense ? 'e.g. Gym, Club fees' : 'e.g. Tutoring',
+                hint: isExpense ? context.s.expenseCategoryExample : context.s.incomeCategoryExample,
                 icon: Icons.label_outline,
                 maxLength: 50,
                 textCapitalization: TextCapitalization.words,
@@ -137,7 +138,7 @@ class _CategoryFormState extends State<_CategoryForm> {
                 validator: (v) => Validators.requiredField(v, 'a name', max: 50),
               ),
               const SizedBox(height: 14),
-              const FieldLabel('Icon'),
+              FieldLabel(context.s.icon),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
@@ -149,7 +150,7 @@ class _CategoryFormState extends State<_CategoryForm> {
                         width: 42,
                         height: 42,
                         decoration: BoxDecoration(
-                          color: _icon == name ? AppColors.green100 : AppColors.white,
+                          color: _icon == name ? AppColors.green100 : AppColors.surface,
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
                             color: _icon == name ? AppColors.green600 : AppColors.gray200,
@@ -168,14 +169,14 @@ class _CategoryFormState extends State<_CategoryForm> {
                   value: _isEssential,
                   onChanged: _isSaving ? null : (v) => setState(() => _isEssential = v),
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('Essential spending',
-                      style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AppColors.ink)),
-                  subtitle: const Text('Needs such as food or transport. Used by Survival Mode tips.',
-                      style: TextStyle(fontSize: 11.5, color: AppColors.gray600)),
+                  title: Text(context.s.essentialSpending,
+                      style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AppColors.ink)),
+                  subtitle: Text(context.s.essentialSpendingSub,
+                      style: const TextStyle(fontSize: 11.5, color: AppColors.gray600)),
                 ),
               ],
               const SizedBox(height: 16),
-              PrimaryButton(label: 'Create category', onPressed: _save, isLoading: _isSaving),
+              PrimaryButton(label: context.s.createCategory, onPressed: _save, isLoading: _isSaving),
             ],
           ),
         ),

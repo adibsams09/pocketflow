@@ -14,8 +14,16 @@ class SavingsGoalsCard extends StatelessWidget {
   final ValueChanged<String> onUseTemplate;
   final ValueChanged<SavingsGoal> onAddMoney;
 
+  /// Opens the full list of goals (null = card is not tappable).
+  final VoidCallback? onSeeAll;
+
+  /// Opens one goal's detail screen.
+  final ValueChanged<SavingsGoal>? onOpenGoal;
+
   const SavingsGoalsCard({
     super.key,
+    this.onSeeAll,
+    this.onOpenGoal,
     required this.goals,
     required this.onNewGoal,
     required this.onUseTemplate,
@@ -47,7 +55,7 @@ class SavingsGoalsCard extends StatelessWidget {
                   ActionChip(
                     avatar: Icon(t.icon, size: 15, color: AppColors.green700),
                     label: Text(t.name, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600)),
-                    backgroundColor: AppColors.white,
+                    backgroundColor: AppColors.surface,
                     side: const BorderSide(color: AppColors.gray300),
                     onPressed: () => onUseTemplate(t.key),
                   ),
@@ -67,6 +75,8 @@ class SavingsGoalsCard extends StatelessWidget {
       icon: Icons.savings_outlined,
       actionLabel: 'New goal',
       onAction: onNewGoal,
+      onTap: onSeeAll,
+      tapHint: 'See all goals',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -76,7 +86,12 @@ class SavingsGoalsCard extends StatelessWidget {
               child: Text('All your goals are completed. Well done! 🎉',
                   style: TextStyle(fontSize: 12.5, color: AppColors.green800, fontWeight: FontWeight.w700)),
             ),
-          for (final g in shown) _GoalRow(goal: g, onAddMoney: () => onAddMoney(g)),
+          for (final g in shown)
+            _GoalRow(
+              goal: g,
+              onAddMoney: () => onAddMoney(g),
+              onTap: onOpenGoal == null ? null : () => onOpenGoal!(g),
+            ),
           if (active.length > 3 || completedCount > 0)
             Text(
               [
@@ -94,12 +109,13 @@ class SavingsGoalsCard extends StatelessWidget {
 class _GoalRow extends StatelessWidget {
   final SavingsGoal goal;
   final VoidCallback onAddMoney;
-  const _GoalRow({required this.goal, required this.onAddMoney});
+  final VoidCallback? onTap;
+  const _GoalRow({required this.goal, required this.onAddMoney, this.onTap});
 
   @override
   Widget build(BuildContext context) {
     final percent = (goal.progress * 100).round();
-    return Padding(
+    final row = Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: Row(
         children: [
@@ -149,5 +165,7 @@ class _GoalRow extends StatelessWidget {
         ],
       ),
     );
+    if (onTap == null) return row;
+    return InkWell(borderRadius: BorderRadius.circular(12), onTap: onTap, child: row);
   }
 }

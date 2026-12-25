@@ -1,23 +1,29 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/app_strings.dart';
+
 /// A student's main source of money. The `key` values match the
 /// `main_financial_source` check constraint in the database.
 class FinancialSource {
   final String key;
-  final String label;
+  final String _labelEn;
+  final String _labelMs;
   final IconData icon;
-  const FinancialSource(this.key, this.label, this.icon);
+  const FinancialSource(this.key, this._labelEn, this._labelMs, this.icon);
+
+  /// Label in the app language.
+  String get label => S.current.bm ? _labelMs : _labelEn;
 }
 
 const List<FinancialSource> financialSources = [
-  FinancialSource('ptptn', 'PTPTN', Icons.account_balance_outlined),
-  FinancialSource('scholarship', 'Scholarship', Icons.school_outlined),
-  FinancialSource('family_allowance', 'Family Allowance', Icons.family_restroom_outlined),
-  FinancialSource('part_time_job', 'Part-Time Job', Icons.work_outline),
-  FinancialSource('internship_allowance', 'Internship Allowance', Icons.badge_outlined),
-  FinancialSource('financial_aid', 'Financial Aid', Icons.volunteer_activism_outlined),
-  FinancialSource('personal_savings', 'Personal Savings', Icons.savings_outlined),
-  FinancialSource('other', 'Other', Icons.more_horiz),
+  FinancialSource('ptptn', 'PTPTN', 'PTPTN', Icons.account_balance_outlined),
+  FinancialSource('scholarship', 'Scholarship', 'Biasiswa', Icons.school_outlined),
+  FinancialSource('family_allowance', 'Family Allowance', 'Elaun Keluarga', Icons.family_restroom_outlined),
+  FinancialSource('part_time_job', 'Part-Time Job', 'Kerja Sambilan', Icons.work_outline),
+  FinancialSource('internship_allowance', 'Internship Allowance', 'Elaun Latihan Industri', Icons.badge_outlined),
+  FinancialSource('financial_aid', 'Financial Aid', 'Bantuan Kewangan', Icons.volunteer_activism_outlined),
+  FinancialSource('personal_savings', 'Personal Savings', 'Simpanan Peribadi', Icons.savings_outlined),
+  FinancialSource('other', 'Other', 'Lain-lain', Icons.more_horiz),
 ];
 
 FinancialSource financialSourceFor(String key) {

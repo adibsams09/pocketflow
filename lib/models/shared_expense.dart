@@ -1,24 +1,29 @@
+import '../l10n/app_strings.dart';
 import '../utils/money.dart';
 
 /// Types offered by the Shared Expense Calculator (match the DB check).
 class SharedExpenseType {
   final String key;
-  final String label;
+  final String _labelEn;
+  final String _labelMs;
+
+  /// Label in the app language.
+  String get label => S.current.bm ? _labelMs : _labelEn;
 
   /// Expense category suggested when saving "my share".
   final String categoryKey;
-  const SharedExpenseType(this.key, this.label, this.categoryKey);
+  const SharedExpenseType(this.key, this._labelEn, this._labelMs, this.categoryKey);
 }
 
 const List<SharedExpenseType> sharedExpenseTypes = [
-  SharedExpenseType('house_rental', 'House rental', 'house_rental'),
-  SharedExpenseType('electricity', 'Electricity bill', 'utilities'),
-  SharedExpenseType('water', 'Water bill', 'utilities'),
-  SharedExpenseType('internet', 'Internet bill', 'internet_data'),
-  SharedExpenseType('groceries', 'Groceries', 'groceries'),
-  SharedExpenseType('group_meal', 'Group meal', 'campus_food'),
-  SharedExpenseType('group_assignment', 'Group assignment', 'assignment_printing'),
-  SharedExpenseType('other', 'Other', 'other_expense'),
+  SharedExpenseType('house_rental', 'House rental', 'Sewa rumah', 'house_rental'),
+  SharedExpenseType('electricity', 'Electricity bill', 'Bil elektrik', 'utilities'),
+  SharedExpenseType('water', 'Water bill', 'Bil air', 'utilities'),
+  SharedExpenseType('internet', 'Internet bill', 'Bil internet', 'internet_data'),
+  SharedExpenseType('groceries', 'Groceries', 'Barang dapur', 'groceries'),
+  SharedExpenseType('group_meal', 'Group meal', 'Makan berkumpulan', 'campus_food'),
+  SharedExpenseType('group_assignment', 'Group assignment', 'Tugasan berkumpulan', 'assignment_printing'),
+  SharedExpenseType('other', 'Other', 'Lain-lain', 'other_expense'),
 ];
 
 SharedExpenseType sharedExpenseTypeFor(String key) =>

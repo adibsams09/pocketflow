@@ -1,11 +1,14 @@
 import 'package:flutter/foundation.dart';
 
 import '../constants/spending_groups.dart';
+import '../l10n/app_strings.dart';
 import '../models/allowance_period.dart';
 import '../models/app_notification.dart';
+import '../models/learn_topic.dart';
 import '../models/monthly_budget.dart';
 import '../models/notification_settings.dart';
 import '../models/recurring_transaction.dart';
+import '../models/savings_contribution.dart';
 import '../models/savings_goal.dart';
 import '../models/semester_plan.dart';
 import '../models/shared_expense.dart';
@@ -16,18 +19,22 @@ import '../repositories/budget_repository.dart';
 import '../repositories/category_repository.dart';
 import '../repositories/notification_repository.dart';
 import '../repositories/profile_repository.dart';
+import '../repositories/quiz_repository.dart';
 import '../repositories/recurring_repository.dart';
 import '../repositories/savings_repository.dart';
 import '../repositories/semester_plan_repository.dart';
 import '../repositories/shared_expense_repository.dart';
 import '../repositories/transaction_repository.dart';
 import '../utils/alert_rules.dart';
+import '../utils/allowance_renewal.dart';
+import '../utils/auto_budget.dart';
 import '../utils/budget_calculator.dart';
 import '../utils/date_utils.dart';
 import '../utils/error_messages.dart';
 import '../utils/finance_calculator.dart';
 import '../utils/money.dart';
 import '../utils/pattern_detector.dart';
+import '../utils/quick_entry.dart';
 import '../services/local_notification_service.dart';
 import '../utils/recurring_scheduler.dart';
 import '../utils/reminder_planner.dart';
@@ -61,6 +68,19 @@ class DashboardData {
   // earliest). Used by the Survival Mode and Insights detail screens.
   final List<TransactionRecord> periodTransactions;
 
+  // Phase 4.5: one-tap buttons for expenses recorded often.
+  final List<QuickShortcut> shortcuts;
+
+  // Phase 5: saved quiz attempts, newest first.
+  final List<QuizResult> quizResults;
+
+  // Phase 5.1: automatic budgets.
+  final bool autoBudgetEnabled;
+  final AutoBudgetResult? autoBudget; // null = no allowance / current plan
+
+  // Phase 5.2: savings by the end of the semester (null = no current plan).
+  final SavingsProjection? savingsProjection;
+
   const DashboardData({
     required this.allowance,
     required this.allowanceSummary,
@@ -79,7 +99,15 @@ class DashboardData {
     required this.recurring,
     required this.recurringSuggestions,
     required this.periodTransactions,
+    required this.shortcuts,
+    this.quizResults = const [],
+    this.autoBudgetEnabled = false,
+    this.autoBudget,
+    this.savingsProjection,
   });
+
+  /// True when nothing has been set up yet (shows the setup wizard card).
+  bool get needsSetup => allowance == null && semesterPlan == null && budgetStatuses.isEmpty;
 
   List<SavingsGoal> get activeGoals => goals.where((g) => !g.isCompleted).toList();
   int get totalSavedCents => goals.fold(0, (sum, g) => sum + g.savedCents);
@@ -103,6 +131,7 @@ class DashboardProvider extends ChangeNotifier {
     RecurringRepository? recurring,
     SharedExpenseRepository? sharedExpenses,
     ProfileRepository? profiles,
+    QuizRepository? quizzes,
     LocalNotificationService? localNotifications,
   })  : _transactions = transactions ?? TransactionRepository(),
         _categories = categories ?? CategoryRepository(),
@@ -114,6 +143,7 @@ class DashboardProvider extends ChangeNotifier {
         _recurring = recurring ?? RecurringRepository(),
         _sharedExpenses = sharedExpenses ?? SharedExpenseRepository(),
         _profiles = profiles ?? ProfileRepository(),
+        _quizzes = quizzes ?? QuizRepository(),
         _local = localNotifications ?? LocalNotificationService.instance;
 
   final TransactionRepository _transactions;
@@ -126,6 +156,7 @@ class DashboardProvider extends ChangeNotifier {
   final RecurringRepository _recurring;
   final SharedExpenseRepository _sharedExpenses;
   final ProfileRepository _profiles;
+  final QuizRepository _quizzes;
   final LocalNotificationService _local;
 
   NotificationSettings _settings = const NotificationSettings();
@@ -162,6 +193,16 @@ class DashboardProvider extends ChangeNotifier {
     await refresh();
   }
 
+  /// Runs a background step; a failure is logged (visible in the
+  /// `flutter run` terminal) instead of stopping the whole dashboard.
+  Future<void> _tryStep(String label, Future<void> Function() step) async {
+    try {
+      await step();
+    } catch (e) {
+      debugPrint('[PocketFlow] $label failed: $e');
+    }
+  }
+
   Future<void> refresh() async {
     final generation = ++_generation;
     _isLoading = true;
@@ -171,8 +212,12 @@ class DashboardProvider extends ChangeNotifier {
     try {
       final today = AppDates.today();
 
-      // 1. Record any recurring items that are due (safe to repeat).
-      await _recordDueRecurring(today);
+      // 1. Record any recurring items that are due (safe to repeat),
+      //    renew auto-renewing allowances, and carry budgets into a new month.
+      //    Each step is optional: if one fails, Home still loads.
+      await _tryStep('Recurring', () => _recordDueRecurring(today));
+      await _tryStep('Allowance renewal', () => _renewAllowances(today));
+      await _tryStep('Budget carry-over', () => _carryBudgetsIntoNewMonth(today));
 
       // 2. Load everything in parallel.
       final results = await Future.wait<Object?>([
@@ -184,6 +229,9 @@ class DashboardProvider extends ChangeNotifier {
         _budgets.fetchForMonth(today),
         _recurring.fetchAll(),
         _profiles.fetchNotificationSettings(),
+        _quizzes.fetchAll(),
+        _profiles.fetchBudgetSettings(),
+        _allowances.fetchHistory(limit: 24),
       ]);
 
       final categories = results[0] as List<TransactionCategory>;
@@ -191,9 +239,18 @@ class DashboardProvider extends ChangeNotifier {
       final plan = results[2] as SemesterPlan?;
       final goals = results[3] as List<SavingsGoal>;
       final recent = results[4] as List<TransactionRecord>;
-      final budgets = results[5] as List<MonthlyBudget>;
+      var budgets = results[5] as List<MonthlyBudget>;
       final recurring = results[6] as List<RecurringTransaction>;
       final settings = results[7] as NotificationSettings;
+      final quizResults = results[8] as List<QuizResult>;
+      final budgetSettings = results[9] as ({bool autoBudget, int? savingsTargetCents});
+      final autoEnabled = budgetSettings.autoBudget;
+      // Income records created by the Allowance Tracker are not "extra" income.
+      final allowanceIncomeIds = <String>{
+        for (final a in results[10] as List<AllowancePeriod>)
+          if (a.incomeTransactionId != null) a.incomeTransactionId!,
+        if (allowance?.incomeTransactionId != null) allowance!.incomeTransactionId!,
+      };
 
       // One query covers the last two months (patterns), the allowance
       // period and the semester.
@@ -202,7 +259,37 @@ class DashboardProvider extends ChangeNotifier {
       if (plan != null && plan.startDate.isBefore(from)) from = plan.startDate;
       final transactions = await _transactions.fetchBetween(from, today);
 
-      final calc = _calculate(today, allowance, plan, goals, transactions, budgets);
+      // Phase 5.1: keep this month's automatic budgets up to date.
+      final auto = calculateAutoBudget(
+        allowance: allowance,
+        plan: plan,
+        goals: goals,
+        transactions: transactions,
+        today: today,
+        savingsTargetCents: budgetSettings.savingsTargetCents,
+        allowanceIncomeIds: allowanceIncomeIds,
+      );
+      // Phase 5.2: what the student will have saved by the end of the semester.
+      final projection = auto == null
+          ? null
+          : projectSemesterSavings(
+              plan: plan,
+              // Past months add their own extra income, so this month's is left out here.
+              moneyMonthlyCents: auto.moneyMonthlyCents - auto.extraIncomeCents,
+              targetCents: auto.savingsCents,
+              transactions: transactions,
+              today: today,
+              allowanceIncomeIds: allowanceIncomeIds,
+              hasAllowanceRecord: allowance != null,
+            );
+      if (autoEnabled && auto != null && auto.spendableCents > 0) {
+        await _tryStep('Auto budget sync', () async {
+          final changed = await _syncAutoBudgets(today, budgets, auto);
+          if (changed) budgets = await _budgets.fetchForMonth(today);
+        });
+      }
+
+      final calc = _calculate(today, allowance, plan, goals, transactions, budgets, allowanceIncomeIds);
 
       // 3. Create alerts (duplicates are ignored by the database), then
       //    load the bell list.
@@ -244,6 +331,11 @@ class DashboardProvider extends ChangeNotifier {
           today: today,
         ),
         periodTransactions: transactions,
+        shortcuts: findShortcuts(transactions, today),
+        quizResults: quizResults,
+        autoBudgetEnabled: autoEnabled,
+        autoBudget: auto,
+        savingsProjection: projection,
       );
       _isLoading = false;
       _dataVersion++;
@@ -282,6 +374,69 @@ class DashboardProvider extends ChangeNotifier {
     }
   }
 
+  /// Creates the next allowance(s) when an auto-renewing allowance ends.
+  /// If the previous allowance was recorded as income, each new one is too.
+  Future<void> _renewAllowances(DateTime today) async {
+    final latest = await _allowances.fetchCurrent();
+    if (latest == null || !latest.autoRenew) return;
+    for (final period in planRenewals(latest, today)) {
+      if (await _allowances.existsOn(period.receivedDate, period.source)) continue;
+      String? incomeId;
+      if (latest.incomeTransactionId != null) {
+        incomeId = await _createIncomeForAllowance(period);
+      }
+      await _allowances.insert(period.copyWith(incomeTransactionId: incomeId));
+    }
+  }
+
+  /// Copies last month's budgets into the current month once, when the
+  /// current month has none. A marker in the profile makes sure a student
+  /// who deletes them on purpose is not given them back.
+  Future<void> _carryBudgetsIntoNewMonth(DateTime today) async {
+    final month = AppDates.firstOfMonth(today);
+    final lastCopied = await _profiles.fetchBudgetCopyMonth();
+    if (lastCopied != null && !lastCopied.isBefore(month)) return;
+    final current = await _budgets.fetchForMonth(month);
+    if (current.isNotEmpty) return;
+    final previous = await _budgets.fetchForMonth(AppDates.firstOfPreviousMonth(month));
+    if (previous.isEmpty) return;
+    // With automatic budgets on, only the student's own budgets are copied;
+    // automatic ones are recalculated for the new month.
+    final autoOn = await _profiles.fetchAutoBudget();
+    for (final b in previous) {
+      if (autoOn && b.isAuto) continue;
+      await _budgets.insert(month: month, categoryId: b.categoryId, limitCents: b.limitCents, isAuto: b.isAuto);
+    }
+    await _profiles.setBudgetCopyMonth(month);
+  }
+
+  /// Creates or updates this month's automatic overall budget. Budgets the
+  /// student set or edited (isAuto false) are never changed. Automatic
+  /// category budgets from Phase 5.1 are removed (only the overall budget is
+  /// automatic since 03/12/2026). Returns true when something was written.
+  Future<bool> _syncAutoBudgets(DateTime today, List<MonthlyBudget> existing, AutoBudgetResult auto) async {
+    final month = AppDates.firstOfMonth(today);
+    final targets = <String?, int>{null: auto.spendableCents}; // null = overall
+    var changed = false;
+    for (final t in targets.entries) {
+      final row = existing.where((b) => b.categoryId == t.key).firstOrNull;
+      if (row == null) {
+        await _budgets.insertAuto(month: month, categoryId: t.key, limitCents: t.value);
+        changed = true;
+      } else if (row.isAuto && row.limitCents != t.value) {
+        await _budgets.updateLimit(row.id, t.value);
+        changed = true;
+      }
+    }
+    for (final row in existing) {
+      if (row.isAuto && !targets.containsKey(row.categoryId)) {
+        await _budgets.delete(row.id);
+        changed = true;
+      }
+    }
+    return changed;
+  }
+
   /// Records occurrences of recurring items that are due today or earlier.
   Future<void> _recordDueRecurring(DateTime today) async {
     final due = await _recurring.fetchDue(today);
@@ -311,12 +466,21 @@ class DashboardProvider extends ChangeNotifier {
     List<SavingsGoal> goals,
     List<TransactionRecord> transactions,
     List<MonthlyBudget> budgets,
+    Set<String> allowanceIncomeIds,
   ) {
     final allowanceSummary = allowance == null
         ? null
         : calculateAllowance(period: allowance, transactions: transactions, today: today);
-    final semesterSummary =
-        plan == null ? null : calculateSemester(plan: plan, transactions: transactions, today: today);
+    final semesterSummary = plan == null
+        ? null
+        : calculateSemester(
+            plan: plan,
+            transactions: transactions,
+            today: today,
+            allowanceMonthlyCents: allowance == null ? 0 : monthlySpendableCents(allowance),
+            hasAllowanceRecord: allowance != null,
+            allowanceIncomeIds: allowanceIncomeIds,
+          );
 
     // Survival Mode uses the current allowance when there is one, otherwise
     // the semester plan while the semester is running.
@@ -353,13 +517,18 @@ class DashboardProvider extends ChangeNotifier {
     final lastMonthTx =
         transactions.where((t) => AppDates.isWithin(t.date, lastMonthStart, lastMonthEnd)).toList();
 
-    final budgetStatuses = calculateBudgetStatuses(budgets: budgets, transactions: thisMonthTx, month: today);
+    final budgetStatuses = calculateBudgetStatuses(
+      budgets: budgets,
+      transactions: thisMonthTx,
+      month: today,
+      excludeFromOverall: overallBudgetExcludedKeys(plan, today),
+    );
 
     final alerts = buildAlerts(
       today: today,
       budgets: budgetStatuses,
       survival: survival,
-      survivalSourceLabel: source == SurvivalSource.allowance ? 'allowance' : 'semester budget',
+      survivalSourceLabel: source == SurvivalSource.allowance ? S.current.allowanceLower : S.current.semesterBudgetLower,
       survivalPeriodId: periodId,
       goals: goals,
       semesterPlan: plan,
@@ -395,7 +564,9 @@ class DashboardProvider extends ChangeNotifier {
   /// Adds a transaction. With [repeat], a recurring item starting on
   /// [date] is created instead, and its first occurrence is recorded by
   /// the scheduler (so it is never recorded twice).
-  Future<void> addTransaction({
+  /// Returns the id of the new transaction (null when a recurring item was
+  /// created instead), so the screen can offer "Undo".
+  Future<String?> addTransaction({
     required String type,
     required String categoryId,
     required int amountCents,
@@ -404,6 +575,7 @@ class DashboardProvider extends ChangeNotifier {
     required DateTime date,
     RecurringFrequency? repeat,
   }) async {
+    String? newId;
     if (repeat != null) {
       await _recurring.insert(RecurringTransaction(
         type: type,
@@ -416,7 +588,7 @@ class DashboardProvider extends ChangeNotifier {
         nextDueDate: date,
       ));
     } else {
-      await _transactions.insert(TransactionRecord.insertMap(
+      newId = await _transactions.insert(TransactionRecord.insertMap(
         type: type,
         categoryId: categoryId,
         amountCents: amountCents,
@@ -426,6 +598,7 @@ class DashboardProvider extends ChangeNotifier {
       ));
     }
     await refresh();
+    return newId;
   }
 
   Future<void> updateTransaction({
@@ -526,9 +699,45 @@ class DashboardProvider extends ChangeNotifier {
       categoryId: category.id,
       amountCents: period.amountCents,
       title: category.name,
-      note: 'Recorded from Allowance Tracker',
+      note: S.current.noteFromAllowance,
       date: period.receivedDate,
     ));
+  }
+
+  /// Deletes an allowance. Returns true when auto-renew was turned off on
+  /// the remaining allowances.
+  Future<bool> deleteAllowance(String id, {required bool deleteIncome}) async {
+    final turnedOff = await _allowances.deletePeriod(id, deleteIncome: deleteIncome);
+    await refresh();
+    return turnedOff;
+  }
+
+  /// Saves one quiz attempt, then reloads so Home and Learn show it.
+  Future<void> saveQuizResult({required String quizKey, required int score, required int total}) async {
+    await _quizzes.insert(quizKey: quizKey, score: score, total: total);
+    await refresh();
+  }
+
+  Future<void> deleteSemesterPlan(String id) async {
+    await _semesters.delete(id);
+    await refresh();
+  }
+
+  /// Returns false when the category is still used and was not deleted.
+  Future<bool> deleteCustomCategory(String id) async {
+    final deleted = await _categories.deleteCustom(id);
+    if (!deleted) return false;
+    _categoryList = _categoryList.where((c) => c.id != id).toList();
+    await refresh(); // its budgets were removed too
+    return true;
+  }
+
+  /// Deletes every record of the student (account and profile are kept),
+  /// then reloads so the setup wizard is offered again.
+  Future<void> resetAllData() async {
+    await _profiles.resetMyData();
+    _categoryList = const [];
+    await refresh();
   }
 
   Future<void> saveSemesterPlan(SemesterPlan plan) async {
@@ -569,6 +778,51 @@ class DashboardProvider extends ChangeNotifier {
     await refresh();
   }
 
+  // ---- Savings goals: full screens (Phase 4.5 group 2) ----
+
+  Future<List<SavingsContribution>> fetchContributions(String goalId) => _savings.fetchContributions(goalId);
+
+  /// Edits a goal. Completed is re-checked against the new target.
+  Future<void> updateSavingsGoal({
+    required SavingsGoal goal,
+    required String name,
+    required int targetCents,
+    DateTime? targetDate,
+  }) async {
+    await _savings.updateGoal(
+      goalId: goal.id,
+      name: name,
+      targetCents: targetCents,
+      targetDate: targetDate,
+      completed: goal.savedCents >= targetCents,
+    );
+    await refresh();
+  }
+
+  Future<void> setSavingsGoalCompleted(SavingsGoal goal, bool completed) async {
+    await _savings.setCompleted(goal.id, completed);
+    await refresh();
+  }
+
+  Future<void> deleteSavingsGoal(String goalId) async {
+    await _savings.deleteGoal(goalId);
+    await refresh();
+  }
+
+  /// Removes one contribution; a completed goal is reopened if it drops
+  /// below its target.
+  Future<void> deleteContribution(SavingsGoal goal, SavingsContribution c) async {
+    await _savings.deleteContribution(c.id);
+    if (goal.isCompleted && goal.savedCents - c.amountCents < goal.targetCents) {
+      await _savings.setCompleted(goal.id, false);
+    }
+    await refresh();
+  }
+
+  // ---- Allowance history (Phase 4.5 group 2) ----
+
+  Future<List<AllowancePeriod>> fetchAllowanceHistory() => _allowances.fetchHistory();
+
   // ---- Monthly budgets ----
 
   Future<void> saveBudget({
@@ -580,8 +834,31 @@ class DashboardProvider extends ChangeNotifier {
     if (id == null) {
       await _budgets.insert(month: month, categoryId: categoryId, limitCents: limitCents);
     } else {
-      await _budgets.updateLimit(id, limitCents);
+      await _budgets.updateLimit(id, limitCents, isAuto: false); // the student's own amount now
     }
+    await refresh();
+  }
+
+  /// Lets PocketFlow manage this budget again (amount updated on reload).
+  Future<void> resetBudgetToAuto(String id) async {
+    await _budgets.setAuto(id, true);
+    await refresh();
+  }
+
+  /// Marks all budgets of [month] as automatic.
+  Future<void> resetMonthBudgetsToAuto(DateTime month) async {
+    await _budgets.markMonthAuto(month);
+    await refresh();
+  }
+
+  /// Monthly savings target; null = follow PocketFlow's suggestion.
+  Future<void> setSavingsTarget(int? cents) async {
+    await _profiles.setSavingsTarget(cents);
+    await refresh();
+  }
+
+  Future<void> setAutoBudgetEnabled(bool enabled) async {
+    await _profiles.setAutoBudget(enabled);
     await refresh();
   }
 
@@ -694,8 +971,53 @@ class DashboardProvider extends ChangeNotifier {
       recurring: current.recurring,
       recurringSuggestions: current.recurringSuggestions,
       periodTransactions: current.periodTransactions,
+      shortcuts: current.shortcuts,
     );
     notifyListeners();
+  }
+
+  // ---- Setup wizard (Phase 4.5) ----
+
+  /// Saves everything from the setup wizard, then reloads once.
+  ///  - [allowance]: optional, recorded as income when [recordAsIncome]
+  ///  - [plan]: optional semester plan
+  ///  - [overallBudgetCents] and [categoryBudgets] (category key -> sen)
+  ///    for the current month; existing budgets are not replaced.
+  ///  - [autoBudget]: automatic budgets on/off (Phase 5.1). When on, pass
+  ///    no budgets: the reload creates them.
+  Future<void> completeSetup({
+    AllowancePeriod? allowance,
+    bool recordAsIncome = true,
+    SemesterPlan? plan,
+    int? overallBudgetCents,
+    Map<String, int> categoryBudgets = const {},
+    bool autoBudget = true,
+  }) async {
+    await _profiles.setAutoBudget(autoBudget);
+    if (allowance != null) {
+      String? incomeId;
+      if (recordAsIncome) incomeId = await _createIncomeForAllowance(allowance);
+      await _allowances.insert(allowance.copyWith(incomeTransactionId: incomeId));
+    }
+    if (plan != null) {
+      await _semesters.createActive(plan);
+    }
+    if (overallBudgetCents != null || categoryBudgets.isNotEmpty) {
+      final month = AppDates.firstOfMonth(AppDates.today());
+      await ensureCategories();
+      final existing = await _budgets.fetchForMonth(month);
+      final taken = existing.map((b) => b.categoryId ?? 'overall').toSet();
+      if (overallBudgetCents != null && overallBudgetCents > 0 && !taken.contains('overall')) {
+        await _budgets.insert(month: month, limitCents: overallBudgetCents);
+      }
+      for (final entry in categoryBudgets.entries) {
+        if (entry.value <= 0) continue;
+        final matches = categoriesOfType('expense').where((c) => c.key == entry.key);
+        if (matches.isEmpty || taken.contains(matches.first.id)) continue;
+        await _budgets.insert(month: month, categoryId: matches.first.id, limitCents: entry.value);
+      }
+    }
+    await refresh();
   }
 
   // ---- Notification settings (Phase 4) ----
@@ -770,8 +1092,8 @@ class DashboardProvider extends ChangeNotifier {
       type: 'expense',
       categoryId: categoryId,
       amountCents: shareCents,
-      title: '$description (my share)',
-      note: 'From Shared Expense Calculator',
+      title: S.current.myShareTitle(description),
+      note: S.current.noteFromShared,
       date: date,
       sharedExpenseId: sharedExpenseId,
     ));

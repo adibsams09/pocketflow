@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/app_strings.dart';
 import '../models/shared_expense.dart';
 import '../models/transaction_category.dart';
 import '../providers/dashboard_provider.dart';
@@ -90,11 +91,11 @@ class _SharedExpenseScreenState extends State<SharedExpenseScreen> {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     final split = _split;
     if (split == null) {
-      setState(() => _errorMessage = 'Each person must pay at least RM 0.01.');
+      setState(() => _errorMessage = context.s.eachPersonAtLeast);
       return;
     }
     if (_saveMyShare && _categoryId == null) {
-      setState(() => _errorMessage = 'Please choose a category for your share.');
+      setState(() => _errorMessage = context.s.chooseCategoryForShare);
       return;
     }
 
@@ -117,8 +118,8 @@ class _SharedExpenseScreenState extends State<SharedExpenseScreen> {
       showAppSnackBar(
         context,
         _saveMyShare
-            ? 'Saved. Your share of ${Money.format(split.baseShareCents)} was added as an expense.'
-            : 'Calculation saved.',
+            ? context.s.shareSavedAsExpense(Money.format(split.baseShareCents))
+            : context.s.calculationSaved,
       );
       _descriptionController.clear();
       _totalController.clear();
@@ -138,7 +139,7 @@ class _SharedExpenseScreenState extends State<SharedExpenseScreen> {
     try {
       await context.read<DashboardProvider>().addMyShare(item, categoryId: categoryId);
       if (!mounted) return;
-      showAppSnackBar(context, '${Money.format(item.shareCents)} added as an expense.');
+      showAppSnackBar(context, context.s.addedAsExpense(Money.format(item.shareCents)));
       await _loadHistory();
     } catch (e) {
       if (!mounted) return;
@@ -149,11 +150,11 @@ class _SharedExpenseScreenState extends State<SharedExpenseScreen> {
   Future<void> _delete(SharedExpense item) async {
     final confirmed = await showConfirmDialog(
       context,
-      title: 'Delete this split?',
+      title: context.s.deleteSplitQ,
       message: item.isSavedAsExpense
-          ? 'The calculation is removed. The expense already recorded for your share is kept.'
-          : 'The calculation will be removed.',
-      confirmLabel: 'Delete',
+          ? context.s.splitRemovedExpenseKept
+          : context.s.splitRemoved,
+      confirmLabel: context.s.delete,
       isDestructive: true,
     );
     if (!confirmed || !mounted) return;
@@ -178,14 +179,14 @@ class _SharedExpenseScreenState extends State<SharedExpenseScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const ScreenHeader('Shared Expense Calculator'),
+            ScreenHeader(context.s.sharedExpenseCalculator),
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(20, 6, 20, 32),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const InfoBox('Split rent, bills or a group meal equally, then record only your share.'),
+                    InfoBox(context.s.sharedExpenseInfo),
                     const SizedBox(height: 16),
                     if (_errorMessage != null) ...[
                       ErrorBanner(_errorMessage!),
@@ -197,7 +198,7 @@ class _SharedExpenseScreenState extends State<SharedExpenseScreen> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           AppDropdownField<String>(
-                            label: 'What are you sharing?',
+                            label: context.s.whatSharing,
                             value: _type,
                             icon: Icons.groups_outlined,
                             items: [
@@ -212,22 +213,22 @@ class _SharedExpenseScreenState extends State<SharedExpenseScreen> {
                           ),
                           const SizedBox(height: 14),
                           AppTextField(
-                            label: 'Description',
+                            label: context.s.description,
                             controller: _descriptionController,
-                            hint: 'e.g. Rent December (optional)',
+                            hint: context.s.rentDecemberExample,
                             icon: Icons.short_text,
                             maxLength: 80,
                             enabled: !_isSaving,
                           ),
                           const SizedBox(height: 14),
                           MoneyField(
-                            label: 'Total amount',
+                            label: context.s.totalAmount,
                             controller: _totalController,
                             enabled: !_isSaving,
                             onChanged: (_) => setState(() {}),
                           ),
                           const SizedBox(height: 14),
-                          const FieldLabel('Number of people (including you)'),
+                          FieldLabel(context.s.numberOfPeople),
                           _PeopleStepper(
                             value: _people,
                             onChanged: _isSaving ? null : (v) => setState(() => _people = v),
@@ -242,26 +243,26 @@ class _SharedExpenseScreenState extends State<SharedExpenseScreen> {
                       value: _saveMyShare,
                       onChanged: _isSaving ? null : (v) => setState(() => _saveMyShare = v),
                       contentPadding: EdgeInsets.zero,
-                      title: const Text('Save my share as an expense',
-                          style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AppColors.ink)),
-                      subtitle: const Text('Recorded once, linked to this split.',
-                          style: TextStyle(fontSize: 11.5, color: AppColors.gray600)),
+                      title: Text(context.s.saveMyShare,
+                          style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AppColors.ink)),
+                      subtitle: Text(context.s.saveMyShareSub,
+                          style: const TextStyle(fontSize: 11.5, color: AppColors.gray600)),
                     ),
                     if (_saveMyShare && categories.isNotEmpty)
                       AppDropdownField<String>(
                         key: ValueKey('share-category-$_type'),
-                        label: 'Category for my share',
+                        label: context.s.categoryForMyShare,
                         value: categories.any((c) => c.id == _categoryId) ? _categoryId : null,
-                        hint: 'Select category',
+                        hint: context.s.selectCategory,
                         icon: Icons.category_outlined,
                         items: [for (final c in categories) DropdownMenuItem(value: c.id, child: Text(c.name))],
                         onChanged: _isSaving ? null : (v) => setState(() => _categoryId = v),
                       ),
                     const SizedBox(height: 20),
-                    PrimaryButton(label: 'Save split', onPressed: split == null ? null : _save, isLoading: _isSaving),
+                    PrimaryButton(label: context.s.saveSplit, onPressed: split == null ? null : _save, isLoading: _isSaving),
                     const SizedBox(height: 24),
                     DashboardCard(
-                      title: 'Past splits',
+                      title: context.s.pastSplits,
                       icon: Icons.history,
                       child: _loadingHistory
                           ? const Padding(
@@ -269,10 +270,10 @@ class _SharedExpenseScreenState extends State<SharedExpenseScreen> {
                               child: Center(child: CircularProgressIndicator(color: AppColors.green700)),
                             )
                           : _history.isEmpty
-                              ? const EmptyStateContent(
+                              ? EmptyStateContent(
                                   icon: Icons.call_split,
-                                  title: 'No splits yet',
-                                  message: 'Your saved calculations will appear here.',
+                                  title: context.s.noSplitsYet,
+                                  message: context.s.savedCalculationsHere,
                                 )
                               : Column(
                                   children: [
@@ -323,7 +324,7 @@ class _PeopleStepper extends StatelessWidget {
         button(Icons.remove, value - 1, value > minParticipants),
         Expanded(
           child: Text(
-            '$value ${value == 1 ? 'person' : 'people'}',
+            context.s.peopleCount(value),
             textAlign: TextAlign.center,
             style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.ink),
           ),
@@ -350,8 +351,8 @@ class _ResultCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('EACH PERSON PAYS',
-              style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: AppColors.lime, letterSpacing: 0.6)),
+          Text(context.s.eachPersonPaysCaps,
+              style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: AppColors.lime, letterSpacing: 0.6)),
           const SizedBox(height: 6),
           Text(
             s == null ? 'RM —' : Money.format(s.baseShareCents),
@@ -360,13 +361,11 @@ class _ResultCard extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             s == null
-                ? 'Enter the total amount to calculate.'
+                ? context.s.enterTotalToCalculate
                 : s.isEven
-                    ? '${Money.format(s.totalCents)} ÷ ${s.participants} people'
-                    : '${Money.format(s.totalCents)} ÷ ${s.participants} people. '
-                        '${s.extraCentPeople} ${s.extraCentPeople == 1 ? 'person pays' : 'people pay'} '
-                        '${Money.format(s.higherShareCents)} so the total adds up exactly.',
-            style: const TextStyle(fontSize: 12, color: AppColors.green100, height: 1.4),
+                    ? context.s.splitEven(Money.format(s.totalCents), s.participants)
+                    : context.s.splitUneven(Money.format(s.totalCents), s.participants, s.extraCentPeople, Money.format(s.higherShareCents)),
+            style: const TextStyle(fontSize: 12, color: AppColors.heroMuted, height: 1.4),
           ),
         ],
       ),
@@ -402,7 +401,7 @@ class _HistoryRow extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  item.isSavedAsExpense ? '✓ Saved as expense' : 'Not recorded as expense',
+                  item.isSavedAsExpense ? context.s.savedAsExpenseTick : context.s.notRecordedAsExpense,
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
@@ -415,10 +414,10 @@ class _HistoryRow extends StatelessWidget {
           if (onAddShare != null)
             TextButton(
               onPressed: onAddShare,
-              child: const Text('Add share', style: TextStyle(color: AppColors.green700, fontWeight: FontWeight.w700)),
+              child: Text(context.s.addShare, style: const TextStyle(color: AppColors.green700, fontWeight: FontWeight.w700)),
             ),
           IconButton(
-            tooltip: 'Delete',
+            tooltip: context.s.delete,
             icon: const Icon(Icons.delete_outline, size: 19, color: AppColors.gray500),
             onPressed: onDelete,
           ),

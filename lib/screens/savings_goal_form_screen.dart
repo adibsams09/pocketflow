@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../constants/savings_templates.dart';
+import '../l10n/app_strings.dart';
+import '../models/savings_goal.dart';
 import '../providers/dashboard_provider.dart';
 import '../theme/app_colors.dart';
 import '../utils/date_utils.dart';
@@ -10,11 +12,11 @@ import '../utils/money.dart';
 import '../utils/validators.dart';
 import '../widgets/form_fields.dart';
 
-/// Create a new savings goal, optionally from a student template.
-/// (Editing and deleting goals come in Phase 5.)
+/// Create a savings goal (optionally from a student template), or edit one.
 class SavingsGoalFormScreen extends StatefulWidget {
   final String? initialTemplateKey;
-  const SavingsGoalFormScreen({super.key, this.initialTemplateKey});
+  final SavingsGoal? existing;
+  const SavingsGoalFormScreen({super.key, this.initialTemplateKey, this.existing});
 
   @override
   State<SavingsGoalFormScreen> createState() => _SavingsGoalFormScreenState();
@@ -30,10 +32,20 @@ class _SavingsGoalFormScreenState extends State<SavingsGoalFormScreen> {
   bool _isSaving = false;
   String? _errorMessage;
 
+  bool get _isEditing => widget.existing != null;
+
   @override
   void initState() {
     super.initState();
-    if (widget.initialTemplateKey != null) _applyTemplate(widget.initialTemplateKey!);
+    final e = widget.existing;
+    if (e != null) {
+      _nameController.text = e.name;
+      _targetController.text = Money.toInputText(e.targetCents);
+      _templateKey = e.templateKey;
+      _targetDate = e.targetDate;
+    } else if (widget.initialTemplateKey != null) {
+      _applyTemplate(widget.initialTemplateKey!);
+    }
   }
 
   @override
@@ -56,9 +68,9 @@ class _SavingsGoalFormScreenState extends State<SavingsGoalFormScreen> {
     // Keep the template only if the name was not changed to something else.
     final name = _nameController.text.trim();
     String? templateKey = _templateKey;
-    if (templateKey != null) {
-      final template = savingsTemplates.firstWhere((t) => t.key == templateKey);
-      if (template.name != name) templateKey = null;
+    if (templateKey != null && !_isEditing) {
+      final matches = savingsTemplates.where((t) => t.key == templateKey);
+      if (matches.isEmpty || matches.first.name != name) templateKey = null;
     }
 
     setState(() {
@@ -66,14 +78,25 @@ class _SavingsGoalFormScreenState extends State<SavingsGoalFormScreen> {
       _errorMessage = null;
     });
     try {
-      await context.read<DashboardProvider>().createSavingsGoal(
-            name: name,
-            templateKey: templateKey,
-            targetCents: Money.parseInput(_targetController.text)!,
-            targetDate: _targetDate,
-          );
+      final provider = context.read<DashboardProvider>();
+      final target = Money.parseInput(_targetController.text)!;
+      if (_isEditing) {
+        await provider.updateSavingsGoal(
+          goal: widget.existing!,
+          name: name,
+          targetCents: target,
+          targetDate: _targetDate,
+        );
+      } else {
+        await provider.createSavingsGoal(
+          name: name,
+          templateKey: templateKey,
+          targetCents: target,
+          targetDate: _targetDate,
+        );
+      }
       if (!mounted) return;
-      showAppSnackBar(context, 'Savings goal created.');
+      showAppSnackBar(context, _isEditing ? context.s.goalUpdated : context.s.goalCreated);
       Navigator.of(context).pop();
     } catch (e) {
       if (!mounted) return;
@@ -93,7 +116,7 @@ class _SavingsGoalFormScreenState extends State<SavingsGoalFormScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const ScreenHeader('New savings goal'),
+            ScreenHeader(_isEditing ? context.s.editSavingsGoal : context.s.newSavingsGoal),
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(20, 6, 20, 32),
@@ -106,7 +129,8 @@ class _SavingsGoalFormScreenState extends State<SavingsGoalFormScreen> {
                         ErrorBanner(_errorMessage!),
                         const SizedBox(height: 14),
                       ],
-                      const FormSectionTitle('Popular student goals', subtitle: 'Tap one to start, or type your own.'),
+                      if (!_isEditing) ...[
+                      FormSectionTitle(context.s.popularGoals, subtitle: context.s.popularGoalsSub),
                       Wrap(
                         spacing: 8,
                         runSpacing: 8,
@@ -114,27 +138,28 @@ class _SavingsGoalFormScreenState extends State<SavingsGoalFormScreen> {
                           for (final t in savingsTemplates)
                             ChoiceChip(
                               avatar: Icon(t.icon, size: 16,
-                                  color: _templateKey == t.key ? AppColors.white : AppColors.green700),
+                                  color: _templateKey == t.key ? AppColors.onPrimary : AppColors.green700),
                               label: Text(t.name),
                               selected: _templateKey == t.key,
                               showCheckmark: false,
                               selectedColor: AppColors.green700,
-                              backgroundColor: AppColors.white,
+                              backgroundColor: AppColors.surface,
                               side: BorderSide(color: _templateKey == t.key ? AppColors.green700 : AppColors.gray300),
                               labelStyle: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
-                                color: _templateKey == t.key ? AppColors.white : AppColors.ink,
+                                color: _templateKey == t.key ? AppColors.onPrimary : AppColors.ink,
                               ),
                               onSelected: _isSaving ? null : (_) => setState(() => _applyTemplate(t.key)),
                             ),
                         ],
                       ),
                       const SizedBox(height: 22),
+                      ],
                       AppTextField(
-                        label: 'Goal name',
+                        label: context.s.goalName,
                         controller: _nameController,
-                        hint: 'e.g. New Laptop',
+                        hint: context.s.goalNameExample,
                         icon: Icons.flag_outlined,
                         maxLength: 60,
                         textCapitalization: TextCapitalization.words,
@@ -142,12 +167,12 @@ class _SavingsGoalFormScreenState extends State<SavingsGoalFormScreen> {
                         validator: (v) => Validators.requiredField(v, 'a goal name', max: 60),
                       ),
                       const SizedBox(height: 14),
-                      MoneyField(label: 'Target amount', controller: _targetController, enabled: !_isSaving),
+                      MoneyField(label: context.s.targetAmount, controller: _targetController, enabled: !_isSaving),
                       const SizedBox(height: 14),
                       AppDateField(
-                        label: 'Target date (optional)',
+                        label: context.s.targetDateOptional,
                         value: _targetDate,
-                        placeholder: 'No target date',
+                        placeholder: context.s.noTargetDate,
                         firstDate: today.add(const Duration(days: 1)),
                         lastDate: DateTime(today.year + 10),
                         enabled: !_isSaving,
@@ -158,11 +183,12 @@ class _SavingsGoalFormScreenState extends State<SavingsGoalFormScreen> {
                           alignment: Alignment.centerLeft,
                           child: TextButton(
                             onPressed: _isSaving ? null : () => setState(() => _targetDate = null),
-                            child: const Text('Remove target date', style: TextStyle(color: AppColors.green700)),
+                            child: Text(context.s.removeTargetDate, style: const TextStyle(color: AppColors.green700)),
                           ),
                         ),
                       const SizedBox(height: 22),
-                      PrimaryButton(label: 'Create goal', onPressed: _save, isLoading: _isSaving),
+                      PrimaryButton(
+                          label: _isEditing ? context.s.saveChanges : context.s.createGoal, onPressed: _save, isLoading: _isSaving),
                     ],
                   ),
                 ),

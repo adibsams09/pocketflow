@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/app_strings.dart';
 import '../providers/dashboard_provider.dart';
 import '../theme/app_colors.dart';
 import '../utils/date_utils.dart';
@@ -45,14 +46,13 @@ class InsightsDetailScreen extends StatelessWidget {
 
       String comparison;
       if (lastMonthToDate.expenseCount < minExpensesForInsight || lastMonthToDate.expenseCents == 0) {
-        comparison = 'Not enough records last month to compare yet.';
+        comparison = context.s.notEnoughLastMonth;
       } else {
         final change =
             ((thisMonth.expenseCents - lastMonthToDate.expenseCents) / lastMonthToDate.expenseCents * 100).round();
         comparison = change == 0
-            ? 'You are spending the same as this time last month.'
-            : 'You have spent ${change.abs()}% ${change > 0 ? 'more' : 'less'} than by this day last month '
-                '(${Money.format(lastMonthToDate.expenseCents)}).';
+            ? context.s.sameAsLastMonth
+            : context.s.comparedToLastMonth(change.abs(), change > 0, Money.format(lastMonthToDate.expenseCents));
       }
 
       body = Column(
@@ -60,8 +60,7 @@ class InsightsDetailScreen extends StatelessWidget {
         children: [
           if (!enoughData) ...[
             InfoBox(
-              'Record at least $minExpensesForInsight expenses this month to unlock all insights '
-              '(${thisMonth.expenseCount} so far). Numbers below use what you have recorded.',
+              context.s.recordAtLeast(minExpensesForInsight, thisMonth.expenseCount),
             ),
             const SizedBox(height: 14),
           ],
@@ -73,17 +72,17 @@ class InsightsDetailScreen extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Expanded(child: StatItem(label: 'Spent so far', value: Money.format(thisMonth.expenseCents))),
+                    Expanded(child: StatItem(label: context.s.spentSoFar, value: Money.format(thisMonth.expenseCents))),
                     Expanded(
                         child: StatItem(
-                            label: 'Average per day', value: Money.format(average), valueColor: AppColors.green700)),
+                            label: context.s.averagePerDayLabel, value: Money.format(average), valueColor: AppColors.green700)),
                   ],
                 ),
                 const SizedBox(height: 12),
                 if (data.spendingGroups.isNotEmpty)
                   _Line(Icons.emoji_events_outlined,
-                      'Highest: ${data.spendingGroups.first.group.label} (${data.spendingGroups.first.percent.round()}%, '
-                      '${Money.format(data.spendingGroups.first.cents)})'),
+                      context.s.highestGroup(data.spendingGroups.first.group.label, data.spendingGroups.first.percent.round(),
+                          Money.format(data.spendingGroups.first.cents))),
                 _Line(Icons.compare_arrows, comparison),
                 if (data.insight != null) _Line(Icons.lightbulb_outline, data.insight!),
               ],
@@ -91,32 +90,31 @@ class InsightsDetailScreen extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           DashboardCard(
-            title: 'Needs vs wants this month',
+            title: context.s.needsVsWantsThisMonth,
             icon: Icons.balance_outlined,
             child: essentials.totalCents == 0
-                ? const Text('No expenses this month yet.', style: TextStyle(fontSize: 12.5, color: AppColors.gray600))
+                ? Text(context.s.noExpensesThisMonthYet, style: const TextStyle(fontSize: 12.5, color: AppColors.gray600))
                 : Column(
                     children: [
-                      _Bar(label: 'Needs', cents: essentials.essentialCents, percent: essentials.essentialPercent,
+                      _Bar(label: context.s.needs, cents: essentials.essentialCents, percent: essentials.essentialPercent,
                           color: AppColors.green600),
-                      _Bar(label: 'Wants', cents: essentials.nonEssentialCents, percent: essentials.nonEssentialPercent,
+                      _Bar(label: context.s.wants, cents: essentials.nonEssentialCents, percent: essentials.nonEssentialPercent,
                           color: AppColors.amber),
                     ],
                   ),
           ),
           const SizedBox(height: 14),
           DashboardCard(
-            title: 'Budget performance',
+            title: context.s.budgetPerformance,
             icon: Icons.track_changes_outlined,
             child: performance.total == 0
-                ? const Text('Set budgets in the Budget tab to see how you are doing.',
-                    style: TextStyle(fontSize: 12.5, color: AppColors.gray600))
+                ? Text(context.s.setBudgetsToSee,
+                    style: const TextStyle(fontSize: 12.5, color: AppColors.gray600))
                 : Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '${performance.withinLimit} of ${performance.total} '
-                        '${performance.total == 1 ? 'budget is' : 'budgets are'} within the limit',
+                        context.s.withinLimit(performance.withinLimit, performance.total),
                         style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.ink),
                       ),
                       const SizedBox(height: 8),
@@ -126,7 +124,7 @@ class InsightsDetailScreen extends StatelessWidget {
                       ),
                       if (performance.overLimit > 0) ...[
                         const SizedBox(height: 6),
-                        Text('${performance.overLimit} over the limit. Check the Budget tab for details.',
+                        Text(context.s.overTheLimit(performance.overLimit),
                             style: const TextStyle(fontSize: 12, color: AppColors.gray600)),
                       ],
                     ],
@@ -134,14 +132,14 @@ class InsightsDetailScreen extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           DashboardCard(
-            title: 'Semester spending trend',
+            title: context.s.semesterSpendingTrend,
             icon: Icons.show_chart,
             child: plan == null
-                ? const Text('Create a semester plan on Home to see your spending month by month.',
-                    style: TextStyle(fontSize: 12.5, color: AppColors.gray600))
+                ? Text(context.s.createPlanForTrend,
+                    style: const TextStyle(fontSize: 12.5, color: AppColors.gray600))
                 : trend.isEmpty
-                    ? const Text('The semester has not started yet.',
-                        style: TextStyle(fontSize: 12.5, color: AppColors.gray600))
+                    ? Text(context.s.semesterNotStarted,
+                        style: const TextStyle(fontSize: 12.5, color: AppColors.gray600))
                     : Column(
                         children: [
                           for (final m in trend)
@@ -158,7 +156,7 @@ class InsightsDetailScreen extends StatelessWidget {
           const SizedBox(height: 14),
           if (data.spendingGroups.isNotEmpty)
             DashboardCard(
-              title: 'By student category',
+              title: context.s.byStudentCategory,
               icon: Icons.pie_chart_outline,
               child: Column(
                 children: [
@@ -177,7 +175,7 @@ class InsightsDetailScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const ScreenHeader('Spending Insights'),
+            ScreenHeader(context.s.spendingInsights),
             Expanded(
               child: SingleChildScrollView(padding: const EdgeInsets.fromLTRB(20, 6, 20, 32), child: body),
             ),

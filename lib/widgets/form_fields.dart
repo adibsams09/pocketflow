@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../constants/student_options.dart';
+import '../l10n/app_strings.dart';
 import '../theme/app_colors.dart';
 import '../utils/date_utils.dart';
 import '../utils/validators.dart';
@@ -20,7 +21,7 @@ InputDecoration appInputDecoration({String? hint, IconData? icon, Widget? suffix
     prefixIcon: icon == null ? null : Icon(icon, size: 18, color: AppColors.gray500),
     suffixIcon: suffix,
     filled: true,
-    fillColor: AppColors.white,
+    fillColor: AppColors.surfaceHigh,
     isDense: true,
     counterText: '',
     contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
@@ -63,7 +64,7 @@ class FormSectionTitle extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.green900)),
+          Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.ink)),
           if (subtitle != null) ...[
             const SizedBox(height: 3),
             Text(subtitle!, style: const TextStyle(fontSize: 12, color: AppColors.gray600, height: 1.35)),
@@ -90,6 +91,7 @@ class AppTextField extends StatefulWidget {
   final TextCapitalization textCapitalization;
   final int? maxLength;
   final ValueChanged<String>? onFieldSubmitted;
+  final ValueChanged<String>? onChanged;
 
   const AppTextField({
     super.key,
@@ -106,6 +108,7 @@ class AppTextField extends StatefulWidget {
     this.textCapitalization = TextCapitalization.none,
     this.maxLength,
     this.onFieldSubmitted,
+    this.onChanged,
   });
 
   @override
@@ -120,7 +123,7 @@ class _AppTextFieldState extends State<AppTextField> {
     Widget? suffix;
     if (widget.isPassword) {
       suffix = IconButton(
-        tooltip: _obscured ? 'Show password' : 'Hide password',
+        tooltip: _obscured ? context.s.showPassword : context.s.hidePassword,
         icon: Icon(
           _obscured ? Icons.visibility_outlined : Icons.visibility_off_outlined,
           size: 18,
@@ -147,6 +150,7 @@ class _AppTextFieldState extends State<AppTextField> {
           maxLength: widget.maxLength,
           validator: widget.validator,
           onFieldSubmitted: widget.onFieldSubmitted,
+          onChanged: widget.onChanged,
           style: TextStyle(
             fontSize: 14.5,
             color: widget.enabled ? AppColors.ink : AppColors.gray600,
@@ -192,7 +196,7 @@ class AppDropdownField<T> extends StatelessWidget {
           validator: validator,
           isExpanded: true,
           icon: const Icon(Icons.keyboard_arrow_down, color: AppColors.gray500),
-          dropdownColor: AppColors.white,
+          dropdownColor: AppColors.surface,
           borderRadius: BorderRadius.circular(14),
           style: const TextStyle(fontSize: 14.5, color: AppColors.ink),
           decoration: appInputDecoration(hint: hint, icon: icon),
@@ -234,7 +238,7 @@ class _UniversityFieldState extends State<UniversityField> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const FieldLabel('University'),
+        FieldLabel(context.s.university),
         LayoutBuilder(
           builder: (context, constraints) {
             final width = constraints.maxWidth;
@@ -252,7 +256,7 @@ class _UniversityFieldState extends State<UniversityField> {
                   maxLength: 150,
                   style: const TextStyle(fontSize: 14.5, color: AppColors.ink),
                   decoration: appInputDecoration(
-                    hint: 'Search or type your university',
+                    hint: context.s.universityHint,
                     icon: Icons.account_balance_outlined,
                   ),
                 );
@@ -262,7 +266,7 @@ class _UniversityFieldState extends State<UniversityField> {
                   alignment: Alignment.topLeft,
                   child: Material(
                     elevation: 4,
-                    color: AppColors.white,
+                    color: AppColors.surface,
                     borderRadius: BorderRadius.circular(14),
                     child: ConstrainedBox(
                       constraints: BoxConstraints(maxHeight: 240, maxWidth: width),
@@ -286,11 +290,11 @@ class _UniversityFieldState extends State<UniversityField> {
             );
           },
         ),
-        const Padding(
-          padding: EdgeInsets.only(top: 4, left: 4),
+        Padding(
+          padding: const EdgeInsets.only(top: 4, left: 4),
           child: Text(
-            'Not listed? Just type the full name of your university.',
-            style: TextStyle(fontSize: 11, color: AppColors.gray600),
+            context.s.universityNotListed,
+            style: const TextStyle(fontSize: 11, color: AppColors.gray600),
           ),
         ),
       ],
@@ -313,9 +317,9 @@ class PrimaryButton extends StatelessWidget {
         onPressed: isLoading ? null : onPressed,
         style: ElevatedButton.styleFrom(
           backgroundColor: AppColors.green700,
-          foregroundColor: AppColors.white,
+          foregroundColor: AppColors.onPrimary,
           disabledBackgroundColor: AppColors.green400,
-          disabledForegroundColor: AppColors.white,
+          disabledForegroundColor: AppColors.onPrimary,
           padding: const EdgeInsets.symmetric(vertical: 15),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
           elevation: 0,
@@ -324,7 +328,7 @@ class PrimaryButton extends StatelessWidget {
             ? const SizedBox(
                 height: 20,
                 width: 20,
-                child: CircularProgressIndicator(strokeWidth: 2.4, color: AppColors.white),
+                child: CircularProgressIndicator(strokeWidth: 2.4, color: AppColors.onPrimary),
               )
             : Text(label, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
       ),
@@ -369,7 +373,7 @@ class ErrorBanner extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.redBg,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFF2C4C2)),
+        border: Border.all(color: const Color(0xFF7A2E3E)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -379,7 +383,7 @@ class ErrorBanner extends StatelessWidget {
           Expanded(
             child: Text(
               message,
-              style: const TextStyle(fontSize: 12.5, color: Color(0xFF8A2C2A), fontWeight: FontWeight.w600, height: 1.35),
+              style: const TextStyle(fontSize: 12.5, color: Color(0xFFFFB4B4), fontWeight: FontWeight.w600, height: 1.35),
             ),
           ),
         ],
@@ -400,15 +404,15 @@ class ScreenHeader extends StatelessWidget {
       child: Row(
         children: [
           Material(
-            color: AppColors.white,
+            color: AppColors.surface,
             borderRadius: BorderRadius.circular(11),
             child: InkWell(
               borderRadius: BorderRadius.circular(11),
               onTap: () => Navigator.of(context).maybePop(),
-              child: const SizedBox(
+              child: SizedBox(
                 width: 38,
                 height: 38,
-                child: Icon(Icons.arrow_back, size: 18, color: AppColors.ink, semanticLabel: 'Back'),
+                child: Icon(Icons.arrow_back, size: 18, color: AppColors.ink, semanticLabel: context.s.back),
               ),
             ),
           ),
@@ -422,14 +426,41 @@ class ScreenHeader extends StatelessWidget {
   }
 }
 
-void showAppSnackBar(BuildContext context, String message, {bool isError = false}) {
-  ScaffoldMessenger.of(context)
+void showAppSnackBar(
+  BuildContext context,
+  String message, {
+  bool isError = false,
+  String? actionLabel,
+  VoidCallback? onAction,
+}) {
+  showAppSnackBarOn(ScaffoldMessenger.of(context), message,
+      isError: isError, actionLabel: actionLabel, onAction: onAction);
+}
+
+/// Same as [showAppSnackBar] but with a messenger captured earlier (useful
+/// after closing a sheet or screen).
+void showAppSnackBarOn(
+  ScaffoldMessengerState messenger,
+  String message, {
+  bool isError = false,
+  String? actionLabel,
+  VoidCallback? onAction,
+}) {
+  messenger
     ..hideCurrentSnackBar()
     ..showSnackBar(
       SnackBar(
         content: Text(message),
         behavior: SnackBarBehavior.floating,
         backgroundColor: isError ? AppColors.red : AppColors.green900,
+        // Since Flutter 3.38 a snack bar with an action (such as "Undo")
+        // stays until tapped. PocketFlow messages always close by themselves;
+        // ones with an action stay a little longer so there is time to tap.
+        persist: false,
+        duration: Duration(seconds: actionLabel == null ? 4 : 6),
+        action: actionLabel == null || onAction == null
+            ? null
+            : SnackBarAction(label: actionLabel, textColor: AppColors.lime, onPressed: onAction),
       ),
     );
 }
@@ -445,14 +476,14 @@ Future<bool> showConfirmDialog(
   final result = await showDialog<bool>(
     context: context,
     builder: (dialogContext) => AlertDialog(
-      backgroundColor: AppColors.white,
+      backgroundColor: AppColors.surface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       title: Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.ink)),
       content: Text(message, style: const TextStyle(fontSize: 13.5, color: AppColors.gray700, height: 1.4)),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(dialogContext).pop(false),
-          child: const Text('Cancel', style: TextStyle(color: AppColors.gray700, fontWeight: FontWeight.w600)),
+          child: Text(context.s.cancel, style: const TextStyle(color: AppColors.gray700, fontWeight: FontWeight.w600)),
         ),
         TextButton(
           onPressed: () => Navigator.of(dialogContext).pop(true),
@@ -475,6 +506,9 @@ class MoneyField extends StatelessWidget {
   final String label;
   final TextEditingController controller;
   final bool required;
+
+  /// Required, but RM 0 is accepted.
+  final bool allowZero;
   final bool enabled;
   final String? hint;
   final ValueChanged<String>? onChanged;
@@ -484,6 +518,7 @@ class MoneyField extends StatelessWidget {
     required this.label,
     required this.controller,
     this.required = true,
+    this.allowZero = false,
     this.enabled = true,
     this.hint,
     this.onChanged,
@@ -502,10 +537,10 @@ class MoneyField extends StatelessWidget {
           textInputAction: TextInputAction.next,
           maxLength: 13,
           onChanged: onChanged,
-          validator: (v) => Validators.amount(v, required: required),
+          validator: (v) => Validators.amount(v, required: required, allowZero: allowZero),
           style: const TextStyle(fontSize: 14.5, color: AppColors.ink, fontWeight: FontWeight.w600),
           decoration: appInputDecoration(
-            hint: hint ?? (required ? '0.00' : '0.00 (optional)'),
+            hint: hint ?? (required ? '0.00' : context.s.optionalAmountHint),
             icon: Icons.payments_outlined,
           ).copyWith(
             prefixText: 'RM ',
@@ -525,7 +560,8 @@ class AppDateField extends StatelessWidget {
   final DateTime firstDate;
   final DateTime lastDate;
   final bool enabled;
-  final String placeholder;
+  /// Text when no date is chosen (null = "Select date").
+  final String? placeholder;
   final String? errorText;
 
   const AppDateField({
@@ -536,7 +572,7 @@ class AppDateField extends StatelessWidget {
     required this.firstDate,
     required this.lastDate,
     this.enabled = true,
-    this.placeholder = 'Select date',
+    this.placeholder,
     this.errorText,
   });
 
@@ -561,7 +597,7 @@ class AppDateField extends StatelessWidget {
       children: [
         FieldLabel(label),
         Material(
-          color: AppColors.white,
+          color: AppColors.surface,
           borderRadius: BorderRadius.circular(14),
           child: InkWell(
             borderRadius: BorderRadius.circular(14),
@@ -578,7 +614,7 @@ class AppDateField extends StatelessWidget {
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      value == null ? placeholder : AppDates.format(value!),
+                      value == null ? (placeholder ?? context.s.selectDate) : AppDates.format(value!),
                       style: TextStyle(
                         fontSize: 14.5,
                         fontWeight: value == null ? FontWeight.w400 : FontWeight.w600,
@@ -618,7 +654,7 @@ class InfoBox extends StatelessWidget {
           const Icon(Icons.lightbulb_outline, size: 18, color: AppColors.green800),
           const SizedBox(width: 10),
           Expanded(
-            child: Text(text, style: const TextStyle(fontSize: 12, color: AppColors.green900, height: 1.4)),
+            child: Text(text, style: const TextStyle(fontSize: 12, color: AppColors.ink, height: 1.4)),
           ),
         ],
       ),

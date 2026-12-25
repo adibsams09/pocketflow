@@ -1,3 +1,5 @@
+import '../l10n/app_strings.dart';
+
 /// A student's academic profile, stored in the `profiles` table.
 class StudentProfile {
   /// Placeholder written by the database when sign-up metadata is missing.
@@ -12,6 +14,9 @@ class StudentProfile {
   final int currentSemester;
   final String mainFinancialSource;
 
+  /// Chosen cat avatar (migration 0010), or null to show the initials.
+  final String? avatarKey;
+
   const StudentProfile({
     required this.id,
     required this.fullName,
@@ -21,6 +26,7 @@ class StudentProfile {
     required this.yearOfStudy,
     required this.currentSemester,
     required this.mainFinancialSource,
+    this.avatarKey,
   });
 
   factory StudentProfile.fromMap(Map<String, dynamic> map) {
@@ -33,8 +39,22 @@ class StudentProfile {
       yearOfStudy: (map['year_of_study'] as num?)?.toInt() ?? 1,
       currentSemester: (map['current_semester'] as num?)?.toInt() ?? 1,
       mainFinancialSource: (map['main_financial_source'] as String?) ?? 'other',
+      avatarKey: map['avatar_key'] as String?,
     );
   }
+
+  /// The same profile with a different avatar (null = initials).
+  StudentProfile withAvatar(String? key) => StudentProfile(
+        id: id,
+        fullName: fullName,
+        email: email,
+        university: university,
+        programme: programme,
+        yearOfStudy: yearOfStudy,
+        currentSemester: currentSemester,
+        mainFinancialSource: mainFinancialSource,
+        avatarKey: key,
+      );
 
   /// Columns the student is allowed to change (matches the DB grant).
   Map<String, dynamic> toUpdateMap() {
@@ -89,7 +109,7 @@ class StudentProfile {
 
   String get firstName {
     final parts = fullName.trim().split(RegExp(r'\s+'));
-    return parts.isEmpty || parts.first.isEmpty ? 'Student' : parts.first;
+    return parts.isEmpty || parts.first.isEmpty ? S.current.studentFallbackName : parts.first;
   }
 
   /// Up to two initials for the avatar, e.g. "Ali Ahmad" -> "AA".

@@ -1,0 +1,45 @@
+INSERT 0 2
+--- 1. new profile has auto_budget = t:
+ auto_budget 
+-------------
+ t
+(1 row)
+
+SET
+SET
+--- 2. budget inserted without is_auto defaults to f; with is_auto = t is stored:
+INSERT 0 1
+INSERT 0 1
+ overall | limit_amount | is_auto 
+---------+--------------+---------
+ t       |       600.00 | f
+ f       |       180.00 | t
+(2 rows)
+
+--- 3. student can update is_auto and limit on own budgets (expect UPDATE 1 twice):
+UPDATE 1
+UPDATE 1
+--- 4. student can switch auto_budget off for themselves (expect UPDATE 1, then f):
+UPDATE 1
+ auto_budget 
+-------------
+ f
+(1 row)
+
+--- 5. student cannot change auto_budget of another student (expect UPDATE 0):
+UPDATE 0
+--- 6. column grant still blocks other profile columns (expect permission denied):
+ERROR:  permission denied for table profiles
+RESET
+--- 7. Siti unchanged (expect t) and Ali budgets (expect overall 650 t, campus 180 f):
+ auto_budget 
+-------------
+ t
+(1 row)
+
+ overall | limit_amount | is_auto 
+---------+--------------+---------
+ t       |       650.00 | t
+ f       |       180.00 | f
+(2 rows)
+

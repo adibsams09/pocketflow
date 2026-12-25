@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../constants/student_options.dart';
+import '../../l10n/app_strings.dart';
 import '../../models/allowance_period.dart';
 import '../../theme/app_colors.dart';
 import '../../utils/date_utils.dart';
@@ -19,9 +20,13 @@ class AllowanceTrackerCard extends StatelessWidget {
   /// Opens the Survival Mode detail screen (null hides the link).
   final VoidCallback? onDetails;
 
+  /// Opens the full allowance screen (null = card is not tappable).
+  final VoidCallback? onOpen;
+
   const AllowanceTrackerCard({
     super.key,
     this.onDetails,
+    this.onOpen,
     required this.allowance,
     required this.summary,
     required this.onSetUp,
@@ -37,7 +42,8 @@ class AllowanceTrackerCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final hasData = allowance != null && summary != null;
+    final card = Container(
       width: double.infinity,
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
@@ -48,14 +54,19 @@ class AllowanceTrackerCard extends StatelessWidget {
         ),
         borderRadius: BorderRadius.circular(22),
       ),
-      child: allowance == null || summary == null ? _empty() : _content(allowance!, summary!),
+      child: hasData ? _content(allowance!, summary!) : _empty(),
+    );
+    if (!hasData || onOpen == null) return card;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(borderRadius: BorderRadius.circular(22), onTap: onOpen, child: card),
     );
   }
 
   Widget _label() {
-    return const Text(
-      'STUDENT ALLOWANCE TRACKER',
-      style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: AppColors.lime, letterSpacing: 0.6),
+    return Text(
+      S.current.allowanceTrackerCaps,
+      style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: AppColors.lime, letterSpacing: 0.6),
     );
   }
 
@@ -65,23 +76,23 @@ class AllowanceTrackerCard extends StatelessWidget {
       children: [
         _label(),
         const SizedBox(height: 10),
-        const Text(
-          'How long will your allowance last?',
-          style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: AppColors.white, height: 1.25),
+        Text(
+          S.current.howLongAllowance,
+          style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: AppColors.white, height: 1.25),
         ),
         const SizedBox(height: 6),
-        const Text(
-          'Record your PTPTN, scholarship or family allowance to get a safe daily spending limit.',
-          style: TextStyle(fontSize: 12.5, color: AppColors.green100, height: 1.4),
+        Text(
+          S.current.recordAllowanceHint,
+          style: const TextStyle(fontSize: 12.5, color: AppColors.heroMuted, height: 1.4),
         ),
         const SizedBox(height: 14),
         ElevatedButton.icon(
           onPressed: onSetUp,
           icon: const Icon(Icons.add, size: 18),
-          label: const Text('Set up allowance', style: TextStyle(fontWeight: FontWeight.w800)),
+          label: Text(S.current.setUpAllowance, style: const TextStyle(fontWeight: FontWeight.w800)),
           style: ElevatedButton.styleFrom(
             backgroundColor: AppColors.lime,
-            foregroundColor: AppColors.darkGreen,
+            foregroundColor: AppColors.onPrimary,
             elevation: 0,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           ),
@@ -103,9 +114,9 @@ class AllowanceTrackerCard extends StatelessWidget {
             InkWell(
               onTap: onEdit,
               borderRadius: BorderRadius.circular(10),
-              child: const Padding(
-                padding: EdgeInsets.all(4),
-                child: Icon(Icons.edit_outlined, size: 18, color: AppColors.green100, semanticLabel: 'Edit allowance'),
+              child: Padding(
+                padding: const EdgeInsets.all(4),
+                child: Icon(Icons.edit_outlined, size: 18, color: AppColors.heroMuted, semanticLabel: S.current.editAllowance),
               ),
             ),
           ],
@@ -113,19 +124,19 @@ class AllowanceTrackerCard extends StatelessWidget {
         const SizedBox(height: 4),
         Row(
           children: [
-            Icon(source.icon, size: 14, color: AppColors.green200),
+            Icon(source.icon, size: 14, color: AppColors.heroMuted),
             const SizedBox(width: 6),
             Expanded(
               child: Text(
                 '${source.label} · ${AppDates.formatShort(a.receivedDate)} – ${AppDates.format(a.nextAllowanceDate)}',
-                style: const TextStyle(fontSize: 11.5, color: AppColors.green200, fontWeight: FontWeight.w600),
+                style: const TextStyle(fontSize: 11.5, color: AppColors.heroMuted, fontWeight: FontWeight.w600),
               ),
             ),
           ],
         ),
         const SizedBox(height: 14),
-        Text(overspent ? 'Overspent by' : 'Allowance left',
-            style: const TextStyle(fontSize: 12, color: AppColors.green100, fontWeight: FontWeight.w600)),
+        Text(overspent ? S.current.overspentBy : S.current.allowanceLeft,
+            style: const TextStyle(fontSize: 12, color: AppColors.heroMuted, fontWeight: FontWeight.w600)),
         const SizedBox(height: 2),
         FittedBox(
           fit: BoxFit.scaleDown,
@@ -148,8 +159,8 @@ class AllowanceTrackerCard extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         Text(
-          '${s.usagePercent.round()}% of available money used',
-          style: const TextStyle(fontSize: 11.5, color: AppColors.green100, fontWeight: FontWeight.w600),
+          S.current.percentMoneyUsed(s.usagePercent.round()),
+          style: const TextStyle(fontSize: 11.5, color: AppColors.heroMuted, fontWeight: FontWeight.w600),
         ),
         if (s.extraIncomeCents > 0) ...[
           const SizedBox(height: 8),
@@ -159,7 +170,7 @@ class AllowanceTrackerCard extends StatelessWidget {
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  'Includes ${Money.format(s.extraIncomeCents)} other income received this period',
+                  S.current.includesOtherIncome(Money.format(s.extraIncomeCents)),
                   style: const TextStyle(fontSize: 11.5, color: AppColors.lime, fontWeight: FontWeight.w600),
                 ),
               ),
@@ -171,25 +182,25 @@ class AllowanceTrackerCard extends StatelessWidget {
           children: [
             Expanded(
               child: StatItem(
-                label: 'Allowance',
+                label: S.current.allowance,
                 value: Money.format(s.allowanceCents),
-                labelColor: AppColors.green200,
+                labelColor: AppColors.heroMuted,
                 valueColor: AppColors.white,
               ),
             ),
             Expanded(
               child: StatItem(
-                label: 'Spent',
+                label: S.current.spent,
                 value: Money.format(s.spentCents),
-                labelColor: AppColors.green200,
+                labelColor: AppColors.heroMuted,
                 valueColor: AppColors.white,
               ),
             ),
             Expanded(
               child: StatItem(
-                label: 'Set aside',
+                label: S.current.setAside,
                 value: Money.format(s.commitmentsCents + s.reservedSavingsCents),
-                labelColor: AppColors.green200,
+                labelColor: AppColors.heroMuted,
                 valueColor: AppColors.white,
               ),
             ),
@@ -203,17 +214,17 @@ class AllowanceTrackerCard extends StatelessWidget {
           child: s.isOverdue
               ? Row(
                   children: [
-                    const Expanded(
+                    Expanded(
                       child: Text(
-                        'Your next allowance date has passed. Record the new allowance to keep tracking.',
-                        style: TextStyle(fontSize: 12, color: AppColors.white, height: 1.35),
+                        S.current.nextAllowancePassed,
+                        style: const TextStyle(fontSize: 12, color: AppColors.white, height: 1.35),
                       ),
                     ),
                     const SizedBox(width: 8),
                     TextButton(
                       onPressed: onRecordNew,
-                      style: TextButton.styleFrom(backgroundColor: AppColors.lime, foregroundColor: AppColors.darkGreen),
-                      child: const Text('Record', style: TextStyle(fontWeight: FontWeight.w800)),
+                      style: TextButton.styleFrom(backgroundColor: AppColors.lime, foregroundColor: AppColors.onPrimary),
+                      child: Text(S.current.record, style: const TextStyle(fontWeight: FontWeight.w800)),
                     ),
                   ],
                 )
@@ -226,12 +237,12 @@ class AllowanceTrackerCard extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Safe to spend: ${Money.format(s.dailyLimitCents)} / day',
+                            S.current.safeToSpendPerDay(Money.format(s.dailyLimitCents)),
                             style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: AppColors.white),
                           ),
                           Text(
-                            '${s.daysRemaining} ${s.daysRemaining == 1 ? 'day' : 'days'} until your next allowance',
-                            style: const TextStyle(fontSize: 11.5, color: AppColors.green100),
+                            S.current.daysUntilNextAllowance(s.daysRemaining),
+                            style: const TextStyle(fontSize: 11.5, color: AppColors.heroMuted),
                           ),
                         ],
                       ),
@@ -239,13 +250,25 @@ class AllowanceTrackerCard extends StatelessWidget {
                   ],
                 ),
         ),
-        if (onDetails != null)
+        if (onDetails != null || onOpen != null)
           Align(
             alignment: Alignment.centerRight,
-            child: TextButton(
-              onPressed: onDetails,
-              style: TextButton.styleFrom(foregroundColor: AppColors.lime),
-              child: const Text('Survival Mode details ›', style: TextStyle(fontWeight: FontWeight.w700)),
+            child: Wrap(
+              alignment: WrapAlignment.end,
+              children: [
+                if (onDetails != null)
+                  TextButton(
+                    onPressed: onDetails,
+                    style: TextButton.styleFrom(foregroundColor: AppColors.lime),
+                    child: Text(S.current.survivalModeLink, style: const TextStyle(fontWeight: FontWeight.w700)),
+                  ),
+                if (onOpen != null)
+                  TextButton(
+                    onPressed: onOpen,
+                    style: TextButton.styleFrom(foregroundColor: AppColors.lime),
+                    child: Text(S.current.historyDetailsLink, style: const TextStyle(fontWeight: FontWeight.w700)),
+                  ),
+              ],
             ),
           ),
       ],

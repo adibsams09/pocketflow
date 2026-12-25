@@ -1,0 +1,119 @@
+INSERT 0 2
+SET
+SET
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+SET
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 2
+--- 1. Ali cannot delete the allowance of Siti (expect ERROR Allowance not found):
+ERROR:  Allowance not found
+CONTEXT:  PL/pgSQL function delete_allowance_period(uuid,boolean) line 18 at RAISE
+RESET
+--- (allowance of Siti still there: expect 1)
+ count 
+-------
+     1
+(1 row)
+
+SET
+SET
+--- 2. Delete the NEWEST allowance with its income (expect t = auto-renew turned off):
+ delete_allowance_period 
+-------------------------
+ t
+(1 row)
+
+--- Nov income gone, Oct income + lunch kept (expect Allowance Oct, Ali lunch):
+     title     
+---------------
+ Allowance Oct
+ Ali lunch
+(2 rows)
+
+--- remaining Oct allowance now has auto_renew = f:
+ received_date | auto_renew 
+---------------+------------
+ 2026-10-01    | f
+(1 row)
+
+--- 3. Delete with the box UNticked keeps the income (expect f, then Allowance Oct still listed):
+ delete_allowance_period 
+-------------------------
+ f
+(1 row)
+
+     title     
+---------------
+ Allowance Oct
+(1 row)
+
+--- allowance count (expect 0):
+ count 
+-------
+     0
+(1 row)
+
+--- 4. Not signed in (expect ERROR Not signed in):
+SET
+ERROR:  Not signed in
+CONTEXT:  PL/pgSQL function reset_my_data() line 6 at RAISE
+SET
+--- 5. anon cannot call the functions (expect 2 x permission denied):
+SET
+ERROR:  permission denied for function reset_my_data
+ERROR:  permission denied for function delete_allowance_period
+SET
+--- 6. Ali adds more data then resets
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+ reset_my_data 
+---------------
+ 
+(1 row)
+
+--- Ali rows left in every table (expect all 0):
+RESET
+         t         | count 
+-------------------+-------
+ transactions      |     0
+ allowance         |     0
+ semester          |     0
+ budgets           |     0
+ goals             |     0
+ contributions     |     0
+ notifications     |     0
+ quiz              |     0
+ recurring         |     0
+ shared            |     0
+ custom categories |     0
+(11 rows)
+
+--- profile kept (expect 1) and system categories kept (expect > 0):
+ count 
+-------
+     1
+(1 row)
+
+ system_categories_ok 
+----------------------
+ t
+(1 row)
+
+--- Siti untouched (expect transactions 1, allowance 1, custom categories 1):
+ tx | allowance | cats 
+----+-----------+------
+  1 |         1 |    1
+(1 row)
+

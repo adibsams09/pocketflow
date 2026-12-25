@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/app_strings.dart';
 import '../models/app_notification.dart';
 import '../providers/dashboard_provider.dart';
 import '../theme/app_colors.dart';
@@ -29,9 +30,9 @@ class NotificationsScreen extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Expanded(child: ScreenHeader('Notifications')),
+                Expanded(child: ScreenHeader(context.s.notifications)),
                 IconButton(
-                  tooltip: 'Notification settings',
+                  tooltip: context.s.notificationSettings,
                   icon: const Icon(Icons.settings_outlined, color: AppColors.gray700),
                   onPressed: () => Navigator.of(context)
                       .push(MaterialPageRoute(builder: (_) => const NotificationSettingsScreen())),
@@ -47,8 +48,8 @@ class NotificationsScreen extends StatelessWidget {
                           if (context.mounted) showAppSnackBar(context, friendlyErrorMessage(e), isError: true);
                         }
                       },
-                      child: const Text('Mark all read',
-                          style: TextStyle(color: AppColors.green700, fontWeight: FontWeight.w700)),
+                      child: Text(context.s.markAllRead,
+                          style: const TextStyle(color: AppColors.green700, fontWeight: FontWeight.w700)),
                     ),
                   ),
               ],
@@ -62,13 +63,13 @@ class NotificationsScreen extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(20, 6, 20, 32),
                   children: [
                     if (items.isEmpty)
-                      const DashboardCard(
-                        title: 'All caught up',
+                      DashboardCard(
+                        title: context.s.allCaughtUp,
                         icon: Icons.notifications_none,
                         child: EmptyStateContent(
                           icon: Icons.notifications_active_outlined,
-                          title: 'No notifications yet',
-                          message: 'Budget alerts, low-allowance warnings and reminders will appear here.',
+                          title: context.s.noNotificationsYet,
+                          message: context.s.notificationsAppearHere,
                         ),
                       )
                     else
@@ -128,7 +129,7 @@ class _NotificationTile extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       child: Material(
-        color: n.isRead ? AppColors.white : AppColors.limeBg,
+        color: n.isRead ? AppColors.surface : AppColors.limeBg,
         borderRadius: BorderRadius.circular(16),
         child: InkWell(
           onTap: onTap,

@@ -67,19 +67,68 @@ class AuthService {
     await _auth.resetPasswordForEmail(email.trim());
   }
 
-  /// Verifies the emailed code (this signs the user in) and sets the new
-  /// password.
+  /// True while [resetPasswordWithCode] runs. Checking the emailed code
+  /// signs the user in for a moment; AuthGate must not open the app then.
+  static bool recoveringPassword = false;
+
+  /// Verifies the emailed code and sets the new password, then signs out
+  /// everywhere so the student logs in again with the new password.
   Future<void> resetPasswordWithCode({
     required String email,
     required String code,
     required String newPassword,
   }) async {
-    await _auth.verifyOTP(
-      type: OtpType.recovery,
-      email: email.trim(),
-      token: code.trim(),
-    );
+    recoveringPassword = true;
+    try {
+      // This creates a short session (needed to change the password).
+      await _auth.verifyOTP(
+        type: OtpType.recovery,
+        email: email.trim(),
+        token: code.trim(),
+      );
+      try {
+        await _auth.updateUser(UserAttributes(password: newPassword));
+      } finally {
+        // Also when saving failed: never leave the student signed in from a
+        // reset code. Other phones are signed out too (the password changed).
+        await _signOutAfterRecovery();
+      }
+    } finally {
+      recoveringPassword = false;
+    }
+  }
+
+  Future<void> _signOutAfterRecovery() async {
+    try {
+      await _auth.signOut(scope: SignOutScope.global);
+    } catch (_) {
+      await _auth.signOut(scope: SignOutScope.local); // at least on this phone
+    }
+  }
+
+  /// Checks the signed-in student's password by signing in again. Used
+  /// before sensitive actions (change password, delete account).
+  Future<void> confirmCurrentPassword(String password) async {
+    final email = currentUser?.email;
+    if (email == null) throw const AuthException('Not signed in');
+    await _auth.signInWithPassword(email: email, password: password);
+  }
+
+  /// Changes the password of the signed-in student after confirming the
+  /// current one.
+  Future<void> changePassword({required String currentPassword, required String newPassword}) async {
+    await confirmCurrentPassword(currentPassword);
     await _auth.updateUser(UserAttributes(password: newPassword));
+  }
+
+  /// Permanently deletes the signed-in student's account and all their data
+  /// (database function `delete_my_account`, migration 0009), then signs
+  /// out on this phone. The password is confirmed first.
+  Future<void> deleteAccount({required String password}) async {
+    await confirmCurrentPassword(password);
+    await _client.rpc('delete_my_account');
+    // The account no longer exists, so only the local session is cleared.
+    await _auth.signOut(scope: SignOutScope.local);
   }
 
   Future<void> signOut() async {
