@@ -13,7 +13,7 @@ import '../utils/money.dart';
 import '../widgets/dashboard/dashboard_card.dart';
 import '../widgets/dashboard/savings_target_card.dart';
 import '../widgets/dashboard/semester_overview_card.dart';
-import '../widgets/dashboard/semester_plan_hero_card.dart';
+import '../widgets/dashboard/semester_ring_hero.dart';
 import '../widgets/form_fields.dart';
 import '../widgets/semester_spending_card.dart';
 import 'savings_target_sheet.dart';
@@ -94,13 +94,14 @@ class SemesterDetailScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            ScreenHeader(context.s.semesterWord),
+            ScreenHeader(context.s.semesterWord, large: true),
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(20, 6, 20, 32),
                 children: [
+                  // Design A: the same big ring as Home.
                   if (plan != null && summary != null && summary.status != SemesterStatus.ended)
-                    SemesterPlanHeroCard(
+                    SemesterRingHero(
                       plan: plan,
                       summary: summary,
                       onEdit: () => push(SemesterPlanFormScreen(existing: plan)),
@@ -115,7 +116,7 @@ class SemesterDetailScreen extends StatelessWidget {
                       onEdit: () => push(SemesterPlanFormScreen(existing: plan)),
                     ),
                   if (plan != null && data?.autoBudget != null) ...[
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 20),
                     SavingsTargetCard(
                       result: data!.autoBudget,
                       projection: data.savingsProjection,

@@ -7,8 +7,8 @@ import '../models/learn_topic.dart';
 import '../providers/dashboard_provider.dart';
 import '../theme/app_colors.dart';
 import '../utils/learn_progress.dart';
-import '../widgets/dashboard/dashboard_card.dart';
 import '../widgets/dashboard/learn_card.dart';
+import '../widgets/design_a.dart';
 import '../widgets/form_fields.dart';
 import 'article_screen.dart';
 
@@ -32,48 +32,37 @@ class LearnScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            ScreenHeader(context.s.learn),
+            ScreenHeader(context.s.learn, large: true),
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(20, 6, 20, 32),
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(18),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(colors: AppColors.primaryGradient),
-                      borderRadius: BorderRadius.circular(22),
+                  // Design A: ring = topics completed.
+                  Center(
+                    child: BigRing(
+                      size: 180,
+                      value: done / learnTopics.length,
+                      child: RingFigure(
+                        label: context.s.financialLiteracy,
+                        figure: '$done / ${learnTopics.length}',
+                        footer: context.s.topicsCompletedShort,
+                      ),
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(context.s.financialLiteracy,
-                            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.heroMuted)),
-                        const SizedBox(height: 4),
-                        Text(context.s.topicsDoneSlash(done, learnTopics.length),
-                            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.white)),
-                        const SizedBox(height: 10),
-                        RoundedProgressBar(
-                          value: done / learnTopics.length,
-                          color: AppColors.lime,
-                          backgroundColor: const Color(0x33FFFFFF),
-                          height: 8,
-                        ),
-                        const SizedBox(height: 10),
-                        Text(
-                          context.s.learnIntro((quizPassMark * 100).round()),
-                          style: const TextStyle(fontSize: 12, color: AppColors.heroMuted, height: 1.35),
-                        ),
-                      ],
-                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    context.s.learnIntro((quizPassMark * 100).round()),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 12.5, color: AppColors.gray600, height: 1.4),
                   ),
                   if (rec != null) ...[
                     const SizedBox(height: 14),
                     InfoBox('${context.s.tipForYou}: ${learnTopicByKey(rec.topicKey)?.title ?? ''}. ${rec.reason}'),
                   ],
                   for (final group in learnGroups) ...[
-                    const SizedBox(height: 18),
+                    const SizedBox(height: 20),
                     Text(group.title,
-                        style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: AppColors.ink)),
+                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.ink)),
                     const SizedBox(height: 8),
                     for (final t in learnTopics.where((t) => t.groupKey == group.key))
                       _TopicTile(topic: t, progress: progress[t.key], onTap: () => _open(context, t.key)),
@@ -105,29 +94,19 @@ class _TopicTile extends StatelessWidget {
             : context.s.bestTryAgain(p.bestScore, p.total);
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(bottom: 2),
       child: Material(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
+        color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
           onTap: onTap,
-          child: Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              border: Border.all(color: AppColors.gray200),
-              borderRadius: BorderRadius.circular(16),
-            ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 9),
             child: Row(
               children: [
-                Container(
-                  width: 42,
-                  height: 42,
-                  decoration: BoxDecoration(
-                    color: passed ? AppColors.green100 : AppColors.green50,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(passed ? Icons.check_circle : topic.icon, color: AppColors.green700, size: 22),
+                RoundIcon(
+                  passed ? Icons.check_rounded : topic.icon,
+                  background: passed ? AppColors.green100 : AppColors.surfaceHigh,
                 ),
                 const SizedBox(width: 12),
                 Expanded(

@@ -63,6 +63,7 @@ ThemeData buildAppTheme() {
       side: WidgetStateBorderSide.resolveWith((s) => BorderSide(
           color: s.contains(WidgetState.selected) ? AppColors.green100 : AppColors.gray300)),
       labelStyle: TextStyle(
+        fontFamily: AppFonts.body,
         fontSize: 13,
         fontWeight: FontWeight.w600,
         color: WidgetStateColor.resolveWith(
@@ -97,7 +98,8 @@ ThemeData buildAppTheme() {
         foregroundColor: WidgetStateProperty.resolveWith(
             (s) => s.contains(WidgetState.selected) ? AppColors.gold : AppColors.gray600),
         side: const WidgetStatePropertyAll(BorderSide(color: AppColors.gray300)),
-        textStyle: const WidgetStatePropertyAll(TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
+        textStyle: const WidgetStatePropertyAll(
+            TextStyle(fontFamily: AppFonts.body, fontSize: 13.5, fontWeight: FontWeight.w700)),
       ),
     ),
     textSelectionTheme: const TextSelectionThemeData(

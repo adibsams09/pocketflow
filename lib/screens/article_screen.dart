@@ -8,6 +8,7 @@ import '../models/learn_topic.dart';
 import '../providers/dashboard_provider.dart';
 import '../theme/app_colors.dart';
 import '../utils/learn_progress.dart';
+import '../widgets/design_a.dart';
 import '../widgets/form_fields.dart';
 import 'quiz_screen.dart';
 
@@ -41,12 +42,7 @@ class ArticleScreen extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      Container(
-                        width: 46,
-                        height: 46,
-                        decoration: BoxDecoration(color: AppColors.green100, borderRadius: BorderRadius.circular(13)),
-                        child: Icon(topic.icon, color: AppColors.green700),
-                      ),
+                      RoundIcon(topic.icon, background: AppColors.green100),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(context.s.minRead(topic.minutes),

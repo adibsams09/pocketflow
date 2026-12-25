@@ -170,6 +170,7 @@ mixin _ProfileStrings on _StringsBase {
   // ---- learn_screen.dart ----
   String get financialLiteracy => _t('Financial Literacy', 'Literasi Kewangan');
   String topicsDoneSlash(int done, int total) => _t('$done / $total topics completed', '$done / $total topik selesai');
+  String get topicsCompletedShort => _t('topics completed', 'topik selesai');
   String learnIntro(int pass) => _t('Read a short article, then answer the quiz. Score $pass% to complete the topic. Articles are in Bahasa Melayu.', 'Baca artikel pendek, kemudian jawab kuiz. Lulus $pass% untuk melengkapkan topik.');
   String get notStarted => _t('Not started', 'Belum mula');
   String completedBest(int best, int total) => _t('Completed · best $best/$total', 'Selesai · terbaik $best/$total');

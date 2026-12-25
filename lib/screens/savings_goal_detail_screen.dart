@@ -7,12 +7,13 @@ import '../models/savings_contribution.dart';
 import '../models/savings_goal.dart';
 import '../providers/dashboard_provider.dart';
 import '../theme/app_colors.dart';
+import '../theme/app_theme.dart';
 import '../utils/date_utils.dart';
 import '../utils/error_messages.dart';
 import '../utils/money.dart';
 import '../utils/report_calculator.dart';
-import '../widgets/charts.dart';
 import '../widgets/dashboard/dashboard_card.dart';
+import '../widgets/design_a.dart';
 import '../widgets/form_fields.dart';
 import 'savings_contribution_sheet.dart';
 import 'savings_goal_form_screen.dart';
@@ -102,7 +103,7 @@ class _SavingsGoalDetailScreenState extends State<SavingsGoalDetailScreen> {
           children: [
             Row(
               children: [
-                Expanded(child: ScreenHeader(goal?.name ?? context.s.savingsGoal)),
+                Expanded(child: ScreenHeader(goal?.name ?? context.s.savingsGoal, large: true)),
                 if (goal != null)
                   IconButton(
                     tooltip: context.s.editGoal,
@@ -132,30 +133,33 @@ class _SavingsGoalDetailScreenState extends State<SavingsGoalDetailScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 6, 20, 32),
       children: [
-        Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: AppColors.gray200),
+        // Design A: the ring on the background, percentage in a chip below.
+        Center(
+          child: BigRing(
+            value: goal.progress,
+            color: goal.isCompleted ? AppColors.teal : AppColors.gold,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(savingsIconFor(goal.templateKey),
+                    size: 26, color: goal.isCompleted ? AppColors.teal : AppColors.gold),
+                const SizedBox(height: 4),
+                Text(Money.format(goal.savedCents),
+                    style: const TextStyle(
+                        fontFamily: AppFonts.display, fontSize: 28, fontWeight: FontWeight.w700, color: AppColors.white)),
+                Text(context.s.ofAmount(Money.format(goal.targetCents)),
+                    style: const TextStyle(fontSize: 13, color: AppColors.gray600)),
+              ],
+            ),
           ),
-          child: Column(
-            children: [
-              Icon(savingsIconFor(goal.templateKey), size: 28, color: AppColors.green700),
-              const SizedBox(height: 10),
-              ProgressRing(
-                size: 150,
-                strokeWidth: 14,
-                pct: percent,
-                label: '${percent.round()}%',
-                sublabel: goal.isCompleted ? context.s.completedLabel : context.s.savedLower,
-              ),
-              const SizedBox(height: 14),
-              Text(Money.format(goal.savedCents),
-                  style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: AppColors.ink)),
-              Text(context.s.ofAmount(Money.format(goal.targetCents)),
-                  style: const TextStyle(fontSize: 13, color: AppColors.gray600)),
-            ],
+        ),
+        const SizedBox(height: 14),
+        Center(
+          child: RingChip(
+            '${percent.round()}% ${goal.isCompleted ? context.s.completedLabel.toLowerCase() : context.s.savedLower}',
+            icon: goal.isCompleted ? Icons.check_circle_outline : null,
+            color: goal.isCompleted ? AppColors.teal : AppColors.gold,
+            background: goal.isCompleted ? AppColors.surfaceHigh : AppColors.green100,
           ),
         ),
         const SizedBox(height: 14),

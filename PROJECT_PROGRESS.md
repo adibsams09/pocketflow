@@ -384,8 +384,8 @@ Susun atur gaya A (Material 3, "gelang besar") diluluskan oleh pembangun, dengan
 | A2 | Transactions: tajuk besar, bar carian bulat, cip penapis Material 3 (emas bila dipilih), senarai rata ikut tarikh, butang "Tambah" emas | 🟡 |
 | A2 | Budget: bajet keseluruhan jadi gelang besar (baki di tengah, peratus), ikon kategori bulat | 🟡 |
 | A2 | Reports: ringkasan jadi 3 petak rata (Pendapatan, Perbelanjaan, Baki), carta donut lebih besar | 🟡 |
-| A3 | Profile, Semester, Survival, Savings, Learn, Quiz | ⏳ |
+| A3 | Profile: avatar besar di tengah, menu rata berikon bulat. Semester: gelang besar sama seperti Home (pecahan pelan kekal). Survival: gelang baki wang + cip status + 2 petak. Savings & butiran matlamat: gelang kemajuan. Learn: gelang topik selesai, senarai rata. Quiz: bar kemajuan emas, markah dalam gelang. Komponen kongsi: `lib/widgets/design_a.dart` | 🟡 ujian automatik lulus (`test/design_a3_test.dart`, 19 ujian); belum disemak di telefon |
 | A4 | Welcome diringkaskan: logo besar di tengah, nama PocketFlow, satu ayat pendek, 3 cip pendek (Pelan semester, Had harian, Tip kewangan), dua butang sama | 🟡 (`test/welcome_simple_test.dart`, 2 ujian) |
 | A4 | Login, Wizard | ⏳ |
 
-Nota: had sebulan = had sehari × 30 (`SemesterSummary.monthlyLimitCents`). Ujian baharu: `test/design_a_test.dart` (4 ujian). `SemesterPlanHeroCard` masih digunakan di skrin Semester sehingga A3.
+Nota: had sebulan = had sehari × 30 (`SemesterSummary.monthlyLimitCents`). Ujian baharu: `test/design_a_test.dart` (4 ujian). Sejak A3, kad `SemesterPlanHeroCard` tidak lagi dipaparkan; hanya fungsi `dayProgressText` masih digunakan.

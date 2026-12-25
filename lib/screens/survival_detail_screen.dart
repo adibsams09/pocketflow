@@ -9,6 +9,7 @@ import '../utils/finance_calculator.dart';
 import '../utils/money.dart';
 import '../utils/projection.dart';
 import '../widgets/dashboard/dashboard_card.dart';
+import '../widgets/design_a.dart';
 import '../widgets/form_fields.dart';
 
 /// Student Survival Mode in detail: where spending is heading, essentials
@@ -88,52 +89,45 @@ class SurvivalDetailScreen extends StatelessWidget {
       body = Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // ---- Status ----
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: color.withAlpha(90), width: 1.5),
+          // ---- Status (design A) ----
+          // The ring shows the safe daily amount now against the plan:
+          // full = on plan, shorter = less than planned, red = overspent.
+          Center(
+            child: BigRing(
+              value: survival.remainingCents < 0 ? 1 : survival.ratio,
+              color: color,
+              child: RingFigure(
+                label: survival.remainingCents < 0 ? context.s.overspent : context.s.moneyLeft,
+                figure: Money.format(survival.remainingCents.abs()),
+                footer: context.s.daysLeftCount(survival.daysRemaining),
+                color: survival.remainingCents < 0 ? AppColors.red : AppColors.white,
+              ),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          ),
+          const SizedBox(height: 14),
+          Center(child: RingChip(label, icon: icon, color: color, background: color.withAlpha(36))),
+          const SizedBox(height: 10),
+          Text(
+            context.s.basedOnPeriod(source == SurvivalSource.allowance, periodLabel),
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 12.5, color: AppColors.gray600, height: 1.35),
+          ),
+          const SizedBox(height: 14),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Row(
-                  children: [
-                    Icon(icon, color: color, size: 22),
-                    const SizedBox(width: 8),
-                    Text(label, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: color)),
-                  ],
+                Expanded(
+                  child: FlatTile(
+                    label: context.s.safePerDayNow,
+                    value: Money.format(survival.dailyLimitCents),
+                    valueColor: AppColors.gold,
+                  ),
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  context.s.basedOnPeriod(source == SurvivalSource.allowance, periodLabel),
-                  style: const TextStyle(fontSize: 12, color: AppColors.gray600, height: 1.35),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: FlatTile(label: context.s.plannedPerDay, value: Money.format(survival.plannedDailyCents)),
                 ),
-                const SizedBox(height: 14),
-                Row(
-                  children: [
-                    Expanded(
-                      child: StatItem(
-                        label: survival.remainingCents < 0 ? context.s.overspent : context.s.moneyLeft,
-                        value: Money.format(survival.remainingCents.abs()),
-                        valueColor: survival.remainingCents < 0 ? AppColors.red : AppColors.ink,
-                      ),
-                    ),
-                    Expanded(
-                      child: StatItem(
-                        label: context.s.safePerDayNow,
-                        value: Money.format(survival.dailyLimitCents),
-                        valueColor: AppColors.green700,
-                      ),
-                    ),
-                    Expanded(child: StatItem(label: context.s.plannedPerDay, value: Money.format(survival.plannedDailyCents))),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Text(context.s.daysLeftCount(survival.daysRemaining),
-                    style: const TextStyle(fontSize: 11.5, color: AppColors.gray600, fontWeight: FontWeight.w600)),
               ],
             ),
           ),
@@ -149,7 +143,8 @@ class SurvivalDetailScreen extends StatelessWidget {
                 Row(
                   children: [
                     Expanded(
-                        child: StatItem(label: context.s.averagePerDayLabel, value: Money.format(projection.averageDailyCents))),
+                        child: StatItem(
+                            label: context.s.averagePerDayLabel, value: Money.format(projection.averageDailyCents))),
                     Expanded(
                         child: StatItem(
                             label: context.s.projectedSpend, value: Money.format(projection.projectedSpendCents))),
@@ -190,8 +185,7 @@ class SurvivalDetailScreen extends StatelessWidget {
             title: context.s.needsVsWants,
             icon: Icons.balance_outlined,
             child: essentials.totalCents == 0
-                ? Text(context.s.noExpensesThisPeriod,
-                    style: const TextStyle(fontSize: 12.5, color: AppColors.gray600))
+                ? Text(context.s.noExpensesThisPeriod, style: const TextStyle(fontSize: 12.5, color: AppColors.gray600))
                 : Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -241,14 +235,12 @@ class SurvivalDetailScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (cuts.isNotEmpty) ...[
-                  Text(context.s.spendLessOnWants,
-                      style: const TextStyle(fontSize: 12.5, color: AppColors.gray700)),
+                  Text(context.s.spendLessOnWants, style: const TextStyle(fontSize: 12.5, color: AppColors.gray700)),
                   const SizedBox(height: 6),
                   for (final c in cuts)
                     _Tip(context.s.cutAbout(c.categoryName, Money.format(c.cutCents), Money.format(c.spentCents))),
                 ],
-                if (projection.willRunOut && cuts.isEmpty)
-                  _Tip(context.s.mostlyNeeds),
+                if (projection.willRunOut && cuts.isEmpty) _Tip(context.s.mostlyNeeds),
                 _Tip(context.s.payNeedsFirst),
                 _Tip(context.s.keepEachDayUnder(Money.format(survival.dailyLimitCents))),
                 _Tip(context.s.recordEveryExpense),
@@ -270,7 +262,7 @@ class SurvivalDetailScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            ScreenHeader(context.s.survivalMode),
+            ScreenHeader(context.s.survivalMode, large: true),
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(20, 6, 20, 32),

@@ -395,7 +395,10 @@ class ErrorBanner extends StatelessWidget {
 /// Back button + title row used at the top of pushed screens.
 class ScreenHeader extends StatelessWidget {
   final String title;
-  const ScreenHeader(this.title, {super.key});
+
+  /// Design A: large title and a round back button.
+  final bool large;
+  const ScreenHeader(this.title, {super.key, this.large = false});
 
   @override
   Widget build(BuildContext context) {
@@ -405,9 +408,9 @@ class ScreenHeader extends StatelessWidget {
         children: [
           Material(
             color: AppColors.surface,
-            borderRadius: BorderRadius.circular(11),
+            borderRadius: BorderRadius.circular(large ? 19 : 11),
             child: InkWell(
-              borderRadius: BorderRadius.circular(11),
+              borderRadius: BorderRadius.circular(large ? 19 : 11),
               onTap: () => Navigator.of(context).maybePop(),
               child: SizedBox(
                 width: 38,
@@ -418,7 +421,8 @@ class ScreenHeader extends StatelessWidget {
           ),
           const SizedBox(width: 12),
           Expanded(
-            child: Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.ink)),
+            child: Text(title,
+                style: TextStyle(fontSize: large ? 22 : 16, fontWeight: FontWeight.w700, color: AppColors.ink)),
           ),
         ],
       ),

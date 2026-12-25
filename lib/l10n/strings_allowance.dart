@@ -63,7 +63,7 @@ mixin _AllowanceStrings on _StringsBase {
   // ---- savings_goals_screen.dart ----
   String get newGoal => _t('New goal', 'Matlamat baharu');
   String get savingsGoalsTitle => _t('Savings Goals', 'Matlamat Simpanan');
-  String get totalSavedCaps => _t('TOTAL SAVED', 'JUMLAH DISIMPAN');
+  String get totalSavedLabel => _t('Total saved', 'Jumlah disimpan');
   String goalsSummary(int active, int completed, String? progress) => _t('$active active · $completed completed${progress == null ? '' : ' · $progress'}', '$active aktif · $completed selesai${progress == null ? '' : ' · $progress'}');
   String get noGoalsYet => _t('No goals yet', 'Belum ada matlamat');
   String get startSaving => _t('Start saving for something', 'Mula menyimpan untuk sesuatu');

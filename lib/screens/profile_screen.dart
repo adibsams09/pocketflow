@@ -8,7 +8,9 @@ import '../models/student_profile.dart';
 import '../providers/profile_provider.dart';
 import '../services/auth_service.dart';
 import '../theme/app_colors.dart';
+import '../theme/app_theme.dart';
 import '../utils/error_messages.dart';
+import '../widgets/design_a.dart';
 import '../widgets/form_fields.dart';
 import '../widgets/language_picker.dart';
 import '../widgets/profile_avatar.dart';
@@ -70,7 +72,7 @@ class ProfileScreen extends StatelessWidget {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 6),
-              child: Text(context.s.navProfile, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.ink)),
+              child: Text(context.s.navProfile, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: AppColors.ink)),
             ),
             Expanded(
               child: RefreshIndicator(
@@ -97,13 +99,9 @@ class ProfileScreen extends StatelessWidget {
                           onTap: () => _openEdit(context, profile),
                         ),
                       ],
-                      Container(
-                        margin: const EdgeInsets.only(top: 16),
-                        decoration: BoxDecoration(
-                          color: AppColors.surface,
-                          border: Border.all(color: AppColors.gray200),
-                          borderRadius: BorderRadius.circular(16),
-                        ),
+                      const SizedBox(height: 12),
+                      Material(
+                        color: Colors.transparent,
                         child: Column(
                           children: [
                             _MenuTile(
@@ -184,20 +182,15 @@ class ProfileScreen extends StatelessWidget {
                               icon: Icons.shield_outlined,
                               title: context.s.privacySecurity,
                               sub: context.s.privacySecuritySub,
-                              showBorder: false,
                               onTap: () => Navigator.of(context)
                                   .push(MaterialPageRoute(builder: (_) => const PrivacySecurityScreen())),
                             ),
                           ],
                         ),
                       ),
-                      Container(
-                        margin: const EdgeInsets.only(top: 16),
-                        decoration: BoxDecoration(
-                          color: AppColors.surface,
-                          border: Border.all(color: AppColors.gray200),
-                          borderRadius: BorderRadius.circular(16),
-                        ),
+                      const Divider(height: 24),
+                      Material(
+                        color: Colors.transparent,
                         child: Column(
                           children: [
                             _MenuTile(
@@ -213,7 +206,6 @@ class ProfileScreen extends StatelessWidget {
                               title: context.s.logOut,
                               sub: '',
                               danger: true,
-                              showBorder: false,
                               showChevron: false,
                               onTap: () => _logout(context),
                             ),
@@ -238,6 +230,8 @@ class ProfileScreen extends StatelessWidget {
   }
 }
 
+/// Design A: large avatar in the middle, name, email and study details
+/// directly on the background (no card).
 class _ProfileHeader extends StatelessWidget {
   final StudentProfile profile;
   const _ProfileHeader({required this.profile});
@@ -246,80 +240,59 @@ class _ProfileHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final source = financialSourceFor(profile.mainFinancialSource);
 
-    return Container(
+    return SizedBox(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: AppColors.primaryGradient,
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(18),
-      ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              // Tap the avatar to choose a cat (24/12/2026).
-              Semantics(
-                button: true,
-                label: context.s.changeAvatar,
-                child: InkWell(
-                  onTap: () => showAvatarPicker(context),
-                  customBorder: const CircleBorder(),
-                  child: Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      ProfileAvatar(profile: profile, size: 56),
-                      Positioned(
-                        right: -2,
-                        bottom: -2,
-                        child: Container(
-                          width: 22,
-                          height: 22,
-                          decoration: BoxDecoration(
-                            color: AppColors.gold,
-                            shape: BoxShape.circle,
-                            border: Border.all(color: AppColors.surface, width: 2),
-                          ),
-                          child: const Icon(Icons.edit_rounded, size: 12, color: AppColors.onPrimary),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(width: 13),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      profile.fullName,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.white),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      profile.email,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 11, color: AppColors.heroMuted),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          _HeaderLine(icon: Icons.account_balance_outlined, text: profile.university),
           const SizedBox(height: 6),
-          _HeaderLine(icon: Icons.menu_book_outlined, text: profile.programme),
+          // Tap the avatar to choose a cat (24/12/2026).
+          Semantics(
+            button: true,
+            label: context.s.changeAvatar,
+            child: InkWell(
+              onTap: () => showAvatarPicker(context),
+              customBorder: const CircleBorder(),
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  ProfileAvatar(profile: profile, size: 96),
+                  Positioned(
+                    right: 0,
+                    bottom: 0,
+                    child: Container(
+                      width: 30,
+                      height: 30,
+                      decoration: BoxDecoration(
+                        color: AppColors.gold,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: AppColors.background, width: 3),
+                      ),
+                      child: const Icon(Icons.edit_rounded, size: 14, color: AppColors.onPrimary),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            profile.fullName,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+                fontFamily: AppFonts.display, fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.white),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            profile.email,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 13, color: AppColors.gray600),
+          ),
           const SizedBox(height: 12),
           Wrap(
+            alignment: WrapAlignment.center,
             spacing: 8,
             runSpacing: 8,
             children: [
@@ -328,6 +301,10 @@ class _ProfileHeader extends StatelessWidget {
               _Chip(source.label, icon: source.icon),
             ],
           ),
+          const SizedBox(height: 14),
+          _HeaderLine(icon: Icons.account_balance_outlined, text: profile.university),
+          const SizedBox(height: 6),
+          _HeaderLine(icon: Icons.menu_book_outlined, text: profile.programme),
         ],
       ),
     );
@@ -342,14 +319,14 @@ class _HeaderLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Icon(icon, size: 14, color: AppColors.heroMuted),
+        Icon(icon, size: 15, color: AppColors.heroMuted),
         const SizedBox(width: 7),
-        Expanded(
+        Flexible(
           child: Text(
             text,
-            style: const TextStyle(fontSize: 12, color: AppColors.heroMuted, fontWeight: FontWeight.w600, height: 1.3),
+            style: const TextStyle(fontSize: 12.5, color: AppColors.heroMuted, fontWeight: FontWeight.w600, height: 1.3),
           ),
         ),
       ],
@@ -459,7 +436,6 @@ class _MenuTile extends StatelessWidget {
   final String title;
   final String sub;
   final bool danger;
-  final bool showBorder;
   final bool showChevron;
   final VoidCallback? onTap;
 
@@ -468,7 +444,6 @@ class _MenuTile extends StatelessWidget {
     required this.title,
     required this.sub,
     this.danger = false,
-    this.showBorder = true,
     this.showChevron = true,
     this.onTap,
   });
@@ -477,21 +452,15 @@ class _MenuTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-        decoration: BoxDecoration(
-          border: showBorder ? const Border(bottom: BorderSide(color: AppColors.gray100)) : null,
-        ),
+      borderRadius: BorderRadius.circular(16),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10),
         child: Row(
           children: [
-            Container(
-              width: 34,
-              height: 34,
-              decoration: BoxDecoration(
-                color: danger ? AppColors.redBg : AppColors.green100,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(icon, size: 17, color: danger ? AppColors.red : AppColors.green700),
+            RoundIcon(
+              icon,
+              color: danger ? AppColors.red : AppColors.gold,
+              background: danger ? AppColors.redBg : AppColors.surfaceHigh,
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -500,11 +469,11 @@ class _MenuTile extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: danger ? AppColors.red : AppColors.ink),
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: danger ? AppColors.red : AppColors.ink),
                   ),
                   if (sub.isNotEmpty) ...[
                     const SizedBox(height: 2),
-                    Text(sub, style: const TextStyle(fontSize: 11, color: AppColors.gray600)),
+                    Text(sub, style: const TextStyle(fontSize: 12, color: AppColors.gray600)),
                   ],
                 ],
               ),

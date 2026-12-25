@@ -4,6 +4,7 @@ import '../l10n/app_strings.dart';
 import '../models/semester_plan.dart';
 import '../models/transaction_record.dart';
 import '../theme/app_colors.dart';
+import '../theme/app_theme.dart';
 import '../utils/date_utils.dart';
 import '../utils/money.dart';
 import '../utils/spending_series.dart';
@@ -73,7 +74,8 @@ class _SemesterSpendingCardState extends State<SemesterSpendingCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          Wrap(
+            spacing: 8,
             children: [
               _PeriodChip(
                 label: context.s.byDay,
@@ -83,7 +85,6 @@ class _SemesterSpendingCardState extends State<SemesterSpendingCard> {
                   _selected = null;
                 }),
               ),
-              const SizedBox(width: 8),
               _PeriodChip(
                 label: context.s.byWeek,
                 selected: _period == SpendingPeriod.week,
@@ -184,6 +185,7 @@ class _PeriodChip extends StatelessWidget {
       backgroundColor: AppColors.surface,
       side: BorderSide(color: selected ? AppColors.green700 : AppColors.gray300),
       labelStyle: TextStyle(
+        fontFamily: AppFonts.body,
         fontSize: 13,
         fontWeight: FontWeight.w700,
         color: selected ? AppColors.onPrimary : AppColors.ink,

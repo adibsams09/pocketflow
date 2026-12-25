@@ -9,6 +9,7 @@ import '../theme/app_colors.dart';
 import '../utils/date_utils.dart';
 import '../utils/money.dart';
 import '../widgets/dashboard/dashboard_card.dart';
+import '../widgets/design_a.dart';
 import '../widgets/form_fields.dart';
 import 'savings_goal_detail_screen.dart';
 import 'savings_goal_form_screen.dart';
@@ -44,40 +45,24 @@ class SavingsGoalsScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            ScreenHeader(context.s.savingsGoalsTitle),
+            ScreenHeader(context.s.savingsGoalsTitle, large: true),
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(20, 6, 20, 96),
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(18),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(colors: AppColors.primaryGradient),
-                      borderRadius: BorderRadius.circular(22),
+                  // Design A: ring = progress of the active goals.
+                  Center(
+                    child: BigRing(
+                      value: totalTarget == 0 ? 0.0 : activeSaved / totalTarget,
+                      child: RingFigure(label: context.s.totalSavedLabel, figure: Money.format(totalSaved)),
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(context.s.totalSavedCaps,
-                            style: const TextStyle(
-                                fontSize: 10.5, fontWeight: FontWeight.w800, color: AppColors.lime, letterSpacing: 0.6)),
-                        const SizedBox(height: 4),
-                        Text(Money.format(totalSaved),
-                            style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: AppColors.white)),
-                        const SizedBox(height: 10),
-                        RoundedProgressBar(
-                          value: totalTarget == 0 ? 0.0 : activeSaved / totalTarget,
-                          color: AppColors.lime,
-                          backgroundColor: AppColors.white20,
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          context.s.goalsSummary(active.length, completed.length,
-                              totalTarget == 0 ? null : context.s.activeGoalsProgress(Money.format(activeSaved), Money.format(totalTarget))),
-                          style: const TextStyle(fontSize: 12, color: AppColors.heroMuted),
-                        ),
-                      ],
-                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    context.s.goalsSummary(active.length, completed.length,
+                        totalTarget == 0 ? null : context.s.activeGoalsProgress(Money.format(activeSaved), Money.format(totalTarget))),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 12.5, color: AppColors.gray600, height: 1.35),
                   ),
                   const SizedBox(height: 14),
                   if (goals.isEmpty)
@@ -117,7 +102,7 @@ class _SectionLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8, top: 4),
-      child: Text(text, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AppColors.gray600)),
+      child: Text(text, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.ink)),
     );
   }
 }
@@ -132,30 +117,24 @@ class _GoalTile extends StatelessWidget {
     final g = goal;
     final percent = (g.progress * 100).round();
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(bottom: 4),
       child: Material(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(18),
+        color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(16),
           onTap: onTap,
-          child: Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: AppColors.gray200),
-            ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 9),
             child: Row(
               children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: g.isCompleted ? AppColors.green100 : AppColors.limeBg,
-                    borderRadius: BorderRadius.circular(13),
-                  ),
-                  child: Icon(g.isCompleted ? Icons.check_circle_outline : savingsIconFor(g.templateKey),
-                      color: AppColors.green800),
+                // Small ring around the goal's icon.
+                BigRing(
+                  size: 50,
+                  strokeWidth: 4.5,
+                  value: g.progress,
+                  color: g.isCompleted ? AppColors.teal : AppColors.gold,
+                  child: Icon(g.isCompleted ? Icons.check_rounded : savingsIconFor(g.templateKey),
+                      size: 21, color: g.isCompleted ? AppColors.teal : AppColors.gold),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -175,9 +154,7 @@ class _GoalTile extends StatelessWidget {
                                   fontSize: 12.5, fontWeight: FontWeight.w800, color: AppColors.green700)),
                         ],
                       ),
-                      const SizedBox(height: 6),
-                      RoundedProgressBar(value: g.progress, color: AppColors.green600, height: 7),
-                      const SizedBox(height: 5),
+                      const SizedBox(height: 3),
                       Text(
                         context.s.savedOfTarget(Money.format(g.savedCents), Money.format(g.targetCents),
                             g.targetDate == null ? null : AppDates.format(g.targetDate!)),

@@ -8,8 +8,10 @@ import '../content/learn_content.dart';
 import '../models/learn_topic.dart';
 import '../providers/dashboard_provider.dart';
 import '../theme/app_colors.dart';
+import '../theme/app_theme.dart';
 import '../utils/error_messages.dart';
 import '../utils/learn_progress.dart';
+import '../widgets/design_a.dart';
 import '../widgets/form_fields.dart';
 
 /// Multiple-choice quiz for one topic. Each answer is explained right away;
@@ -133,17 +135,17 @@ class _QuizScreenState extends State<QuizScreen> {
             style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.gray600)),
         const SizedBox(height: 6),
         ClipRRect(
-          borderRadius: BorderRadius.circular(6),
+          borderRadius: BorderRadius.circular(10),
           child: LinearProgressIndicator(
             value: (_index + (_checked ? 1 : 0)) / total,
-            minHeight: 6,
-            color: AppColors.green600,
-            backgroundColor: AppColors.gray100,
+            minHeight: 10,
+            color: AppColors.gold,
+            backgroundColor: AppColors.gray200,
           ),
         ),
         const SizedBox(height: 18),
         Text(q.question,
-            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.ink, height: 1.35)),
+            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.ink, height: 1.35)),
         const SizedBox(height: 16),
         for (final i in _orders[_index]) _option(q, i),
         if (_checked) ...[
@@ -208,15 +210,15 @@ class _QuizScreenState extends State<QuizScreen> {
       padding: const EdgeInsets.only(bottom: 10),
       child: Material(
         color: fill,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(18),
         child: InkWell(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(18),
           onTap: _checked ? null : () => setState(() => _selected = i),
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
             decoration: BoxDecoration(
               border: Border.all(color: border, width: isSelected || (_checked && isAnswer) ? 1.6 : 1),
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(18),
             ),
             child: Row(
               children: [
@@ -240,12 +242,25 @@ class _QuizScreenState extends State<QuizScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
       children: [
-        Icon(passed ? Icons.emoji_events_outlined : Icons.refresh, size: 64,
-            color: passed ? AppColors.green700 : AppColors.amber),
-        const SizedBox(height: 12),
-        Text('$_correct / $total',
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w800, color: AppColors.ink)),
+        // Design A: the score inside a ring.
+        Center(
+          child: BigRing(
+            value: _correct / total,
+            color: passed ? AppColors.gold : AppColors.amber,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(passed ? Icons.emoji_events_outlined : Icons.refresh,
+                    size: 34, color: passed ? AppColors.gold : AppColors.amber),
+                const SizedBox(height: 4),
+                Text('$_correct / $total',
+                    style: const TextStyle(
+                        fontFamily: AppFonts.display, fontSize: 34, fontWeight: FontWeight.w700, color: AppColors.white)),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 18),
         const SizedBox(height: 6),
         Text(
           passed
