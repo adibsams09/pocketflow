@@ -52,9 +52,9 @@ mixin _CommonStrings on _StringsBase {
   // ---- Notification permission (first launch) ----
   String get turnOnRemindersTitle => _t('Turn on reminders?', 'Hidupkan peringatan?');
   String get turnOnRemindersMessage => _t(
-        'PocketFlow can notify you when you reach 80% of a budget, when your allowance runs low, '
+        'SemSaver can notify you when you reach 80% of a budget, when your allowance runs low, '
             'and remind you each evening to record your spending.',
-        'PocketFlow boleh memberitahu anda apabila bajet mencecah 80%, apabila elaun hampir habis, '
+        'SemSaver boleh memberitahu anda apabila bajet mencecah 80%, apabila elaun hampir habis, '
             'dan mengingatkan anda setiap petang untuk merekod perbelanjaan.',
       );
   String get notificationsLaterHint => _t(

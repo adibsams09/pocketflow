@@ -411,7 +411,15 @@ Rupa asal PocketFlow dikekalkan dan dihaluskan mengikut mockup 62 paparan yang d
 - Ujian: `test/design_c1_test.dart`. Belum disemak di telefon.
 - Pembetulan ujian: `design_a3_test.dart` kini memuatkan bahasa sebelum skrin dibina, supaya ujian BM benar-benar dalam BM.
 
+<<<<<<< HEAD
 ## Kredit "Powered by META" (30/12/2026)
 - Diminta oleh pembangun: kredit dan logo Fakulti Komputeran dan Meta-Teknologi di bawah setiap skrin.
 - Satu komponen sahaja: `lib/widgets/meta_credit.dart`, dipasang melalui `MaterialApp.builder` dalam `lib/main.dart`. Logo: `assets/images/meta_logo.png`. Kredit disembunyikan semasa papan kekunci terbuka.
 - Ujian: `test/meta_credit_test.dart` (4 ujian). Belum disemak pada telefon.
+=======
+## 30/12/2026: Nama baharu SemSaver dan logo baharu
+
+- Nama app ditukar daripada PocketFlow kepada SemSaver (nama pakej dan applicationId dikekalkan).
+- Logo baharu (topi graduasi, syiling dan dompet) dan ikon Android.
+- Belum diuji: perlu `flutter analyze`, `flutter test` dan semakan pada telefon.
+>>>>>>> d7e5d3c3b0d0fc64fdd5e8b1a787aa2ca2f437a6
