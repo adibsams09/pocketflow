@@ -292,6 +292,24 @@ Migration ialah fail bernombor yang merekod setiap perubahan struktur pangkalan 
 **Kunci Supabase ada dalam aplikasi. Bukankah itu bahaya?**
 > Kunci itu ialah kunci awam yang memang direka untuk aplikasi. Ia tidak memberi akses penuh kerana RLS tetap menyemak setiap permintaan. Kunci yang berbahaya ialah *service role key*, dan ia tidak pernah diletakkan dalam aplikasi.
 
+**Kenapa anda menjalankan aplikasi dengan `env.json`?**
+> Saya menggunakan `env.json` untuk mengasingkan tetapan sambungan Supabase daripada kod. Fail ini mengandungi URL projek dan kunci awam, dan ia tidak dimasukkan ke dalam Git. Kalau saya mahu bertukar ke projek Supabase lain, saya hanya perlu ubah satu fail tanpa menyentuh kod.
+
+*Arahan:* `flutter run --dart-define-from-file=env.json`. *Nilainya diterima di* `lib/config/env.dart:12` *dan digunakan di* `lib/main.dart:30`.
+
+**Adakah kunci dalam `env.json` tidak boleh dilihat orang?**
+> Masih boleh, kerana nilainya dimasukkan ke dalam APK semasa dibina. Tetapi itu kunci awam. Data dilindungi oleh log masuk dan Row Level Security, bukan dengan menyembunyikan kunci.
+
+*Jangan jawab "kunci itu disulitkan" atau "tiada siapa boleh nampak", kerana itu tidak benar.*
+
+**Kalau begitu, kenapa tidak tulis terus dalam kod?**
+> Supaya tetapan dan kod berasingan, mudah ditukar, dan kunci tidak termasuk dalam Git secara tidak sengaja.
+
+**Bagaimana orang lain boleh menjalankan projek ini?**
+> Saya sediakan `env.example.json` sebagai contoh. Mereka salin fail itu, namakan `env.json`, dan masukkan tetapan Supabase sendiri.
+
+*Ayat ringkas untuk diingat: `env.json` memisahkan tetapan daripada kod; RLS yang melindungi data.*
+
 **Bolehkah anda sebagai pembangun melihat data pengguna?**
 > Ya, sebagai pentadbir pangkalan data saya mempunyai akses teknikal untuk penyelenggaraan. Perkara ini dinyatakan dalam skrin Privasi dan keselamatan.
 
