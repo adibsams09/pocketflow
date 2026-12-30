@@ -12,6 +12,7 @@ import 'screens/auth_gate.dart';
 import 'services/local_notification_service.dart';
 import 'theme/app_colors.dart';
 import 'theme/app_theme.dart';
+import 'widgets/meta_credit.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -64,6 +65,8 @@ class PocketFlowApp extends StatelessWidget {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
+      // "Powered by META" under every screen.
+      builder: (context, child) => MetaCreditFrame(child: child ?? const SizedBox.shrink()),
       home: const AuthGate(),
     );
   }

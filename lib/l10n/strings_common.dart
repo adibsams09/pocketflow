@@ -9,6 +9,9 @@ mixin _CommonStrings on _StringsBase {
   String get navReports => _t('Reports', 'Laporan');
   String get navProfile => _t('Profile', 'Profil');
 
+  // ---- Credit under every screen (kept in English in both languages) ----
+  String get poweredByMeta => _t('Powered by META', 'Powered by META');
+
   // ---- Buttons and small words ----
   String get cancel => _t('Cancel', 'Batal');
   String get notNow => _t('Not now', 'Bukan sekarang');

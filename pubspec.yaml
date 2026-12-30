@@ -36,6 +36,9 @@ dev_dependencies:
 flutter:
   uses-material-design: true
 
+  assets:
+    - assets/images/meta_logo.png
+
   # Fonts for the dark "D" theme (free, SIL Open Font License, Google Fonts).
   # Download the files into assets/fonts with exactly these names.
   fonts:
