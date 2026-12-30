@@ -46,8 +46,8 @@ class WelcomeScreen extends StatelessWidget {
                       const SizedBox(height: 20),
                       const Text.rich(
                         TextSpan(
-                          text: 'Pocket',
-                          children: [TextSpan(text: 'Flow', style: TextStyle(color: AppColors.gold))],
+                          text: 'Sem',
+                          children: [TextSpan(text: 'Saver', style: TextStyle(color: AppColors.gold))],
                         ),
                         textAlign: TextAlign.center,
                         style: TextStyle(

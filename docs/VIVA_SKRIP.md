@@ -1,4 +1,4 @@
-# Panduan Viva: PocketFlow
+# Panduan Viva: SemSaver
 
 *Design and Development of a Personal Financial Budget Management and Tracking Application*
 
@@ -20,7 +20,7 @@ Angka dalam dokumen ini disemak pada 28/12/2026. Tempat bertanda **[ISI]** perlu
 
 Hafal bahagian ini. Jika panel berkata "ceritakan projek anda secara ringkas", inilah jawapannya.
 
-> PocketFlow ialah aplikasi Android untuk membantu pelajar universiti di Malaysia mengurus wang sepanjang semester. Kebanyakan aplikasi bajet dibina untuk orang bergaji bulanan, sedangkan pelajar menerima wang secara tidak sekata, contohnya PTPTN sekali satu semester atau elaun daripada keluarga. PocketFlow menukar wang itu kepada satu angka yang mudah: berapa yang boleh dibelanjakan hari ini supaya cukup sampai hujung semester. Apabila baki mula rendah, aplikasi memberi amaran awal. Ia dibina dengan Flutter dan Supabase, dalam Bahasa Melayu dan Inggeris.
+> SemSaver ialah aplikasi Android untuk membantu pelajar universiti di Malaysia mengurus wang sepanjang semester. Kebanyakan aplikasi bajet dibina untuk orang bergaji bulanan, sedangkan pelajar menerima wang secara tidak sekata, contohnya PTPTN sekali satu semester atau elaun daripada keluarga. SemSaver menukar wang itu kepada satu angka yang mudah: berapa yang boleh dibelanjakan hari ini supaya cukup sampai hujung semester. Apabila baki mula rendah, aplikasi memberi amaran awal. Ia dibina dengan Flutter dan Supabase, dalam Bahasa Melayu dan Inggeris.
 
 ---
 
@@ -36,7 +36,7 @@ Dalam catatan kerja, projek ini ada banyak fasa kecil (0 hingga 7). Untuk viva, 
 | 4 | Bantuan dan kemudahan guna | 29 Nov – 1 Dis 2026 | Kongsi belanja, notifikasi, Quick Add, wizard, laporan |
 | 5 | Literasi dan bajet automatik | 1–3 Dis 2026 | 12 topik Learn, kuiz, bajet dan sasaran simpanan automatik |
 | 6 | Keselamatan | 4–7 Dis 2026 | Ujian pengasingan data, tukar kata laluan, padam akaun |
-| 7 | Reka bentuk dan dwibahasa | 21–25 Dis 2026 | Nama PocketFlow, tema gelap, BM dan Inggeris, gambar profil |
+| 7 | Reka bentuk dan dwibahasa | 21–25 Dis 2026 | Nama SemSaver, tema gelap, BM dan Inggeris, gambar profil |
 | 8 | Penilaian pengguna | Persediaan bermula 7 Dis 2026 | Borang SUS dan pelan UAT siap; ujian dengan responden **[ISI status]** |
 
 ### Fasa 1: Analisis dan asas
@@ -70,7 +70,7 @@ Dalam catatan kerja, projek ini ada banyak fasa kecil (0 hingga 7). Untuk viva, 
 
 ### Fasa 7: Reka bentuk dan dwibahasa
 - **Masalah:** rupa skrin tidak seragam, dan bahasa Inggeris sahaja kurang sesuai untuk semua pelajar.
-- **Dibina:** nama dan logo PocketFlow, tema gelap, komponen yang seragam, dua bahasa, avatar dan gambar profil.
+- **Dibina:** nama dan logo SemSaver, tema gelap, komponen yang seragam, dua bahasa, avatar dan gambar profil.
 
 ### Fasa 8: Penilaian pengguna
 - **Disediakan:** 8 tugasan untuk responden, 36 kes ujian fungsi, dan soal selidik yang mengandungi 10 item SUS.
@@ -83,7 +83,7 @@ Dalam catatan kerja, projek ini ada banyak fasa kecil (0 hingga 7). Untuk viva, 
 Ayat dalam petikan boleh disebut terus. Tukar kepada gaya percakapan anda sendiri.
 
 ### Slaid 1: Pengenalan (30 saat)
-> Assalamualaikum dan salam sejahtera kepada panel penilai dan penyelia. Saya **[ISI nama]**, dari program **[ISI program]**. Tajuk projek saya ialah *Design and Development of a Personal Financial Budget Management and Tracking Application*. Aplikasi ini saya namakan PocketFlow.
+> Assalamualaikum dan salam sejahtera kepada panel penilai dan penyelia. Saya **[ISI nama]**, dari program **[ISI program]**. Tajuk projek saya ialah *Design and Development of a Personal Financial Budget Management and Tracking Application*. Aplikasi ini saya namakan SemSaver.
 
 ### Slaid 2: Masalah (1 minit)
 > Pelajar universiti menerima wang secara berbeza daripada orang bekerja. Ada yang menerima PTPTN sekali satu semester, ada yang menerima elaun keluarga setiap bulan, dan ada yang bekerja sambilan.
@@ -98,7 +98,7 @@ Ayat dalam petikan boleh disebut terus. Tukar kepada gaya percakapan anda sendir
 *Baca objektif tepat seperti dalam Bab 1: **[ISI]***
 
 ### Slaid 4: Penyelesaian (1 minit)
-> PocketFlow memberi tumpuan kepada dua perkara: perancangan ikut semester dan pengurusan elaun.
+> SemSaver memberi tumpuan kepada dua perkara: perancangan ikut semester dan pengurusan elaun.
 >
 > Pelajar memasukkan elaun, tarikh semester, yuran dan bil. Aplikasi menolak semua kos tetap, kemudian membahagikan baki dengan hari yang tinggal. Hasilnya satu angka had harian di skrin utama.
 >
@@ -146,7 +146,7 @@ Ayat dalam petikan boleh disebut terus. Tukar kepada gaya percakapan anda sendir
 > Untuk kajian lanjutan, saya mencadangkan versi iOS, simpanan separa automatik ke dalam matlamat, dan notifikasi daripada pelayan.
 
 ### Slaid 11: Penutup (20 saat)
-> Kesimpulannya, PocketFlow membantu pelajar menukar wang satu semester kepada keputusan harian yang mudah. Sekian, terima kasih. Saya bersedia menerima soalan.
+> Kesimpulannya, SemSaver membantu pelajar menukar wang satu semester kepada keputusan harian yang mudah. Sekian, terima kasih. Saya bersedia menerima soalan.
 
 ---
 
