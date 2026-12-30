@@ -410,3 +410,9 @@ Rupa asal PocketFlow dikekalkan dan dihaluskan mengikut mockup 62 paparan yang d
 - Dibuang dari Home (ikut mockup): 3 gelang kecil, nama/tarikh/edit pelan (ada di skrin Semester), cip universiti dan semester (ada di Profile), kemajuan topik Learn (ada di Learn).
 - Ujian: `test/design_c1_test.dart`. Belum disemak di telefon.
 - Pembetulan ujian: `design_a3_test.dart` kini memuatkan bahasa sebelum skrin dibina, supaya ujian BM benar-benar dalam BM.
+
+## 30/12/2026: Nama baharu SemSaver dan logo baharu
+
+- Nama app ditukar daripada PocketFlow kepada SemSaver (nama pakej dan applicationId dikekalkan).
+- Logo baharu (topi graduasi, syiling dan dompet) dan ikon Android.
+- Belum diuji: perlu `flutter analyze`, `flutter test` dan semakan pada telefon.

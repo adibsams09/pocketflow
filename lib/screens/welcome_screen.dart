@@ -5,7 +5,7 @@ import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 import '../widgets/form_fields.dart';
 import '../widgets/language_picker.dart';
-import '../widgets/pocketflow_logo.dart';
+import '../widgets/semsaver_logo.dart';
 import 'login_screen.dart';
 import 'register_screen.dart';
 
@@ -42,7 +42,7 @@ class WelcomeScreen extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       const Spacer(),
-                      const Center(child: PocketFlowLogo(size: 132)),
+                      const Center(child: SemSaverLogo(size: 132)),
                       const SizedBox(height: 20),
                       const Text.rich(
                         TextSpan(
