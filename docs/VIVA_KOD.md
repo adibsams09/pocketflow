@@ -228,7 +228,7 @@ Lihat `green700` di `lib/theme/app_colors.dart:58`.
 | Medan wang | `class MoneyField` | `lib/widgets/form_fields.dart:464` |
 | Baris transaksi | `class TransactionTile` | `lib/widgets/transaction_tile.dart:12` |
 | Ikon kategori | `categoryIcon` | `lib/constants/category_icons.dart:31` |
-| Logo kucing dalam poket | `class SemSaverLogoPainter` | `lib/widgets/pocketflow_logo.dart:34` |
+| Logo syiling, topi graduasi dan dompet | `class SemSaverLogoPainter` | `lib/widgets/semsaver_logo.dart:34` |
 | Avatar kucing | `class CatAvatar` | `lib/widgets/cat_avatar.dart:40` |
 | Bar navigasi bawah | `NavigationBar(` | `lib/screens/main_tabs.dart:118` |
 
