@@ -148,7 +148,7 @@ Ayat dalam petikan boleh disebut terus. Tukar kepada gaya percakapan anda sendir
 > Saya menjalankan 80 semakan pengasingan data antara akaun pada pangkalan data ujian, dan kesemuanya lulus. Ujian ini turut menemui dua kelemahan, yang telah saya baiki.
 
 ### Slaid 9: Pengujian (1 minit)
-> Projek ini mempunyai 375 ujian automatik dan kesemuanya lulus. Ujian ini merangkumi pengiraan kewangan, pengesahan borang dan paparan skrin dalam dua bahasa.
+> Projek ini mempunyai 380 ujian automatik dan kesemuanya lulus. Ujian ini merangkumi pengiraan kewangan, pengesahan borang dan paparan skrin dalam dua bahasa.
 >
 > Untuk penilaian pengguna, saya menggunakan System Usability Scale atau SUS, bersama User Acceptance Testing.
 
@@ -229,14 +229,14 @@ Aplikasi membandingkan had harian sekarang dengan had asal.
 
 Dalam contoh tadi, 12 ÷ 30 = **40%**, jadi tahapnya **Survival**.
 
-**Duit mana yang dikira?** Aplikasi memilih satu sumber sahaja, mengikut susunan ini:
+**Duit mana yang dikira?** Aplikasi menyemak kedua-dua sumber ini, kemudian menggunakan **tahap yang lebih teruk**:
 
-| Susunan | Sumber | Dikira sehingga |
-|---|---|---|
-| 1 | Elaun semasa, jika ada dan belum sampai tarikh elaun seterusnya | Tarikh elaun seterusnya |
-| 2 | Pelan semester yang sedang berjalan | Akhir semester |
+| Sumber | Dikira sehingga |
+|---|---|
+| Elaun semasa, jika belum sampai tarikh elaun seterusnya | Tarikh elaun seterusnya |
+| Pelan semester yang sedang berjalan | Akhir semester |
 
-Cara kiraannya sama untuk kedua-duanya.
+Cara kiraannya sama untuk kedua-duanya. Ini penting kerana elaun boleh nampak mencukupi, sedangkan pelan semester turut mengasingkan yuran, bil dan simpanan. Jika kedua-duanya pada tahap amaran yang sama, had harian yang lebih rendah digunakan.
 
 **Contoh pelan semester:** wang semester RM 3,000, ditolak yuran RM 500, asrama RM 400 dan simpanan kecemasan RM 300. Baki boleh dibelanja ialah RM 1,800 untuk 120 hari.
 - Had asal: RM 1,800 ÷ 120 = **RM 15 sehari** (RM 105 seminggu)
@@ -323,7 +323,7 @@ Migration ialah fail bernombor yang merekod setiap perubahan struktur pangkalan 
 > Tiada had RM yang tetap, kerana elaun setiap pelajar berbeza. Survival Mode aktif apabila had harian sekarang kurang daripada 50% had asal. Contohnya, had asal RM 30 sehari, jadi ia aktif apabila had sekarang jatuh bawah RM 15 sehari. Belanja lebih pada satu hari tidak semestinya mengaktifkannya, kerana aplikasi melihat baki dan hari yang tinggal.
 
 **Apa kaitan Survival Mode dengan pelan semester?**
-> Jika pelajar ada elaun semasa, kiraan dibuat sehingga tarikh elaun seterusnya. Jika tiada, aplikasi menggunakan pelan semester yang sedang berjalan sehingga akhir semester. Jadi pelajar yang menerima wang sekali untuk satu semester, seperti PTPTN, juga mendapat amaran awal.
+> Aplikasi menyemak elaun semasa dan pelan semester, kemudian menggunakan tahap yang lebih teruk. Contohnya, baki elaun mungkin nampak mencukupi, tetapi sebahagiannya perlu untuk yuran dan bil semester. Dalam keadaan itu, amaran dibuat berdasarkan pelan semester.
 
 **Kenapa simpanan 10%?**
 > Ia cadangan permulaan yang sederhana untuk pelajar dan boleh diubah. Aplikasi juga memberi amaran jika sasaran terlalu tinggi berbanding keperluan.
@@ -416,7 +416,7 @@ Migration ialah fail bernombor yang merekod setiap perubahan struktur pangkalan 
 
 | Perkara | Angka |
 |---|---|
-| Ujian automatik | 375, semua lulus (31/12/2026) |
+| Ujian automatik | 380, semua lulus (01/01/2027); poster menyebut 375 kerana disiapkan lebih awal |
 | `flutter analyze` | Tiada isu |
 | Semakan pengasingan data | 80 daripada 80 lulus (4/12/2026, pangkalan data ujian) |
 | Jadual pangkalan data | 12 |
@@ -477,4 +477,4 @@ Guna bahagian ini jika juri datang ke poster anda. Tunjuk bahagian poster sambil
 
 **Jika hanya ada 30 saat:** tunjuk 05A sahaja, sebut RM 2,200 ÷ 81 hari = RM 27.16 sehari, kemudian terus buka aplikasi.
 
-**Beza dua jenis ujian:** 375 ialah ujian kod automatik. SUS dan UAT ialah penilaian oleh pengguna. Jangan campurkan kedua-duanya.
+**Beza dua jenis ujian:** 375 (kini 380) ialah ujian kod automatik. SUS dan UAT ialah penilaian oleh pengguna. Jangan campurkan kedua-duanya.

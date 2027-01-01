@@ -482,32 +482,42 @@ class DashboardProvider extends ChangeNotifier {
             allowanceIncomeIds: allowanceIncomeIds,
           );
 
-    // Survival Mode uses the current allowance when there is one, otherwise
-    // the semester plan while the semester is running.
+    // Survival Mode checks the current allowance and the running semester,
+    // and uses the one that needs more care (01/01/2027).
+    final allowanceCheck = allowance != null && allowanceSummary != null && !allowanceSummary.isOverdue
+        ? assessSurvival(
+            remainingCents: allowanceSummary.remainingCents,
+            dailyLimitCents: allowanceSummary.dailyLimitCents,
+            plannedDailyCents: allowanceSummary.plannedDailyCents,
+            daysRemaining: allowanceSummary.daysRemaining,
+          )
+        : null;
+    final semesterCheck =
+        plan != null && semesterSummary != null && semesterSummary.status == SemesterStatus.ongoing
+            ? assessSurvival(
+                remainingCents: semesterSummary.remainingCents,
+                dailyLimitCents: semesterSummary.dailyLimitCents,
+                plannedDailyCents: semesterSummary.plannedDailyCents,
+                daysRemaining: semesterSummary.daysRemaining,
+              )
+            : null;
+    final useSemester =
+        semesterCheck != null && (allowanceCheck == null || semesterNeedsMoreCare(allowanceCheck, semesterCheck));
+
     SurvivalAssessment? survival;
     SurvivalSource? source;
     CategoryTotal? suggestion;
     String? periodId;
-    if (allowance != null && allowanceSummary != null && !allowanceSummary.isOverdue) {
-      source = SurvivalSource.allowance;
-      periodId = 'allowance-${allowance.id}';
-      survival = assessSurvival(
-        remainingCents: allowanceSummary.remainingCents,
-        dailyLimitCents: allowanceSummary.dailyLimitCents,
-        plannedDailyCents: allowanceSummary.plannedDailyCents,
-        daysRemaining: allowanceSummary.daysRemaining,
-      );
-      suggestion = topNonEssentialCategory(transactions: transactions, from: allowance.receivedDate, to: today);
-    } else if (plan != null && semesterSummary != null && semesterSummary.status == SemesterStatus.ongoing) {
+    if (useSemester) {
       source = SurvivalSource.semester;
-      periodId = 'semester-${plan.id}';
-      survival = assessSurvival(
-        remainingCents: semesterSummary.remainingCents,
-        dailyLimitCents: semesterSummary.dailyLimitCents,
-        plannedDailyCents: semesterSummary.plannedDailyCents,
-        daysRemaining: semesterSummary.daysRemaining,
-      );
+      periodId = 'semester-${plan!.id}';
+      survival = semesterCheck;
       suggestion = topNonEssentialCategory(transactions: transactions, from: plan.startDate, to: today);
+    } else if (allowanceCheck != null) {
+      source = SurvivalSource.allowance;
+      periodId = 'allowance-${allowance!.id}';
+      survival = allowanceCheck;
+      suggestion = topNonEssentialCategory(transactions: transactions, from: allowance.receivedDate, to: today);
     }
 
     final monthStart = AppDates.firstOfMonth(today);

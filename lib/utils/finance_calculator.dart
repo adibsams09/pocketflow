@@ -399,6 +399,15 @@ SurvivalAssessment assessSurvival({
   );
 }
 
+/// Whether the semester should be used for Survival Mode instead of the
+/// allowance: when it is at a worse level, or at the same warning level with
+/// a lower daily limit. The allowance can look fine while the semester, which
+/// also sets aside fees, bills and savings, is almost used up.
+bool semesterNeedsMoreCare(SurvivalAssessment allowance, SurvivalAssessment semester) {
+  if (semester.level != allowance.level) return semester.level.index > allowance.level.index;
+  return semester.showBanner && semester.dailyLimitCents < allowance.dailyLimitCents;
+}
+
 /// The non-essential category with the most spending in [from]..[to],
 /// used to suggest where to cut back. Null if there is none.
 CategoryTotal? topNonEssentialCategory({

@@ -231,6 +231,75 @@ void main() {
       expect(level(500, 2000, days: 0), SurvivalLevel.healthy); // period over
     });
 
+    test('uses the semester when it needs more care than the allowance', () {
+      SurvivalAssessment check(int daily, int planned, {int remaining = 1000}) => assessSurvival(
+            remainingCents: remaining,
+            dailyLimitCents: daily,
+            plannedDailyCents: planned,
+            daysRemaining: 10,
+          );
+      final healthy = check(2000, 2000);
+      final caution = check(1500, 2000);
+      final survival = check(500, 2000);
+      final critical = check(0, 2000, remaining: 0);
+
+      expect(semesterNeedsMoreCare(healthy, caution), isTrue);
+      expect(semesterNeedsMoreCare(caution, survival), isTrue);
+      expect(semesterNeedsMoreCare(survival, critical), isTrue);
+      expect(semesterNeedsMoreCare(survival, caution), isFalse);
+      expect(semesterNeedsMoreCare(critical, healthy), isFalse);
+      // Same level: both healthy keeps the allowance; otherwise the lower limit.
+      expect(semesterNeedsMoreCare(healthy, check(100, 100)), isFalse);
+      expect(semesterNeedsMoreCare(caution, check(700, 1000)), isTrue);
+      expect(semesterNeedsMoreCare(check(700, 1000), caution), isFalse);
+    });
+
+    test('allowance only at caution, but the semester is in Survival Mode', () {
+      // PTPTN RM3,000 from 24 Dec to 4 May, with RM1,034 spent; the semester
+      // also sets aside RM1,800 for fees and savings.
+      final today = DateTime(2027, 1, 1);
+      final spending = [tx(103400, DateTime(2027, 1, 1))];
+      final period = AllowancePeriod(
+        source: 'ptptn',
+        amountCents: 300000,
+        receivedDate: DateTime(2026, 12, 24),
+        nextAllowanceDate: DateTime(2027, 5, 4),
+        commitmentsCents: 0,
+        reservedSavingsCents: 0,
+      );
+      final a = calculateAllowance(period: period, transactions: spending, today: today);
+      final s = calculateSemester(
+        plan: SemesterPlan(
+          name: 'Semester 2',
+          startDate: DateTime(2026, 12, 24),
+          endDate: DateTime(2027, 5, 4),
+          tuitionCents: 150000,
+          emergencySavingsCents: 30000,
+        ),
+        transactions: spending,
+        today: today,
+        allowanceMonthlyCents: 68702,
+        hasAllowanceRecord: true,
+      );
+      final allowanceCheck = assessSurvival(
+        remainingCents: a.remainingCents,
+        dailyLimitCents: a.dailyLimitCents,
+        plannedDailyCents: a.plannedDailyCents,
+        daysRemaining: a.daysRemaining,
+      );
+      final semesterCheck = assessSurvival(
+        remainingCents: s.remainingCents,
+        dailyLimitCents: s.dailyLimitCents,
+        plannedDailyCents: s.plannedDailyCents,
+        daysRemaining: s.daysRemaining,
+      );
+      expect(a.daysRemaining, 123);
+      expect(s.daysRemaining, 124);
+      expect(allowanceCheck.level, SurvivalLevel.caution);
+      expect(semesterCheck.level, SurvivalLevel.survival);
+      expect(semesterNeedsMoreCare(allowanceCheck, semesterCheck), isTrue);
+    });
+
     test('top non-essential category is found', () {
       final top = topNonEssentialCategory(
         transactions: [

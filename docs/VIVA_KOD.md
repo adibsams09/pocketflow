@@ -4,7 +4,7 @@ Gunakan dokumen ini apabila panel bertanya "kod untuk ini di mana?".
 
 **Cara buka dengan pantas di VS Code:** tekan `Ctrl + P`, tampal lokasi seperti `lib/utils/auto_budget.dart:190`, kemudian tekan Enter. VS Code terus pergi ke baris itu.
 
-Nombor baris disemak pada 31/12/2026. Jika kod berubah, nombor boleh beralih. Cari nama fungsi dengan `Ctrl + Shift + F`.
+Nombor baris disemak pada 01/01/2027. Jika kod berubah, nombor boleh beralih. Cari nama fungsi dengan `Ctrl + Shift + F`.
 
 **Kandungan**
 1. Lima lokasi yang wajib diingat
@@ -126,6 +126,8 @@ final dailyLimit = remaining > 0 ? Money.divide(remaining, divisor) : 0;
 | Tentukan tahap | `assessSurvival` | `lib/utils/finance_calculator.dart:366` |
 | Had 85% | `cautionRatio` | `lib/utils/finance_calculator.dart:358` |
 | Had 50% | `survivalRatio` | `lib/utils/finance_calculator.dart:359` |
+| Pilih elaun atau semester (yang lebih teruk) | `semesterNeedsMoreCare` | `lib/utils/finance_calculator.dart:406` |
+| Tempat pilihan itu dibuat | `useSemester` | `lib/providers/dashboard_provider.dart:504` |
 | Ramalan tarikh wang habis | `projectSpending` | `lib/utils/projection.dart:44` |
 | Cadangan bahagian untuk dikurangkan | `suggestCuts` | `lib/utils/projection.dart:120` |
 
@@ -161,8 +163,8 @@ if (ratio < survivalRatio) {
 | Bahagi bil sama rata | `splitEqually` | `lib/utils/shared_split.dart:28` |
 | Jumlah ikut kategori (Laporan) | `categoryTotals` | `lib/utils/report_calculator.dart:22` |
 | Pendapatan lawan belanja 6 bulan | `monthlyFlows` | `lib/utils/report_calculator.dart:76` |
-| Ayat ringkasan perbelanjaan | `buildSpendingInsight` | `lib/utils/finance_calculator.dart:466` |
-| Kumpulkan kategori | `groupSpending` | `lib/utils/finance_calculator.dart:443` |
+| Ayat ringkasan perbelanjaan | `buildSpendingInsight` | `lib/utils/finance_calculator.dart:475` |
+| Kumpulkan kategori | `groupSpending` | `lib/utils/finance_calculator.dart:452` |
 | Tukar teks kepada sen | `parseInput` | `lib/utils/money.dart:32` |
 | Papar "RM 1,234.50" | `format` | `lib/utils/money.dart:51` |
 | Bahagi wang | `divide` | `lib/utils/money.dart:70` |
@@ -257,7 +259,7 @@ Soalan ini biasa ditanya kerana ia menguji kefahaman seluruh sistem.
 | Langkah | Apa berlaku | Kod | Lokasi |
 |---|---|---|---|
 | 1 | Pelajar tekan Simpan dalam Quick Add | `addTransaction` | `lib/screens/quick_add_sheet.dart:128` |
-| 2 | Provider menerima data | `addTransaction` | `lib/providers/dashboard_provider.dart:569` |
+| 2 | Provider menerima data | `addTransaction` | `lib/providers/dashboard_provider.dart:579` |
 | 3 | Repository menghantar ke Supabase | `insert` | `lib/repositories/transaction_repository.dart:40` |
 | 4 | Pangkalan data menyemak kategori | `validate_transaction_category` | `supabase/migrations/0001_initial_schema.sql:192` |
 | 5 | RLS menyemak pemilik | `foreach t in array` | `supabase/migrations/0001_initial_schema.sql:407` |
@@ -366,7 +368,7 @@ using ((select auth.uid()) = user_id)
 | Kredit META | `test/meta_credit_test.dart` |
 | Pengasingan data antara pelajar | `supabase/tests/phase6_isolation_test.sql` |
 
-**Keputusan terkini (31/12/2026):** 375 ujian automatik lulus dan `flutter analyze` tiada isu.
+**Keputusan terkini (01/01/2027):** 380 ujian automatik lulus dan `flutter analyze` tiada isu.
 
 Contoh yang mudah diterangkan ialah `requirement example` di `test/finance_calculator_test.dart:109`: baki RM 600 dengan 30 hari menghasilkan RM 20 sehari.
 

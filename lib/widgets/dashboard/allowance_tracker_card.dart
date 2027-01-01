@@ -17,6 +17,10 @@ import 'dashboard_card.dart';
 class AllowanceTrackerCard extends StatelessWidget {
   final AllowancePeriod? allowance;
   final AllowanceSummary? summary;
+
+  /// The semester overview. When its daily limit is lower, that limit is
+  /// shown, so this card always agrees with Home.
+  final SemesterSummary? semester;
   final VoidCallback onSetUp;
   final VoidCallback onRecordNew;
 
@@ -29,6 +33,7 @@ class AllowanceTrackerCard extends StatelessWidget {
     required this.summary,
     required this.onSetUp,
     required this.onRecordNew,
+    this.semester,
     this.onDetails,
   });
 
@@ -84,14 +89,8 @@ class AllowanceTrackerCard extends StatelessWidget {
         const SizedBox(height: 14),
         if (s.isOverdue)
           NoteBox(context.s.nextAllowancePassed, kind: NoteKind.warning, onTap: onRecordNew)
-        else ...[
-          Text(
-            keepAmounts(context.s.safeToSpendPerDay(Money.format(s.dailyLimitCents))),
-            style: const TextStyle(fontSize: AppText.body, fontWeight: FontWeight.w700, color: AppColors.ink),
-          ),
-          const SizedBox(height: 2),
-          Text(context.s.daysUntilNextAllowance(s.daysRemaining), style: mutedText),
-        ],
+        else
+          _SafeToSpend(allowance: s, semester: semester),
         const Divider(height: 28, color: AppColors.fieldBorder),
         LineItem(context.s.allowance, Money.format(s.allowanceCents)),
         if (s.extraIncomeCents > 0)
@@ -104,6 +103,71 @@ class AllowanceTrackerCard extends StatelessWidget {
             child: QuietButton(label: context.s.survivalModeLink, onPressed: onDetails),
           ),
       ],
+    );
+  }
+}
+
+/// The daily limit in its own panel. The lower of the allowance and semester
+/// limits is used; a short line says when it comes from the semester plan.
+class _SafeToSpend extends StatelessWidget {
+  final AllowanceSummary allowance;
+  final SemesterSummary? semester;
+  const _SafeToSpend({required this.allowance, required this.semester});
+
+  @override
+  Widget build(BuildContext context) {
+    final sem = semester;
+    final useSemester =
+        sem != null && sem.status == SemesterStatus.ongoing && sem.dailyLimitCents < allowance.dailyLimitCents;
+    final limit = useSemester ? sem.dailyLimitCents : allowance.dailyLimitCents;
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(16)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(context.s.safeToSpendLabel, style: mutedText),
+          const SizedBox(height: 2),
+          Text.rich(
+            TextSpan(
+              text: keepAmounts(Money.format(limit)),
+              style: const TextStyle(fontSize: AppText.section, fontWeight: FontWeight.w700, color: AppColors.ink),
+              children: [
+                TextSpan(
+                  text: ' ${context.s.perDaySlash}',
+                  style: const TextStyle(
+                      fontSize: AppText.small, fontWeight: FontWeight.w400, color: AppColors.gray600),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            useSemester
+                ? context.s.daysUntilSemesterEnds(sem.daysRemaining)
+                : context.s.daysUntilNextAllowance(allowance.daysRemaining),
+            style: mutedText,
+          ),
+          if (useSemester) ...[
+            const Divider(height: 24, color: AppColors.green200),
+            Row(
+              children: [
+                const Icon(Icons.school_outlined, size: 18, color: AppColors.gold),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    sem.commitmentsCents + sem.emergencySavingsCents > 0
+                        ? context.s.limitAfterSemesterCosts
+                        : context.s.limitFollowsSemester,
+                    style: const TextStyle(fontSize: AppText.small, color: AppColors.ink, height: 1.4),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
     );
   }
 }
