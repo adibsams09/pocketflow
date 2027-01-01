@@ -17,6 +17,7 @@ import '../widgets/dashboard/dashboard_card.dart' show RoundedProgressBar;
 import '../widgets/design_a.dart';
 import '../widgets/form_fields.dart';
 import '../widgets/simple_bar_chart.dart';
+import '../widgets/spending_time_card.dart';
 import '../widgets/transaction_tile.dart';
 import 'insights_detail_screen.dart';
 import 'savings_goals_screen.dart';
@@ -99,7 +100,6 @@ class _ReportsScreenState extends State<ReportsScreen> {
     final activeSaved = goals.where((g) => !g.isCompleted).fold<int>(0, (s, g) => s + g.savedCents);
 
     final overspent = totals.netCents < 0;
-    final average = totals.expenseCents == 0 || days.isEmpty ? 0 : Money.divide(totals.expenseCents, days.length);
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -185,27 +185,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
                     ),
                 const SizedBox(height: 18),
 
-                // ---- Daily spending ----
-                SectionCard(
-                  title: context.s.dailySpending,
-                  child: days.isEmpty
-                      ? Text(context.s.monthNotStarted, style: mutedText)
-                      : Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            SimpleBarChart(
-                              values: [for (final d in days) d.cents],
-                              labels: [for (final d in days) '${d.day.day}'],
-                              labelEvery: days.length > 10 ? 5 : 1,
-                              color: AppColors.gold,
-                              lineAt: average,
-                              height: 110,
-                            ),
-                            const SizedBox(height: 10),
-                            Text(context.s.averagePerDay(Money.format(average)), style: mutedText),
-                          ],
-                        ),
-                ),
+                // ---- Daily / weekly spending ----
+                SpendingTimeCard(month: _month, days: days),
                 const SizedBox(height: 18),
 
                 // ---- Six months ----

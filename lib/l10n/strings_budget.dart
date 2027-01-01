@@ -114,8 +114,10 @@ mixin _BudgetStrings on _StringsBase {
   String get insights => _t('Insights', 'Analisis');
   String get noExpensesThisMonth => _t('No expenses in this month.', 'Tiada perbelanjaan bulan ini.');
   String get dailySpending => _t('Daily spending', 'Belanja harian');
+  String get weeklySpending => _t('Weekly spending', 'Belanja mingguan');
   String get monthNotStarted => _t('This month has not started yet.', 'Bulan ini belum bermula.');
   String averagePerDay(String amount) => _t('Average $amount per day', 'Purata $amount sehari');
+  String averagePerWeek(String amount) => _t('Average $amount per week', 'Purata $amount seminggu');
   String get incomeVsExpenses6 => _t('Income vs expenses (6 months)', 'Pendapatan vs perbelanjaan (6 bulan)');
   String get whereMoneyCameFrom => _t('Where your money came from', 'Dari mana wang anda datang');
   String get noIncomeThisMonth => _t('No income recorded in this month.', 'Tiada pendapatan direkod bulan ini.');

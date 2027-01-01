@@ -148,7 +148,7 @@ Ayat dalam petikan boleh disebut terus. Tukar kepada gaya percakapan anda sendir
 > Saya menjalankan 80 semakan pengasingan data antara akaun pada pangkalan data ujian, dan kesemuanya lulus. Ujian ini turut menemui dua kelemahan, yang telah saya baiki.
 
 ### Slaid 9: Pengujian (1 minit)
-> Projek ini mempunyai 380 ujian automatik dan kesemuanya lulus. Ujian ini merangkumi pengiraan kewangan, pengesahan borang dan paparan skrin dalam dua bahasa.
+> Projek ini mempunyai 386 ujian automatik dan kesemuanya lulus. Ujian ini merangkumi pengiraan kewangan, pengesahan borang dan paparan skrin dalam dua bahasa.
 >
 > Untuk penilaian pengguna, saya menggunakan System Usability Scale atau SUS, bersama User Acceptance Testing.
 
@@ -416,7 +416,7 @@ Migration ialah fail bernombor yang merekod setiap perubahan struktur pangkalan 
 
 | Perkara | Angka |
 |---|---|
-| Ujian automatik | 380, semua lulus (01/01/2027); poster menyebut 375 kerana disiapkan lebih awal |
+| Ujian automatik | 386, semua lulus (01/01/2027); poster menyebut 375 kerana disiapkan lebih awal |
 | `flutter analyze` | Tiada isu |
 | Semakan pengasingan data | 80 daripada 80 lulus (4/12/2026, pangkalan data ujian) |
 | Jadual pangkalan data | 12 |
@@ -477,4 +477,4 @@ Guna bahagian ini jika juri datang ke poster anda. Tunjuk bahagian poster sambil
 
 **Jika hanya ada 30 saat:** tunjuk 05A sahaja, sebut RM 2,200 ÷ 81 hari = RM 27.16 sehari, kemudian terus buka aplikasi.
 
-**Beza dua jenis ujian:** 375 (kini 380) ialah ujian kod automatik. SUS dan UAT ialah penilaian oleh pengguna. Jangan campurkan kedua-duanya.
+**Beza dua jenis ujian:** 375 (kini 386) ialah ujian kod automatik. SUS dan UAT ialah penilaian oleh pengguna. Jangan campurkan kedua-duanya.

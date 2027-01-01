@@ -64,6 +64,14 @@ List<DayAmount> dailyExpenses(Iterable<TransactionRecord> transactions, DateTime
   return [for (var d = 1; d <= end.day; d++) DayAmount(DateTime(start.year, start.month, d), byDay[d] ?? 0)];
 }
 
+/// Totals for days 1–7, 8–14, 15–21, 22–28 and 29–end of a month, from the
+/// month's [days] so far (starting on day 1). Together they always equal
+/// the month's total. Weeks that have not started are left out.
+List<WeekAmount> weeksOfMonth(List<DayAmount> days) => [
+      for (var i = 0; i < days.length; i += 7)
+        WeekAmount(days[i].day, days.skip(i).take(7).fold<int>(0, (sum, d) => sum + d.cents)),
+    ];
+
 class MonthFlow {
   final DateTime month; // first day
   final int incomeCents;

@@ -37,7 +37,7 @@ Nombor baris disemak pada 01/01/2027. Jika kod berubah, nombor boleh beralih. Ca
 | Utama | `class HomeScreen` | `lib/screens/home_screen.dart:32` | Baki semester dan had belanja |
 | Transaksi | `class HistoryScreen` | `lib/screens/history_screen.dart:25` | Senarai, carian dan penapis |
 | Bajet | `class BudgetScreen` | `lib/screens/budget_screen.dart:25` | Bajet bulanan dan kategori |
-| Laporan | `class ReportsScreen` | `lib/screens/reports_screen.dart:26` | Ringkasan dan belanja ikut kategori |
+| Laporan | `class ReportsScreen` | `lib/screens/reports_screen.dart:27` | Ringkasan dan belanja ikut kategori |
 | Profil | `class ProfileScreen` | `lib/screens/profile_screen.dart:29` | Elaun, semester, matlamat dan tetapan |
 
 Pengiraan contoh dalam poster, **RM 2,200 ÷ 81 hari = RM 27.16**, dibuat di `lib/utils/finance_calculator.dart:305`.
@@ -162,7 +162,7 @@ if (ratio < survivalRatio) {
 | Elak pendapatan dikira dua kali | `extraIncomeBetween` | `lib/utils/finance_calculator.dart:225` |
 | Bahagi bil sama rata | `splitEqually` | `lib/utils/shared_split.dart:28` |
 | Jumlah ikut kategori (Laporan) | `categoryTotals` | `lib/utils/report_calculator.dart:22` |
-| Pendapatan lawan belanja 6 bulan | `monthlyFlows` | `lib/utils/report_calculator.dart:76` |
+| Pendapatan lawan belanja 6 bulan | `monthlyFlows` | `lib/utils/report_calculator.dart:84` |
 | Ayat ringkasan perbelanjaan | `buildSpendingInsight` | `lib/utils/finance_calculator.dart:475` |
 | Kumpulkan kategori | `groupSpending` | `lib/utils/finance_calculator.dart:452` |
 | Tukar teks kepada sen | `parseInput` | `lib/utils/money.dart:32` |
@@ -368,7 +368,7 @@ using ((select auth.uid()) = user_id)
 | Kredit META | `test/meta_credit_test.dart` |
 | Pengasingan data antara pelajar | `supabase/tests/phase6_isolation_test.sql` |
 
-**Keputusan terkini (01/01/2027):** 380 ujian automatik lulus dan `flutter analyze` tiada isu.
+**Keputusan terkini (01/01/2027):** 386 ujian automatik lulus dan `flutter analyze` tiada isu.
 
 Contoh yang mudah diterangkan ialah `requirement example` di `test/finance_calculator_test.dart:109`: baki RM 600 dengan 30 hari menghasilkan RM 20 sehari.
 
