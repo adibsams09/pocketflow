@@ -4,7 +4,7 @@ Gunakan dokumen ini apabila panel bertanya "kod untuk ini di mana?".
 
 **Cara buka dengan pantas di VS Code:** tekan `Ctrl + P`, tampal lokasi seperti `lib/utils/auto_budget.dart:190`, kemudian tekan Enter. VS Code terus pergi ke baris itu.
 
-Nombor baris disemak pada 28/12/2026. Jika kod berubah, nombor boleh beralih. Cari nama fungsi dengan `Ctrl + Shift + F`.
+Nombor baris disemak pada 31/12/2026. Jika kod berubah, nombor boleh beralih. Cari nama fungsi dengan `Ctrl + Shift + F`.
 
 **Kandungan**
 1. Lima lokasi yang wajib diingat
@@ -29,6 +29,18 @@ Nombor baris disemak pada 28/12/2026. Jika kod berubah, nombor boleh beralih. Ca
 | Survival Mode | `assessSurvival` | `lib/utils/finance_calculator.dart:366` |
 | Warna aplikasi | `class AppColors` | `lib/theme/app_colors.dart:19` |
 | Keselamatan data (RLS) | `foreach t in array` | `supabase/migrations/0001_initial_schema.sql:407` |
+
+### Lima halaman utama (seperti dalam poster)
+
+| Halaman | Kelas | Lokasi | Isi |
+|---|---|---|---|
+| Utama | `class HomeScreen` | `lib/screens/home_screen.dart:32` | Baki semester dan had belanja |
+| Transaksi | `class HistoryScreen` | `lib/screens/history_screen.dart:25` | Senarai, carian dan penapis |
+| Bajet | `class BudgetScreen` | `lib/screens/budget_screen.dart:25` | Bajet bulanan dan kategori |
+| Laporan | `class ReportsScreen` | `lib/screens/reports_screen.dart:26` | Ringkasan dan belanja ikut kategori |
+| Profil | `class ProfileScreen` | `lib/screens/profile_screen.dart:29` | Elaun, semester, matlamat dan tetapan |
+
+Pengiraan contoh dalam poster, **RM 2,200 ÷ 81 hari = RM 27.16**, dibuat di `lib/utils/finance_calculator.dart:305`.
 
 ---
 
@@ -189,7 +201,7 @@ Lihat `green700` di `lib/theme/app_colors.dart:58`.
 | Bahagian | Nama | Lokasi |
 |---|---|---|
 | Tema seluruh aplikasi | `buildAppTheme` | `lib/theme/app_theme.dart:31` |
-| Tema digunakan pada aplikasi | `buildAppTheme` | `lib/main.dart:56` |
+| Tema digunakan pada aplikasi | `buildAppTheme` | `lib/main.dart:57` |
 | Fon DM Sans dan Syne | `class AppFonts` | `lib/theme/app_theme.dart:8` |
 | Enam saiz teks | `class AppText` | `lib/theme/app_theme.dart:15` |
 | Bucu butang | `appButtonShape` | `lib/theme/app_theme.dart:29` |
@@ -229,6 +241,8 @@ Lihat `green700` di `lib/theme/app_colors.dart:58`.
 | Baris transaksi | `class TransactionTile` | `lib/widgets/transaction_tile.dart:12` |
 | Ikon kategori | `categoryIcon` | `lib/constants/category_icons.dart:31` |
 | Logo syiling, topi graduasi dan dompet | `class SemSaverLogoPainter` | `lib/widgets/semsaver_logo.dart:34` |
+| Kredit "Powered by META" | `class MetaCreditBar` | `lib/widgets/meta_credit.dart:44` |
+| Kredit dipasang di bawah semua skrin | `MetaCreditFrame` | `lib/main.dart:69` |
 | Avatar kucing | `class CatAvatar` | `lib/widgets/cat_avatar.dart:40` |
 | Bar navigasi bawah | `NavigationBar(` | `lib/screens/main_tabs.dart:118` |
 
@@ -270,7 +284,7 @@ Soalan ini biasa ditanya kerana ia menguji kefahaman seluruh sistem.
 | Semakan e-mel | `email` | `lib/utils/validators.dart:18` |
 | Semakan kata laluan baharu | `newPassword` | `lib/utils/validators.dart:35` |
 | Kunci Supabase dari luar kod | `class Env` | `lib/config/env.dart:9` |
-| Sambungan ke Supabase | `Supabase.initialize` | `lib/main.dart:30` |
+| Sambungan ke Supabase | `Supabase.initialize` | `lib/main.dart:31` |
 | Mesej ralat mesra pengguna | `friendlyErrorMessage` | `lib/utils/error_messages.dart:8` |
 
 **Syarat kata laluan baharu:** sekurang-kurangnya 8 aksara, ada huruf dan nombor.
@@ -348,7 +362,11 @@ using ((select auth.uid()) = user_id)
 | Wang dan pembundaran | `test/money_test.dart` |
 | Semakan borang | `test/validators_test.dart` |
 | Paparan skrin dalam dua bahasa | `test/design_c3_test.dart` |
+| Logo SemSaver | `test/semsaver_logo_test.dart` |
+| Kredit META | `test/meta_credit_test.dart` |
 | Pengasingan data antara pelajar | `supabase/tests/phase6_isolation_test.sql` |
+
+**Keputusan terkini (31/12/2026):** 375 ujian automatik lulus dan `flutter analyze` tiada isu.
 
 Contoh yang mudah diterangkan ialah `requirement example` di `test/finance_calculator_test.dart:109`: baki RM 600 dengan 30 hari menghasilkan RM 20 sehari.
 

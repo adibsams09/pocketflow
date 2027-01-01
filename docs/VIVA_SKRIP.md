@@ -2,7 +2,7 @@
 
 *Design and Development of a Personal Financial Budget Management and Tracking Application*
 
-Angka dalam dokumen ini disemak pada 28/12/2026. Tempat bertanda **[ISI]** perlu dilengkapkan oleh anda.
+Angka dalam dokumen ini disemak pada 31/12/2026. Tempat bertanda **[ISI]** perlu dilengkapkan oleh anda.
 
 **Kandungan**
 1. Ringkasan satu minit
@@ -13,6 +13,7 @@ Angka dalam dokumen ini disemak pada 28/12/2026. Tempat bertanda **[ISI]** perlu
 6. Soalan panel dan cadangan jawapan
 7. Angka penting
 8. Semakan sebelum viva
+9. Skrip poster (lebih kurang 2 minit)
 
 ---
 
@@ -36,8 +37,18 @@ Dalam catatan kerja, projek ini ada banyak fasa kecil (0 hingga 7). Untuk viva, 
 | 4 | Bantuan dan kemudahan guna | 29 Nov – 1 Dis 2026 | Kongsi belanja, notifikasi, Quick Add, wizard, laporan |
 | 5 | Literasi dan bajet automatik | 1–3 Dis 2026 | 12 topik Learn, kuiz, bajet dan sasaran simpanan automatik |
 | 6 | Keselamatan | 4–7 Dis 2026 | Ujian pengasingan data, tukar kata laluan, padam akaun |
-| 7 | Reka bentuk dan dwibahasa | 21–25 Dis 2026 | Nama SemSaver, tema gelap, BM dan Inggeris, gambar profil |
-| 8 | Penilaian pengguna | Persediaan bermula 7 Dis 2026 | Borang SUS dan pelan UAT siap; ujian dengan responden **[ISI status]** |
+| 7 | Reka bentuk dan dwibahasa | 21–30 Dis 2026 | Nama SemSaver, tema gelap, BM dan Inggeris, gambar profil |
+| 8 | Penilaian pengguna | Persediaan bermula 7 Dis 2026 | Borang SUS dan pelan UAT siap; dapatan awal 10 responden (31/12/2026) |
+
+**Kaitan dengan Model Waterfall dalam Bab 3:**
+
+| Fasa Waterfall | Fasa pembinaan |
+|---|---|
+| Analisis | Kajian literatur, analisis 5 aplikasi, dan audit prototaip (fasa 1) |
+| Reka bentuk | Pangkalan data (fasa 1) dan antara muka (fasa 7) |
+| Pembangunan | Fasa 1 hingga 7 |
+| Pelaksanaan | Responden menggunakan aplikasi (fasa 8) |
+| Penilaian | SUS dan UAT (fasa 8) |
 
 ### Fasa 1: Analisis dan asas
 - **Masalah:** projek bermula dengan prototaip yang hanya ada rupa. Semua data ditulis terus dalam kod dan butang log masuk tidak menyemak apa-apa.
@@ -70,11 +81,13 @@ Dalam catatan kerja, projek ini ada banyak fasa kecil (0 hingga 7). Untuk viva, 
 
 ### Fasa 7: Reka bentuk dan dwibahasa
 - **Masalah:** rupa skrin tidak seragam, dan bahasa Inggeris sahaja kurang sesuai untuk semua pelajar.
-- **Dibina:** nama dan logo SemSaver, tema gelap, komponen yang seragam, dua bahasa, avatar dan gambar profil.
+- **Dibina:** nama dan logo SemSaver (nama awal MyBudget, kemudian PocketFlow, dan SemSaver sejak 30/12/2026), tema gelap, komponen yang seragam, dua bahasa, avatar dan gambar profil.
 
 ### Fasa 8: Penilaian pengguna
 - **Disediakan:** 8 tugasan untuk responden, 36 kes ujian fungsi, dan soal selidik yang mengandungi 10 item SUS.
-- **Keputusan:** **[ISI selepas UAT: bilangan responden, purata SUS, komen utama]**. Jangan sebut keputusan jika UAT belum dijalankan.
+- **Dapatan awal (10 responden, 31/12/2026):** SUS 68.0 daripada 100; min UAT 4.56 (antara muka), 4.68 (keberkesanan) dan 4.53 (kepuasan) daripada 5.
+- **Komen pengguna:** antara muka boleh dicantikkan lagi.
+- **Belum selesai:** sasaran Bab 3 ialah 30 hingga 50 responden. Sebut sebagai "dapatan awal", dan kemas kini angka jika respons bertambah.
 
 ---
 
@@ -83,19 +96,23 @@ Dalam catatan kerja, projek ini ada banyak fasa kecil (0 hingga 7). Untuk viva, 
 Ayat dalam petikan boleh disebut terus. Tukar kepada gaya percakapan anda sendiri.
 
 ### Slaid 1: Pengenalan (30 saat)
-> Assalamualaikum dan salam sejahtera kepada panel penilai dan penyelia. Saya **[ISI nama]**, dari program **[ISI program]**. Tajuk projek saya ialah *Design and Development of a Personal Financial Budget Management and Tracking Application*. Aplikasi ini saya namakan SemSaver.
+> Assalamualaikum dan salam sejahtera kepada panel penilai dan penyelia. Saya Muhammad Adib bin Samsuri, dari program Ijazah Sarjana Muda Pendidikan (Teknologi Maklumat). Tajuk projek saya ialah *Design and Development of a Personal Financial Budget Management and Tracking Application*. Aplikasi ini saya namakan SemSaver.
 
 ### Slaid 2: Masalah (1 minit)
 > Pelajar universiti menerima wang secara berbeza daripada orang bekerja. Ada yang menerima PTPTN sekali satu semester, ada yang menerima elaun keluarga setiap bulan, dan ada yang bekerja sambilan.
 >
 > Masalahnya, jumlah yang besar pada awal semester nampak banyak, tetapi perlu bertahan beberapa bulan. Kebanyakan aplikasi bajet pula dibuat ikut kitaran gaji bulanan. Jadi persoalan yang saya cuba jawab ialah: berapa yang pelajar boleh belanja hari ini supaya wang cukup sampai hujung semester?
 
-*Tambah satu statistik atau kajian daripada Bab 1 atau Bab 2: **[ISI]***
+> Dalam Bab 1, saya mengenal pasti empat masalah. Pertama, belanja impulsif, kerana bayaran digital menjadikan pembelian terlalu mudah. Kedua, tiada rekod yang sistematik. Ketiga, aplikasi sedia ada terlalu kompleks untuk pengguna baharu. Keempat, tiada amaran awal sebelum bajet terlebih.
+
+*Sokongan kajian (Bab 2): Andanaa dan Yuniningsih (2023) mendapati FinTech memudahkan transaksi, tetapi boleh meningkatkan pembelian impulsif jika tiada kawalan.*
 
 ### Slaid 3: Objektif (45 saat)
-> Projek ini mempunyai **[ISI bilangan]** objektif.
+> Projek ini mempunyai lima objektif.
+>
+> Pertama, mengenal pasti keperluan pengguna dan isu pengurusan kewangan dalam kalangan pelajar universiti. Kedua, mereka bentuk antara muka, pangkalan data dan aliran navigasi. Ketiga, membangunkan aplikasi menggunakan Flutter dan Supabase. Keempat, melaksanakan aplikasi kepada pengguna sasaran melalui sesi pengujian terkawal. Kelima, menilai kebolehgunaan melalui SUS dan penerimaan melalui UAT.
 
-*Baca objektif tepat seperti dalam Bab 1: **[ISI]***
+*Ini ringkasan. Ayat penuh ada dalam Bab 1, bahagian 1.4.*
 
 ### Slaid 4: Penyelesaian (1 minit)
 > SemSaver memberi tumpuan kepada dua perkara: perancangan ikut semester dan pengurusan elaun.
@@ -110,7 +127,7 @@ Ayat dalam petikan boleh disebut terus. Tukar kepada gaya percakapan anda sendir
 > Kod disusun mengikut lapisan. Skrin hanya memaparkan maklumat. Provider mengurus keadaan aplikasi. Repository pula mengurus capaian ke pangkalan data. Dengan susunan ini, pengiraan boleh diuji secara berasingan tanpa membuka aplikasi.
 
 ### Slaid 6: Fasa pembinaan (2 minit)
-> Pembinaan dibahagikan kepada lapan fasa.
+> Kajian ini menggunakan Model Waterfall, iaitu analisis, reka bentuk, pembangunan, pelaksanaan dan penilaian. Kerja pembinaan pula saya bahagikan kepada lapan fasa kecil.
 >
 > Fasa pertama ialah asas, iaitu pangkalan data dan log masuk. Fasa kedua ialah dashboard pelajar, yang menjadi ciri unik projek ini. Fasa ketiga menambah transaksi, bajet dan amaran.
 >
@@ -131,14 +148,15 @@ Ayat dalam petikan boleh disebut terus. Tukar kepada gaya percakapan anda sendir
 > Saya menjalankan 80 semakan pengasingan data antara akaun pada pangkalan data ujian, dan kesemuanya lulus. Ujian ini turut menemui dua kelemahan, yang telah saya baiki.
 
 ### Slaid 9: Pengujian (1 minit)
-> Projek ini mempunyai 371 ujian automatik dan kesemuanya lulus. Ujian ini merangkumi pengiraan kewangan, pengesahan borang dan paparan skrin dalam dua bahasa.
+> Projek ini mempunyai 375 ujian automatik dan kesemuanya lulus. Ujian ini merangkumi pengiraan kewangan, pengesahan borang dan paparan skrin dalam dua bahasa.
 >
 > Untuk penilaian pengguna, saya menggunakan System Usability Scale atau SUS, bersama User Acceptance Testing.
 
-*Jika UAT sudah selesai:* **[ISI bilangan responden, skor SUS dan tafsirannya]**
+> Setakat ini, dapatan awal daripada 10 responden menunjukkan skor SUS 68, iaitu setara dengan purata umum. Bagi UAT, purata keberkesanan ialah 4.68 daripada 5, antara muka 4.56 dan kepuasan 4.53. Daripada semua jawapan UAT, 88 peratus ialah setuju atau sangat setuju.
+>
+> Sasaran saya ialah 30 hingga 50 responden, jadi ini masih dapatan awal dan kutipan data diteruskan.
 
-*Jika UAT belum selesai:*
-> Instrumen penilaian telah disediakan, dan ujian bersama responden akan dijalankan pada **[ISI tarikh]**.
+*Kemas kini angka jika respons bertambah. Jangan sebut skor ini "tinggi"; 68 ialah purata.*
 
 ### Slaid 10: Had dan cadangan (45 saat)
 > Aplikasi ini masih ada had. Buat masa ini ia dibina dan diuji untuk Android sahaja. Ia memerlukan internet untuk menyimpan data, dan pengguna perlu merekod perbelanjaan sendiri kerana ia tidak bersambung dengan bank.
@@ -166,7 +184,7 @@ Guna **akaun demo** dengan data contoh, bukan akaun peribadi. Setiap langkah ada
 | 8 | Profil → Literasi kewangan, buka satu topik | "Setiap topik ada artikel pendek dan lima soalan kuiz." |
 | 9 | Profil → Bahasa, tukar BM/EN | "Seluruh aplikasi bertukar bahasa. Isi artikel dikekalkan dalam Bahasa Melayu." |
 
-**Elakkan semasa demo:** jangan tanda notifikasi sebagai dibaca. Pada versi semakan 28/12/2026 ada pepijat paparan: kemajuan Learn dan kad bajet automatik hilang sehingga data dimuat semula. Jika berlaku, tarik skrin Home ke bawah untuk muat semula. Data tidak hilang.
+**Elakkan semasa demo:** jangan tanda notifikasi sebagai dibaca. Pada versi semakan 31/12/2026 masih ada pepijat paparan: kemajuan Learn dan kad bajet automatik hilang sehingga data dimuat semula. Jika berlaku, tarik skrin Home ke bawah untuk muat semula. Data tidak hilang.
 
 **Pelan sandaran:** sediakan rakaman skrin demo. Mockup dalam `build/mockup/` juga boleh ditunjukkan jika internet bermasalah.
 
@@ -240,7 +258,7 @@ Migration ialah fail bernombor yang merekod setiap perubahan struktur pangkalan 
 **Apa beza aplikasi ini dengan aplikasi bajet lain?**
 > Fokusnya ialah semester dan elaun pelajar, bukan gaji bulanan. Aplikasi mengambil kira yuran, bil dan tarikh akhir semester, kemudian memberi had harian. Ada juga Survival Mode dan kandungan literasi kewangan untuk pelajar Malaysia.
 
-*Sokong dengan jadual perbandingan daripada Bab 2: **[ISI]***
+*Sokong dengan Jadual 2.7: daripada Money Manager, Wallet, Money Lover, Spendee dan Goodbudget, tiada satu pun yang ditanda mempunyai literasi kewangan, dan hanya Money Lover ditanda mempunyai notifikasi bajet.*
 
 **Kenapa hanya untuk pelajar universiti?**
 > Supaya masalah yang diselesaikan jelas. Kategori, sumber wang seperti PTPTN dan kiraan semester semuanya dibina untuk keadaan pelajar.
@@ -295,7 +313,7 @@ Migration ialah fail bernombor yang merekod setiap perubahan struktur pangkalan 
 **Kenapa anda menjalankan aplikasi dengan `env.json`?**
 > Saya menggunakan `env.json` untuk mengasingkan tetapan sambungan Supabase daripada kod. Fail ini mengandungi URL projek dan kunci awam, dan ia tidak dimasukkan ke dalam Git. Kalau saya mahu bertukar ke projek Supabase lain, saya hanya perlu ubah satu fail tanpa menyentuh kod.
 
-*Arahan:* `flutter run --dart-define-from-file=env.json`. *Nilainya diterima di* `lib/config/env.dart:12` *dan digunakan di* `lib/main.dart:30`.
+*Arahan:* `flutter run --dart-define-from-file=env.json`. *Nilainya diterima di* `lib/config/env.dart:12` *dan digunakan di* `lib/main.dart:31`.
 
 **Adakah kunci dalam `env.json` tidak boleh dilihat orang?**
 > Masih boleh, kerana nilainya dimasukkan ke dalam APK semasa dibina. Tetapi itu kunci awam. Data dilindungi oleh log masuk dan Row Level Security, bukan dengan menyembunyikan kunci.
@@ -324,10 +342,27 @@ Migration ialah fail bernombor yang merekod setiap perubahan struktur pangkalan 
 *Skor SUS bukan peratus. Jangan sebut "75 peratus"; sebut "skor 75".*
 
 **Berapa responden dan bagaimana dipilih?**
-> **[ISI mengikut Bab 3]**
+> Sasaran saya ialah 30 hingga 50 orang. Mereka pelajar universiti dan golongan muda berumur 18 hingga 30 tahun yang mempunyai telefon Android dan pernah mengurus kewangan sendiri. Setakat ini 10 orang telah menjawab, jadi keputusan yang dibentangkan ialah dapatan awal.
+
+**Skor SUS anda 68. Adakah itu baik?**
+> Skor 68 setara dengan purata umum, jadi aplikasi ini boleh digunakan tetapi masih ada ruang untuk ditambah baik. Dengan 10 responden, angka ini juga masih boleh berubah.
+
+**Kenapa skor UAT tinggi tetapi SUS hanya purata?**
+> SUS mempunyai soalan positif dan negatif secara berselang-seli. Empat daripada 10 responden memberi jawapan yang sama untuk semua soalan, dan corak itu sentiasa menghasilkan skor 50. Saya mengekalkan semua respons dan melaporkannya sebagai batasan data, bukan membuangnya.
+
+**Bagaimana data dianalisis?**
+> Menggunakan statistik deskriptif: kekerapan, peratusan, min dan sisihan piawai, seperti dalam Bab 3.
+
+*Bab 3 menyebut SPSS. Angka di sini dikira terus daripada Google Sheet, jadi sahkan semula dalam SPSS sebelum viva.*
 
 **Apa metodologi pembangunan anda?**
-> **[ISI nama metodologi tepat seperti dalam Bab 3]**. Dalam pelaksanaannya, kerja dibuat fasa demi fasa: bina, uji, cuba pada telefon, kemudian baiki.
+> Model Waterfall, dengan lima fasa: analisis, reka bentuk, pembangunan, pelaksanaan dan penilaian. Semasa pembangunan, kerja dibahagi kepada bahagian kecil: bina, uji, cuba pada telefon, kemudian baiki.
+
+**Bab 3 menyebut lima jadual, kenapa aplikasi ada 12?**
+> Bab 3 menerangkan jadual utama pada peringkat reka bentuk, iaitu Users, Income, Expenses, Budget dan Savings. Semasa pembangunan, pendapatan dan belanja digabungkan dalam satu jadual `transactions`, dan jadual lain ditambah untuk elaun, semester, kuiz dan notifikasi.
+
+**Kenapa Bab 3 menyebut MyBudget?**
+> MyBudget ialah nama awal prototaip. Nama akhir aplikasi ialah SemSaver.
 
 ### Tentang cabaran
 
@@ -349,15 +384,19 @@ Migration ialah fail bernombor yang merekod setiap perubahan struktur pangkalan 
 
 | Perkara | Angka |
 |---|---|
-| Ujian automatik | 371, semua lulus |
+| Ujian automatik | 375, semua lulus (31/12/2026) |
 | `flutter analyze` | Tiada isu |
 | Semakan pengasingan data | 80 daripada 80 lulus (4/12/2026, pangkalan data ujian) |
 | Jadual pangkalan data | 12 |
 | Migration | 11 |
-| Fail Dart dalam `lib/` | 136 fail, lebih kurang 24,000 baris |
+| Fail Dart dalam `lib/` | 137 fail, lebih kurang 24,000 baris |
 | Topik Learn | 12 topik, 60 soalan kuiz |
 | Bahasa | 2 (Bahasa Melayu dan Inggeris) |
 | Kes ujian UAT | 36 kes, 8 tugasan responden |
+| Responden setakat ini | 10 (sasaran 30 hingga 50) |
+| Skor SUS | 68.0 daripada 100 (sisihan piawai 20.03) |
+| Min UAT | Antara muka 4.56, keberkesanan 4.68, kepuasan 4.53 |
+| Jawapan UAT | Sangat setuju 72%, setuju 16%, tidak pasti 11%, tidak setuju 1% |
 
 **Tentang 80 semakan:** ia dibuat sebelum ciri gambar profil ditambah. Ujian pengasingan gambar profil belum dijalankan. Jangan kata semakan itu meliputi gambar.
 
@@ -367,7 +406,11 @@ Migration ialah fail bernombor yang merekod setiap perubahan struktur pangkalan 
 
 **Dokumen**
 - [ ] Lengkapkan semua tempat bertanda **[ISI]**
-- [ ] Samakan objektif, metodologi dan responden dengan Bab 1 hingga 3
+- [ ] Tukar "MyBudget" dalam Bab 3 kepada SemSaver, atau nyatakan ia nama awal
+- [ ] Kemas kini senarai jadual pangkalan data dalam Bab 3
+- [ ] Semak semula respons Google Form dan kemas kini angka SUS dan UAT dalam skrip serta poster
+- [ ] Sahkan angka SUS dan UAT dalam SPSS
+- [ ] Isi nama penyelia dan gambar dalam poster
 - [ ] Kemas kini Bab 4 jika masih menyebut "MyBudget", 113 fail Dart atau migration hingga 0009
 
 **Aplikasi**
@@ -381,3 +424,25 @@ Migration ialah fail bernombor yang merekod setiap perubahan struktur pangkalan 
 - [ ] Berlatih dengan jam randik sekurang-kurangnya tiga kali
 - [ ] Terangkan had harian dan RLS tanpa melihat skrip
 - [ ] Minta rakan bertanya soalan di bahagian 6 secara rawak
+
+---
+
+## 9. Skrip poster (lebih kurang 2 minit)
+
+Guna bahagian ini jika juri datang ke poster anda. Tunjuk bahagian poster sambil bercakap.
+
+| Tunjuk | Sebut |
+|---|---|
+| Tajuk dan telefon | "Ini SemSaver, aplikasi bajet Android untuk pelajar universiti." |
+| 01 Pernyataan Masalah | "Ada empat masalah: belanja impulsif, tiada rekod, aplikasi terlalu kompleks, dan tiada amaran awal." |
+| 05A Keunikan | "Kebanyakan aplikasi ikut gaji bulanan. SemSaver ikut semester. Contohnya, baki RM 2,200 dibahagi 81 hari menjadi RM 27.16 sehari." |
+| Lima halaman utama | "Pelajar melihat had itu di Utama, merekod di Transaksi, mengawal di Bajet, menyemak di Laporan, dan mengurus elaun serta semester di Profil." |
+| 04 Perbandingan | "Berbanding lima aplikasi lain, SemSaver menggabungkan ketujuh-tujuh ciri ini, termasuk literasi kewangan." |
+| 03 Metodologi | "Saya menggunakan Model Waterfall dengan lima fasa." |
+| 05C Hasil Pengujian | "Sebanyak 375 ujian automatik lulus, dan 80 daripada 80 semakan pengasingan data lulus." |
+| 06 Dapatan Awal | "Dapatan awal 10 responden memberi skor SUS 68, dan 88 peratus jawapan UAT ialah setuju atau sangat setuju. Kutipan data masih berjalan." |
+| 09 Kesimpulan | "Kesimpulannya, satu platform yang memberi amaran awal dan sesuai dengan cara pelajar menerima wang. Boleh saya tunjukkan demo?" |
+
+**Jika hanya ada 30 saat:** tunjuk 05A sahaja, sebut RM 2,200 ÷ 81 hari = RM 27.16 sehari, kemudian terus buka aplikasi.
+
+**Beza dua jenis ujian:** 375 ialah ujian kod automatik. SUS dan UAT ialah penilaian oleh pengguna. Jangan campurkan kedua-duanya.
