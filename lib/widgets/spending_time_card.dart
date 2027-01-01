@@ -108,20 +108,31 @@ class _SpendingTimeCardState extends State<SpendingTimeCard> {
     );
   }
 
-  /// 1, 8, 15, 22 and 29: the same starts as the weeks.
-  Widget _dayLabels(int slots) => Row(
-        children: [
-          for (var i = 0; i < slots; i += 7)
-            Expanded(
-              flex: slots - i < 7 ? slots - i : 7,
-              child: Text('${i + 1}',
-                  maxLines: 1,
-                  softWrap: false,
-                  overflow: TextOverflow.visible,
-                  style: const TextStyle(fontSize: AppText.tiny, color: AppColors.gray600)),
-            ),
-        ],
-      );
+  /// "1 Jan", "8 Jan", ...: the same starts as the weeks. Each label starts
+  /// under its bar; the 29th is lined up with the right edge instead, and is
+  /// left out on very narrow phones. Large text is limited here because the
+  /// chosen date is also shown in full above the chart.
+  Widget _dayLabels(int slots) {
+    Widget label(int day) => Text(
+          AppDates.formatShort(DateTime(widget.month.year, widget.month.month, day)),
+          maxLines: 1,
+          softWrap: false,
+          style: const TextStyle(fontSize: AppText.tiny, color: AppColors.gray600),
+        );
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1,
+      child: LayoutBuilder(
+        builder: (context, constraints) => Stack(
+          children: [
+            SizedBox(width: constraints.maxWidth, child: label(1)),
+            for (var day = 8; day <= 22; day += 7)
+              Positioned(left: (day - 1) * constraints.maxWidth / slots, child: label(day)),
+            if (slots >= 29 && constraints.maxWidth >= 270) Positioned(right: 0, child: label(29)),
+          ],
+        ),
+      ),
+    );
+  }
 
   Widget _weekLabels(int slots, int selected, String Function(int) label) => Row(
         children: [

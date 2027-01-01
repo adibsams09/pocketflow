@@ -58,6 +58,9 @@ void main() {
   testWidgets('the first day of a month is a thin bar', (tester) async {
     await _pump(tester, _days(1, {1: 97400}));
     expect(find.text('1 Jan 2027'), findsOneWidget);
+    for (final day in [1, 8, 15, 22, 29]) {
+      expect(find.text('$day Jan'), findsOneWidget);
+    }
     expect(find.text(Money.format(97400)), findsOneWidget);
     final gold = find.byWidgetPredicate((w) =>
         w is Container && w.decoration is BoxDecoration && w.constraints?.maxHeight == 120);
