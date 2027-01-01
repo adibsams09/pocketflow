@@ -229,6 +229,32 @@ Aplikasi membandingkan had harian sekarang dengan had asal.
 
 Dalam contoh tadi, 12 ÷ 30 = **40%**, jadi tahapnya **Survival**.
 
+**Duit mana yang dikira?** Aplikasi memilih satu sumber sahaja, mengikut susunan ini:
+
+| Susunan | Sumber | Dikira sehingga |
+|---|---|---|
+| 1 | Elaun semasa, jika ada dan belum sampai tarikh elaun seterusnya | Tarikh elaun seterusnya |
+| 2 | Pelan semester yang sedang berjalan | Akhir semester |
+
+Cara kiraannya sama untuk kedua-duanya.
+
+**Contoh pelan semester:** wang semester RM 3,000, ditolak yuran RM 500, asrama RM 400 dan simpanan kecemasan RM 300. Baki boleh dibelanja ialah RM 1,800 untuk 120 hari.
+- Had asal: RM 1,800 ÷ 120 = **RM 15 sehari** (RM 105 seminggu)
+- Selepas 60 hari, RM 1,400 sudah dibelanjakan. Baki RM 400, tinggal 60 hari.
+- Had baharu: RM 400 ÷ 60 = **RM 6.67 sehari**
+- 6.67 ÷ 15 = **44%**, jadi tahapnya **Survival**.
+
+**Tiada had RM yang tetap** untuk sehari atau seminggu, kerana elaun setiap pelajar berbeza. Contoh elaun RM 900 untuk 30 hari (had asal RM 30 sehari):
+
+| Masa selepas terima elaun | Caution jika jumlah belanja melebihi | Survival jika jumlah belanja melebihi |
+|---|---|---|
+| Hari pertama | RM 135 | RM 450 |
+| 7 hari | RM 313 | RM 555 |
+| 10 hari | RM 390 | RM 600 |
+| 20 hari | RM 645 | RM 750 |
+
+**Cara keluar:** tahap dikira semula setiap kali data berubah. Ia pulih apabila pelajar berjimat beberapa hari, merekod pendapatan tambahan atau merekod elaun baharu. Aplikasi tidak menyekat perbelanjaan; ia hanya memberi amaran dan cadangan.
+
 ### 5.4 Bajet automatik
 
 ```
@@ -292,6 +318,12 @@ Migration ialah fail bernombor yang merekod setiap perubahan struktur pangkalan 
 
 **Bagaimana anda memilih had 85% dan 50%?**
 > Ini ialah peraturan reka bentuk untuk projek ini, bukan nilai daripada kajian. Tujuannya memberi amaran awal dan amaran serius. Kajian lanjutan boleh melaraskannya berdasarkan data pengguna sebenar.
+
+**Berapa had belanja sehari atau seminggu sebelum masuk Survival Mode?**
+> Tiada had RM yang tetap, kerana elaun setiap pelajar berbeza. Survival Mode aktif apabila had harian sekarang kurang daripada 50% had asal. Contohnya, had asal RM 30 sehari, jadi ia aktif apabila had sekarang jatuh bawah RM 15 sehari. Belanja lebih pada satu hari tidak semestinya mengaktifkannya, kerana aplikasi melihat baki dan hari yang tinggal.
+
+**Apa kaitan Survival Mode dengan pelan semester?**
+> Jika pelajar ada elaun semasa, kiraan dibuat sehingga tarikh elaun seterusnya. Jika tiada, aplikasi menggunakan pelan semester yang sedang berjalan sehingga akhir semester. Jadi pelajar yang menerima wang sekali untuk satu semester, seperti PTPTN, juga mendapat amaran awal.
 
 **Kenapa simpanan 10%?**
 > Ia cadangan permulaan yang sederhana untuk pelajar dan boleh diubah. Aplikasi juga memberi amaran jika sasaran terlalu tinggi berbanding keperluan.
