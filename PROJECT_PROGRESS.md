@@ -424,3 +424,4 @@ Rupa asal PocketFlow dikekalkan dan dihaluskan mengikut mockup 62 paparan yang d
 - Logo baharu (topi graduasi, syiling dan dompet) dan ikon Android.
 - Logo dilukis dalam kod: `lib/widgets/semsaver_logo.dart`; ujian: `test/semsaver_logo_test.dart`.
 - 31/12/2026: `flutter analyze` tiada isu, `flutter test` 375 lulus. Semakan pada telefon belum direkod.
+- 01/01/2027: templat e-mel "Reset password" di Supabase ditukar kepada SemSaver dan disimpan. Halaman pengesahan e-mel versi SemSaver disediakan di `docs/verify_email_page/index.html` dan diterbitkan di Netlify (disemak pada link sebenar). Nama site sempat ditukar kepada `semsaver-site`, kemudian dikembalikan kepada `astounding-sprinkles-267f55` atas permintaan pembangun; Site URL di Supabase ialah `https://astounding-sprinkles-267f55.netlify.app/`. Pembangun melaporkan halaman OK selepas link asal dikembalikan.
