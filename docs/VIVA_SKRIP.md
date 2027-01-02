@@ -38,7 +38,7 @@ Dalam catatan kerja, projek ini ada banyak fasa kecil (0 hingga 7). Untuk viva, 
 | 5 | Literasi dan bajet automatik | 1–3 Dis 2026 | 12 topik Learn, kuiz, bajet dan sasaran simpanan automatik |
 | 6 | Keselamatan | 4–7 Dis 2026 | Ujian pengasingan data, tukar kata laluan, padam akaun |
 | 7 | Reka bentuk dan dwibahasa | 21–30 Dis 2026 | Nama SemSaver, tema gelap, BM dan Inggeris, gambar profil |
-| 8 | Penilaian pengguna | Persediaan bermula 7 Dis 2026 | Borang SUS dan pelan UAT siap; dapatan awal 10 responden (31/12/2026) |
+| 8 | Penilaian pengguna | Persediaan bermula 7 Dis 2026 | Borang SUS dan pelan UAT siap; dapatan 30 responden (2/1/2027) |
 
 **Kaitan dengan Model Waterfall dalam Bab 3:**
 
@@ -85,9 +85,9 @@ Dalam catatan kerja, projek ini ada banyak fasa kecil (0 hingga 7). Untuk viva, 
 
 ### Fasa 8: Penilaian pengguna
 - **Disediakan:** 8 tugasan untuk responden, 36 kes ujian fungsi, dan soal selidik yang mengandungi 10 item SUS.
-- **Dapatan awal (10 responden, 31/12/2026):** SUS 68.0 daripada 100; min UAT 4.56 (antara muka), 4.68 (keberkesanan) dan 4.53 (kepuasan) daripada 5.
+- **Dapatan (30 responden, 2/1/2027):** SUS 75.8 daripada 100; min UAT 4.65 (antara muka), 4.66 (keberkesanan) dan 4.59 (kepuasan) daripada 5.
 - **Komen pengguna:** antara muka boleh dicantikkan lagi.
-- **Belum selesai:** sasaran Bab 3 ialah 30 hingga 50 responden. Sebut sebagai "dapatan awal", dan kemas kini angka jika respons bertambah.
+- **Sasaran:** Bab 3 menetapkan 30 hingga 50 responden, jadi sasaran minimum sudah dicapai. Kemas kini angka jika respons bertambah.
 
 ---
 
@@ -152,11 +152,11 @@ Ayat dalam petikan boleh disebut terus. Tukar kepada gaya percakapan anda sendir
 >
 > Untuk penilaian pengguna, saya menggunakan System Usability Scale atau SUS, bersama User Acceptance Testing.
 
-> Setakat ini, dapatan awal daripada 10 responden menunjukkan skor SUS 68, iaitu setara dengan purata umum. Bagi UAT, purata keberkesanan ialah 4.68 daripada 5, antara muka 4.56 dan kepuasan 4.53. Daripada semua jawapan UAT, 88 peratus ialah setuju atau sangat setuju.
+> Dapatan daripada 30 responden menunjukkan skor SUS 75.8, iaitu melebihi purata umum 68. Bagi UAT, purata keberkesanan ialah 4.66 daripada 5, antara muka 4.65 dan kepuasan 4.59. Daripada semua jawapan UAT, 95 peratus ialah setuju atau sangat setuju.
 >
-> Sasaran saya ialah 30 hingga 50 responden, jadi ini masih dapatan awal dan kutipan data diteruskan.
+> Sasaran saya ialah 30 hingga 50 responden, jadi sasaran minimum telah dicapai.
 
-*Kemas kini angka jika respons bertambah. Jangan sebut skor ini "tinggi"; 68 ialah purata.*
+*Kemas kini angka jika respons bertambah. Sebut "melebihi purata", bukan "75.8 peratus".*
 
 ### Slaid 10: Had dan cadangan (45 saat)
 > Aplikasi ini masih ada had. Buat masa ini ia dibina dan diuji untuk Android sahaja. Ia memerlukan internet untuk menyimpan data, dan pengguna perlu merekod perbelanjaan sendiri kerana ia tidak bersambung dengan bank.
@@ -371,16 +371,16 @@ Migration ialah fail bernombor yang merekod setiap perubahan struktur pangkalan 
 **Apa itu SUS dan kenapa memilihnya?**
 > SUS ialah soal selidik 10 item yang menghasilkan skor 0 hingga 100. Ia ringkas dan digunakan secara meluas. Skor sekitar 68 biasanya dianggap purata.
 
-*Skor SUS bukan peratus. Jangan sebut "75 peratus"; sebut "skor 75".*
+*Skor SUS bukan peratus. Jangan sebut "75.8 peratus"; sebut "skor 75.8".*
 
 **Berapa responden dan bagaimana dipilih?**
-> Sasaran saya ialah 30 hingga 50 orang. Mereka pelajar universiti dan golongan muda berumur 18 hingga 30 tahun yang mempunyai telefon Android dan pernah mengurus kewangan sendiri. Setakat ini 10 orang telah menjawab, jadi keputusan yang dibentangkan ialah dapatan awal.
+> Sasaran saya ialah 30 hingga 50 orang. Mereka pelajar universiti dan golongan muda berumur 18 hingga 30 tahun yang mempunyai telefon Android dan pernah mengurus kewangan sendiri. Seramai 30 orang telah menjawab, jadi sasaran minimum telah dicapai.
 
-**Skor SUS anda 68. Adakah itu baik?**
-> Skor 68 setara dengan purata umum, jadi aplikasi ini boleh digunakan tetapi masih ada ruang untuk ditambah baik. Dengan 10 responden, angka ini juga masih boleh berubah.
+**Skor SUS anda 75.8. Adakah itu baik?**
+> Ya, skor 75.8 melebihi purata umum 68. Sebanyak 22 daripada 30 responden memberi skor melebihi 68. Masih ada ruang untuk ditambah baik, dan dengan 30 responden, keputusan ini belum boleh mewakili semua pelajar universiti.
 
-**Kenapa skor UAT tinggi tetapi SUS hanya purata?**
-> SUS mempunyai soalan positif dan negatif secara berselang-seli. Empat daripada 10 responden memberi jawapan yang sama untuk semua soalan, dan corak itu sentiasa menghasilkan skor 50. Saya mengekalkan semua respons dan melaporkannya sebagai batasan data, bukan membuangnya.
+**Kenapa UAT 95 peratus tetapi skor SUS hanya 75.8?**
+> Kedua-duanya ukuran yang berbeza: 95 peratus ialah bahagian jawapan yang setuju, manakala SUS ialah skor daripada 100. SUS juga mempunyai soalan positif dan negatif secara berselang-seli. Lima daripada 30 responden memberi jawapan yang sama untuk semua 10 soalan SUS, dan corak itu sentiasa menghasilkan skor 50. Saya mengekalkan semua respons dan melaporkannya sebagai batasan data, bukan membuangnya.
 
 **Bagaimana data dianalisis?**
 > Menggunakan statistik deskriptif: kekerapan, peratusan, min dan sisihan piawai, seperti dalam Bab 3.
@@ -416,7 +416,7 @@ Migration ialah fail bernombor yang merekod setiap perubahan struktur pangkalan 
 
 | Perkara | Angka |
 |---|---|
-| Ujian automatik | 386, semua lulus (01/01/2027); poster menyebut 375 kerana disiapkan lebih awal |
+| Ujian automatik | 386, semua lulus (01/01/2027); tidak dipaparkan dalam poster A3 V2 |
 | `flutter analyze` | Tiada isu |
 | Semakan pengasingan data | 80 daripada 80 lulus (4/12/2026, pangkalan data ujian) |
 | Jadual pangkalan data | 12 |
@@ -425,10 +425,10 @@ Migration ialah fail bernombor yang merekod setiap perubahan struktur pangkalan 
 | Topik Learn | 12 topik, 60 soalan kuiz |
 | Bahasa | 2 (Bahasa Melayu dan Inggeris) |
 | Kes ujian UAT | 36 kes, 8 tugasan responden |
-| Responden setakat ini | 10 (sasaran 30 hingga 50) |
-| Skor SUS | 68.0 daripada 100 (sisihan piawai 20.03) |
-| Min UAT | Antara muka 4.56, keberkesanan 4.68, kepuasan 4.53 |
-| Jawapan UAT | Sangat setuju 72%, setuju 16%, tidak pasti 11%, tidak setuju 1% |
+| Responden | 30 setakat 2/1/2027 (sasaran 30 hingga 50) |
+| Skor SUS | 75.8 daripada 100 (sisihan piawai 16.22) |
+| Min UAT | Antara muka 4.65, keberkesanan 4.66, kepuasan 4.59 |
+| Jawapan UAT | Sangat setuju 68%, setuju 27%, tidak pasti 4%, tidak setuju 0.2% |
 
 **Tentang 80 semakan:** ia dibuat sebelum ciri gambar profil ditambah. Ujian pengasingan gambar profil belum dijalankan. Jangan kata semakan itu meliputi gambar.
 
@@ -440,9 +440,9 @@ Migration ialah fail bernombor yang merekod setiap perubahan struktur pangkalan 
 - [ ] Lengkapkan semua tempat bertanda **[ISI]**
 - [ ] Tukar "MyBudget" dalam Bab 3 kepada SemSaver, atau nyatakan ia nama awal
 - [ ] Kemas kini senarai jadual pangkalan data dalam Bab 3
-- [ ] Semak semula respons Google Form dan kemas kini angka SUS dan UAT dalam skrip serta poster
+- [x] Kemas kini angka SUS dan UAT dalam skrip serta poster (30 responden, 2/1/2027)
 - [ ] Sahkan angka SUS dan UAT dalam SPSS
-- [ ] Isi nama penyelia dan gambar dalam poster
+- [ ] Letak kod QR dalam poster A3 V2 dan uji imbasannya
 - [ ] Kemas kini Bab 4 jika masih menyebut "MyBudget", 113 fail Dart atau migration hingga 0009
 
 **Aplikasi**
@@ -471,10 +471,11 @@ Guna bahagian ini jika juri datang ke poster anda. Tunjuk bahagian poster sambil
 | Lima halaman utama | "Pelajar melihat had itu di Utama, merekod di Transaksi, mengawal di Bajet, menyemak di Laporan, dan mengurus elaun serta semester di Profil." |
 | 04 Perbandingan | "Berbanding lima aplikasi lain, SemSaver menggabungkan ketujuh-tujuh ciri ini, termasuk literasi kewangan." |
 | 03 Metodologi | "Saya menggunakan Model Waterfall dengan lima fasa." |
-| 05C Hasil Pengujian | "Sebanyak 375 ujian automatik lulus, dan 80 daripada 80 semakan pengasingan data lulus." |
-| 06 Dapatan Awal | "Dapatan awal 10 responden memberi skor SUS 68, dan 88 peratus jawapan UAT ialah setuju atau sangat setuju. Kutipan data masih berjalan." |
-| 09 Kesimpulan | "Kesimpulannya, satu platform yang memberi amaran awal dan sesuai dengan cara pelajar menerima wang. Boleh saya tunjukkan demo?" |
+| 05D Seni Bina & Keselamatan | "Pelajar log masuk melalui Supabase, dan pangkalan data hanya membenarkan mereka melihat rekod sendiri. Sebanyak 80 semakan pengasingan data lulus." |
+| 06 SUS dan UAT | "Daripada 30 responden, skor SUS ialah 75.8, melebihi purata umum 68. Bagi UAT, 95 peratus jawapan ialah setuju atau sangat setuju." |
+| 09 Cadangan Lanjutan | "Seterusnya, saya mencadangkan versi iOS, simpanan separa automatik dan notifikasi daripada pelayan." |
+| 10 Kesimpulan | "Kesimpulannya, satu platform yang memberi amaran awal dan sesuai dengan cara pelajar menerima wang. Boleh saya tunjukkan demo?" |
 
 **Jika hanya ada 30 saat:** tunjuk 05A sahaja, sebut RM 2,200 ÷ 81 hari = RM 27.16 sehari, kemudian terus buka aplikasi.
 
-**Beza dua jenis ujian:** 375 (kini 386) ialah ujian kod automatik. SUS dan UAT ialah penilaian oleh pengguna. Jangan campurkan kedua-duanya.
+**Beza dua jenis ujian:** 386 ialah ujian kod automatik, yang tidak dipaparkan dalam poster. SUS dan UAT ialah penilaian oleh pengguna. Jangan campurkan kedua-duanya.
