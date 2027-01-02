@@ -9,7 +9,7 @@ mixin _AllowanceStrings on _StringsBase {
   String get allowanceSaved => _t('Allowance saved.', 'Elaun disimpan.');
   String get editAllowance => _t('Edit allowance', 'Edit elaun');
   String get setUpAllowance => _t('Set up allowance', 'Tetapkan elaun');
-  String get allowanceFormInfo => _t('Tell us how much you received and when the next allowance arrives. PocketFlow will work out how much you can safely spend each day.', 'Beritahu kami berapa yang anda terima dan bila elaun seterusnya masuk. PocketFlow akan mengira berapa yang selamat dibelanjakan setiap hari.');
+  String get allowanceFormInfo => _t('Tell us how much you received and when the next allowance arrives. SemSaver will work out how much you can safely spend each day.', 'Beritahu kami berapa yang anda terima dan bila elaun seterusnya masuk. SemSaver akan mengira berapa yang selamat dibelanjakan setiap hari.');
   String get allowanceSource => _t('Allowance source', 'Sumber elaun');
   String get selectSource => _t('Select source', 'Pilih sumber');
   String get chooseSource => _t('Please choose the source.', 'Sila pilih sumber.');
@@ -53,7 +53,11 @@ mixin _AllowanceStrings on _StringsBase {
   String get spent => _t('Spent', 'Dibelanja');
   String get setAside => _t('Set aside', 'Diasingkan');
   String get nextAllowancePassed => _t('Your next allowance date has passed. Record the new allowance to keep tracking.', 'Tarikh elaun seterusnya sudah berlalu. Rekod elaun baharu untuk terus menjejak.');
-  String safeToSpendPerDay(String amount) => _t('Safe to spend: $amount / day', 'Selamat dibelanjakan: $amount / hari');
+  String get safeToSpendLabel => _t('Safe to spend', 'Selamat dibelanjakan');
+  String get perDaySlash => _t('/ day', '/ hari');
+  String daysUntilSemesterEnds(int days) => _t('$days ${days == 1 ? 'day' : 'days'} until the semester ends', '$days hari lagi sebelum semester tamat');
+  String get limitAfterSemesterCosts => _t('After semester fees, bills and savings', 'Selepas yuran, bil dan simpanan semester');
+  String get limitFollowsSemester => _t('Follows your semester plan', 'Mengikut pelan semester anda');
   String daysUntilNextAllowance(int days) => _t('$days ${days == 1 ? 'day' : 'days'} until your next allowance', '$days hari lagi sebelum elaun seterusnya');
   String get survivalModeLink => _t('Survival Mode ›', 'Mod Survival ›');
 

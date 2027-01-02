@@ -96,6 +96,7 @@ class _AllowanceDetailScreenState extends State<AllowanceDetailScreen> {
                   AllowanceTrackerCard(
                     allowance: allowance,
                     summary: data?.allowanceSummary,
+                    semester: data?.semesterSummary,
                     onSetUp: () => _push(const AllowanceFormScreen()),
                     onRecordNew: () => _push(const AllowanceFormScreen()),
                     onDetails: data?.survival == null ? null : () => _push(const SurvivalDetailScreen()),

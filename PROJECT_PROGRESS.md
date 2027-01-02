@@ -1,6 +1,8 @@
-# PROJECT_PROGRESS.md — PocketFlow (dahulu MyBudget)
+# PROJECT_PROGRESS.md — SemSaver (dahulu MyBudget, kemudian PocketFlow)
 
-Kemas kini terakhir: 4 Disember 2026 (Fasa 6 — kod siap)
+Kemas kini terakhir: 31 Disember 2026 (nama & logo SemSaver — analyze bersih, 375 ujian lulus; semakan telefon belum direkod)
+
+Nota: catatan lama di bawah mengekalkan nama app pada tarikh itu (MyBudget / PocketFlow).
 
 ## Ringkasan status
 
@@ -356,7 +358,7 @@ Diluluskan: A–D semua; format Docs + Sheets; SUS dwibahasa; jawapan melalui Go
 ## Isu diketahui
 - **iPhone:** tidak dibina/diuji (perlu Mac + Xcode). Notifikasi sistem untuk Android sahaja.
 - **Push dari server (FCM):** tidak dilaksanakan; amaran bajet dikira apabila aplikasi dibuka. Cadangan future work.
-- **Forgot password:** templat email Supabase dikunci pada pelan percuma (sejak Jun 2026), jadi kod 6 digit tidak dihantar. Ditangguhkan atas permintaan pembangun sebagai tugasan terakhir projek (panduan: `docs/FORGOT_PASSWORD_SETUP.md`). Responden UAT perlu mencatat kata laluan mereka.
+- **Forgot password:** Custom SMTP Gmail dan templat kod disediakan, dan e-mel kod berjaya sampai (22/12/2026). Pembaikan aliran selepas tukar kata laluan lulus ujian automatik, tetapi semakan penuh di telefon belum direkod. Panduan: `docs/FORGOT_PASSWORD_SETUP.md`.
 - Perkhidmatan email lalai Supabase hanya menghantar kepada ahli pasukan projek. Untuk UAT: matikan
   "Confirm email" atau sediakan Custom SMTP. Lihat `docs/SUPABASE_SETUP.md`.
 - `flutter_lints` masih ^3.0.0 (tidak dinaik taraf untuk elak perubahan tidak perlu).
@@ -365,8 +367,8 @@ Diluluskan: A–D semua; format Docs + Sheets; SUS dwibahasa; jawapan melalui Go
 
 | Perubahan | Status |
 | --- | --- |
-| Quick Add: butang "Borang penuh" tidak terkeluar skrin (BM) | 🟡 menunggu `flutter analyze`/`test` |
-| Logo baharu (P emas + gelombang teal), ikon Android dilukis semula | 🟡 |
+| Quick Add: butang "Borang penuh" tidak terkeluar skrin (BM) | 🟡 analyze/test lulus 31/12/2026; semakan telefon belum direkod |
+| Logo baharu (P emas + gelombang teal), ikon Android dilukis semula | Diganti oleh logo SemSaver (30/12/2026) |
 | Skrin Semester: kad "Your plan" dibuang | 🟡 |
 | Bajet bulanan: bayaran yuran/kolej/bil pelan semester tidak dikira dua kali; label "Yuran & bil semester (dibahagi ikut bulan)" | 🟡 |
 | Avatar profil: 6 baka kucing (Calico, Siam, Tabby, Oyen, British Shorthair, Maine Coon), migration 0010 `avatar_key` | 🟡 perlu jalankan 0010 dalam Supabase |
@@ -377,7 +379,7 @@ Susun atur gaya A (Material 3, "gelang besar") diluluskan oleh pembangun, dengan
 
 | Fasa | Perubahan | Status |
 | --- | --- | --- |
-| A1 | Bar navigasi Material 3 (`NavigationBar`, pil emas di belakang tab aktif) | 🟡 menunggu `flutter analyze`/`test` |
+| A1 | Bar navigasi Material 3 (`NavigationBar`, pil emas di belakang tab aktif) | 🟡 analyze/test lulus 31/12/2026; semakan telefon belum direkod |
 | A1 | Home: `SemesterRingHero` — gelang besar baki semester, cip had belanja dengan butang Hari/Minggu/Bulan, 3 gelang kecil | 🟡 |
 | A1 | Home: senarai "Transaksi terkini" rata (tiada kad), ikon transaksi bulat | 🟡 |
 | A1 | Home: butang "Tambah" panjang berwarna emas (menu sama) | 🟡 |
@@ -398,7 +400,7 @@ Rupa asal PocketFlow dikekalkan dan dihaluskan mengikut mockup 62 paparan yang d
 | --- | --- | --- |
 | C1 | Warna latar, kad dan bar bawah lebih gelap (`app_colors.dart`); 6 saiz teks (`AppText`), baru dipakai pada Home dan komponen kongsi | 🟡 |
 | C1 | Butang: utama emas, tidak aktif kelabu, sedang menyimpan emas malap, kedua bergaris | 🟡 |
-| C1 | Logo "Mengintai" (makhluk kecil keluar dari poket, gelap atas emas; menggantikan logo A pada hari yang sama) dan ikon Android. Ikon dijana daripada logo: `flutter test tool/generate_app_icons.dart`. Skrin pembukaan Android gelap, bukan putih | 🟡 |
+| C1 | Logo "Mengintai" (makhluk kecil keluar dari poket, gelap atas emas; menggantikan logo A pada hari yang sama) dan ikon Android. Ikon dijana daripada logo: `flutter test tool/generate_app_icons.dart`. Skrin pembukaan Android gelap, bukan putih | 🟡 Logo diganti oleh logo SemSaver (30/12/2026) |
 | C1 | Home: gelang berganda (wang tinggal + masa tinggal), satu panel "Boleh belanja" Hari/Minggu/Bulan, amaran dengan butang "Lihat butiran", kad persediaan dengan logo. Skrin Semester guna gelang yang sama | 🟡 |
 | C2 | Budget: kad baki dengan bar dan garis "hari ini" (menggantikan gelang), bajet kategori jadi senarai rata, bajet automatik menunjukkan pecahan belanja/simpan dengan "Cara pengiraan" yang boleh dibuka, kad simpanan bulanan dengan bar dan cip bulan. Komponen: `lib/widgets/budget_cards.dart`; ujian: `test/design_c2_budget_test.dart` | 🟡 |
 | C2 | Transactions, Reports, Insights, Savings, Semester, Survival: kad dan bar menggantikan donut dan gelang (gelang Semester kekal), penapis berbentuk pil, suis Ikut hari / Ikut minggu, susunan Semester ikut mockup. Pengiraan tidak berubah. Borang dan helaian masukan ditangguh ke C3. Komponen kongsi: `lib/widgets/design_a.dart`; ujian: `test/design_c2_screens_test.dart`. Analyze bersih, 264 ujian lulus; belum disemak pada telefon | 🟡 |
@@ -410,3 +412,21 @@ Rupa asal PocketFlow dikekalkan dan dihaluskan mengikut mockup 62 paparan yang d
 - Dibuang dari Home (ikut mockup): 3 gelang kecil, nama/tarikh/edit pelan (ada di skrin Semester), cip universiti dan semester (ada di Profile), kemajuan topik Learn (ada di Learn).
 - Ujian: `test/design_c1_test.dart`. Belum disemak di telefon.
 - Pembetulan ujian: `design_a3_test.dart` kini memuatkan bahasa sebelum skrin dibina, supaya ujian BM benar-benar dalam BM.
+
+## Kredit "Powered by META" (30/12/2026)
+- Diminta oleh pembangun: kredit dan logo Fakulti Komputeran dan Meta-Teknologi di bawah setiap skrin.
+- Satu komponen sahaja: `lib/widgets/meta_credit.dart`, dipasang melalui `MaterialApp.builder` dalam `lib/main.dart`. Logo: `assets/images/meta_logo.png`. Kredit disembunyikan semasa papan kekunci terbuka.
+- Ujian: `test/meta_credit_test.dart` (4 ujian), lulus 31/12/2026. Semakan pada telefon belum direkod.
+
+## 30/12/2026: Nama baharu SemSaver dan logo baharu
+
+- Nama app ditukar daripada PocketFlow kepada SemSaver (nama pakej dan applicationId dikekalkan).
+- Logo baharu (topi graduasi, syiling dan dompet) dan ikon Android.
+- Logo dilukis dalam kod: `lib/widgets/semsaver_logo.dart`; ujian: `test/semsaver_logo_test.dart`.
+- 31/12/2026: `flutter analyze` tiada isu, `flutter test` 375 lulus. Semakan pada telefon belum direkod.
+- 01/01/2027: templat e-mel "Reset password" di Supabase ditukar kepada SemSaver dan disimpan. Halaman pengesahan e-mel versi SemSaver disediakan di `docs/verify_email_page/index.html` dan diterbitkan di Netlify (disemak pada link sebenar). Nama site sempat ditukar kepada `semsaver-site`, kemudian dikembalikan kepada `astounding-sprinkles-267f55` atas permintaan pembangun; Site URL di Supabase ialah `https://astounding-sprinkles-267f55.netlify.app/`. Pembangun melaporkan halaman OK selepas link asal dikembalikan.
+- 01/01/2027: Survival Mode kini menyemak elaun dan pelan semester, dan menggunakan tahap yang lebih teruk (dahulu elaun sahaja jika ada). Punca: Home menunjukkan RM 2.02 sehari tetapi amaran berdasarkan elaun RM 16.95 sehari. `flutter analyze` tiada isu, `flutter test` 377 lulus. Disemak pada telefon (SM A156E, versi release): Home menunjukkan "Survival Mode is on" dengan RM 2.02 sehari, sama dengan "You can spend".
+- 01/01/2027: halaman Elaun kini menunjukkan had harian yang sama dengan Home apabila had semester lebih rendah, dalam panel sendiri dengan nota ringkas ("After semester fees, bills and savings"). Ujian: `test/allowance_limit_test.dart` (3 ujian). `flutter analyze` tiada isu, `flutter test` 380 lulus. Dipasang pada telefon; disahkan OK oleh pembangun pada telefon.
+- 01/01/2027: carta "Daily spending" di Reports dibina semula (`lib/widgets/spending_time_card.dart`): sentiasa menunjukkan sebulan penuh, pilihan Hari / Minggu, dan tekan bar untuk melihat jumlah. Minggu dikira 1–7, 8–14, 15–21, 22–28 dan 29–akhir bulan. Ujian: `test/spending_time_card_test.dart` (6 ujian). `flutter analyze` tiada isu, `flutter test` 386 lulus.
+- 01/01/2027: label carta belanja harian ditukar kepada tarikh dengan nama bulan ("1 Jan, 8 Jan, ..."). `flutter test` 386 lulus. Carta harian dan mingguan disahkan OK oleh pembangun pada telefon.
+- 02/01/2027: versi dinaikkan kepada 1.0.1 (`1.0.1+2`) dan APK release baharu dibina untuk semua jenis telefon Android (59 MB). `flutter analyze` tiada isu, `flutter test` 386 lulus. Tiada perubahan kod selain nombor versi. Dipasang pada telefon (SM-A156E) sebagai kemas kini daripada 1.0.0; app dibuka tanpa ralat. APK belum dimuat naik ke mana-mana.

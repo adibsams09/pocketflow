@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SemSaver: e-mel disahkan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Syne:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#15142A;--card:#1F1D3D;--line:#3A3860;--ink:#F3F1FA;--muted:#B9B5CF;--gold:#F4B740;--teal:#1CC6D6}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.6 'DM Sans',system-ui,sans-serif;display:grid;place-items:center;padding:24px 16px}
+main{width:100%;max-width:520px;background:var(--card);border:1px solid var(--line);border-radius:28px;padding:36px 28px;text-align:center}
+.logo{display:block;width:88px;height:88px;margin:0 auto 20px}
+.tick{display:inline-grid;place-items:center;width:44px;height:44px;border-radius:50%;background:rgba(28,198,214,.15);color:var(--teal);font-size:24px;font-weight:700;margin-bottom:8px}
+h1{font:700 30px/1.1 Syne,'DM Sans',sans-serif;margin:6px 0 10px}
+h1 span{color:var(--gold)}
+p{margin:0 0 12px;color:var(--muted)}
+.steps{text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:18px;padding:16px 18px;margin:20px 0;color:var(--ink)}
+.steps ol{margin:0;padding-left:20px}
+.steps li{margin:4px 0}
+hr{border:0;border-top:1px solid var(--line);margin:24px 0}
+.en{font-size:15px}
+.note{font-size:13px;color:var(--muted);margin-top:18px}
+</style>
+</head>
+<body>
+<main>
+  <!-- Same shapes as lib/widgets/semsaver_logo.dart (512 x 512 grid). -->
+  <svg class="logo" viewBox="0 0 512 512" role="img" aria-label="Logo SemSaver">
+    <rect width="512" height="512" rx="116" fill="#F4B740"/>
+    <g transform="translate(0 -2)" fill="#15142A">
+      <path d="M256 140L424 208L256 276L88 208Z" stroke="#15142A" stroke-width="16" stroke-linejoin="round"/>
+      <path d="M150 254L256 297L362 254V290Q256 340 150 290Z"/>
+      <rect x="196" y="180" width="120" height="16" rx="8" fill="#F4B740"/>
+      <circle cx="256" cy="120" r="55" fill="#F4B740"/>
+      <circle cx="256" cy="120" r="41"/>
+      <circle cx="256" cy="120" r="24" fill="none" stroke="#F4B740" stroke-width="10"/>
+      <rect x="124" y="328" width="264" height="116" rx="34"/>
+      <rect x="302" y="354" width="106" height="64" rx="32" fill="#F4B740"/>
+      <rect x="314" y="366" width="82" height="40" rx="20"/>
+      <circle cx="336" cy="386" r="10" fill="#F4B740"/>
+    </g>
+  </svg>
+
+  <div class="tick" aria-hidden="true">✓</div>
+  <h1>E-mel anda telah <span>disahkan</span></h1>
+  <p>Akaun SemSaver anda sudah aktif. Anda boleh tutup halaman ini.</p>
+
+  <div class="steps">
+    <ol>
+      <li>Buka aplikasi <b>SemSaver</b> di telefon Android anda.</li>
+      <li>Tekan <b>Log masuk</b>.</li>
+      <li>Masukkan e-mel dan kata laluan yang anda daftarkan.</li>
+    </ol>
+  </div>
+
+  <hr>
+
+  <h1 class="en" style="font-size:22px">Your email is <span>confirmed</span></h1>
+  <p class="en">Your SemSaver account is active. Open the SemSaver app on your Android phone, tap <b>Log in</b>, and use the email and password you registered with. You can close this page.</p>
+
+  <p class="note">Jika log masuk masih gagal, pautan mungkin telah tamat tempoh. Daftar semula atau hubungi pembangun aplikasi.<br>If you still cannot log in, the link may have expired. Register again or contact the app developer.</p>
+</main>
+</body>
+</html>
